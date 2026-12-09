@@ -58,7 +58,7 @@ export const HORIZON: { span: string; items: HorizonItem[] }[] = [
     items: [
       { when: "End of 2026", what: "EU roadmap: member states should start post-quantum migration (national strategies, cryptographic inventories, pilots).", kind: "scheduled" },
       { when: "1 Jan 2027", what: "US national security systems: new acquisitions expected to be CNSA 2.0-compliant (per secondary sources).", kind: "scheduled" },
-      { when: "~2027", what: "NIST expects to finalize the HQC backup encryption standard. FN-DSA (FIPS 206) was still pending in our sources.", kind: "scheduled" },
+      { when: "~2027", what: "NIST's 2025 target for a final HQC backup encryption standard. As of Dec 2026 neither HQC nor FN-DSA (FIPS 206) has even a published draft.", kind: "scheduled" },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const HORIZON: { span: string; items: HorizonItem[] }[] = [
   {
     span: "2035 and beyond",
     items: [
-      { when: "2035", what: "EU: migrate as many systems as practical. NIST's draft IR 8547 proposes disallowing RSA/ECC after 2035 (still a draft when we checked).", kind: "scheduled" },
+      { when: "2035", what: "EU: migrate as many systems as practical. NIST IR 8547 (final, Oct 2026) disallows quantum-vulnerable RSA/ECC after 2035.", kind: "scheduled" },
       { when: "2035", what: "McKinsey scenarios for the whole quantum technology market range up to about $97B in its 2025 edition (computing $28–72B). A 2026 edition is reported to raise this.", kind: "forecast" },
       { when: "Unknown", what: "A computer that can break RSA-2048. Experts' 10-year odds span 28–49%.", kind: "forecast" },
     ],
@@ -95,7 +95,7 @@ export const LANES: Lane[] = [
       "Hybrid key-exchange pilots and supplier / third-party readiness questionnaires",
     ],
     risks: [
-      "Standards are still moving (HQC due ~2027; FN-DSA not final in our sources), so avoid locking clients into one algorithm",
+      "Standards are still moving (HQC due ~2027; no FN-DSA draft yet as of Dec 2026), so avoid locking clients into one algorithm",
       "We'd expect competition from large vendors and consultancies, so differentiate on a niche (an industry, a toolchain, a regulation)",
       "Enterprise sales cycles are long, and services can be hard to turn into a product",
     ],
@@ -182,5 +182,5 @@ export const HYPE_CHECK: { id: string; q: string; why: string }[] = [
 export const THINK_SOURCES: Source[] = [
   { label: "Science News: physicists mostly unconvinced by Microsoft's topological chip", url: "https://www.sciencenews.org/article/microsoft-topological-quantum-majorana" },
   { label: "IBM roadmap coverage (secondary): Starling 2029", url: "https://www.constellationr.com/insights/news/ibm-outlines-quantum-computing-roadmap-through-2029-fault-tolerant-systems" },
-  { label: "NIST IR 8547 draft explainer (secondary)", url: "https://www.encryptionconsulting.com/nist-ir-8547-2030-2035-action-plan/" },
+  { label: "NIST IR 8547 (final, Oct 2026)", url: "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf" },
 ];

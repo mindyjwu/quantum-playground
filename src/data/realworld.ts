@@ -85,7 +85,7 @@ export const REAL_WORLD: RealWorldCard[] = [
     maturityNote: "Standards finalized Aug 2024; migration has begun and will take years.",
     principle: "New classical algorithms (lattice-based ML-KEM, ML-DSA; hash-based SLH-DSA) designed to resist both classical and known quantum attacks. They run on ordinary computers.",
     impact: "Protects long-lived data from “harvest now, decrypt later.” Large enterprise and government migration programs are underway.",
-    caveat: "NIST's draft IR 8547 proposes deprecating RSA/ECC after 2030 and disallowing them after 2035. It was a draft when last checked, so verify current status. When a cryptographically relevant quantum computer will exist is uncertain. Newer algorithms have less cryptanalysis history, so crypto-agility matters.",
+    caveat: "NIST IR 8547 (final, October 2026) deprecates quantum-vulnerable RSA/ECC after 2030 and disallows them after 2035. When a cryptographically relevant quantum computer will exist is uncertain. Newer algorithms have less cryptanalysis history, so crypto-agility matters.",
     sources: [
       { label: "NIST: first 3 finalized PQC standards", url: "https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards" },
       { label: "NSA: Post-Quantum Cybersecurity Resources", url: "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/" },

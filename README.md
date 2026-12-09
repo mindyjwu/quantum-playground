@@ -90,6 +90,17 @@ returned 403 to the script). A passing check means the page loads, not that its 
   qubits a spy still slips by about 9% of the time (measured: 36% at 16 qubits, 17% at 32, 9% at 64, 3% at 128). The UI explains this when it happens.
 - Tests: `tests/density.test.ts`, `tests/bb84.test.ts`, `tests/glossary-pages.test.ts`.
 
+## Deep-dive modules
+
+Two self-contained modules share the Learning Path's progress tracker and star map:
+
+- **Why quantum breaks encryption** (`/learn/encryption`): exact simulations of Shor's period finding for N = 15 and 21 (real QFT over the counting register, continued fractions, honest per-run success rates), Grover's search with the AES key-strength arithmetic, a Mosca's-inequality calculator, and a lesson on how resource estimates for breaking RSA-2048 have changed.
+- **NIST post-quantum standards** (`/learn/pqc`): FIPS 203/204/205 plus the planned FN-DSA and HQC with sizes drawn to scale, a before → after migration table, and a deadline timeline (EO 14412, OMB M-26-15, NIST IR 8547, CNSA 2.0, Chrome).
+
+Every number and date in the PQC module comes from `src/data/pqc-facts.ts`, which records the source URL, the exact quote and the check date (9 Dec 2026). The UI badges each claim **✓ source**, **≈ derived**, **unverified** (amber) or **✗ not supported**. Tests fail if a size doesn't match its quoted source, if a contradicted claim is shown as a fact, or if an unverified deadline doesn't say so. `docs/sources.md` is the readable list; regenerate it with `node scripts/gen-sources.mjs`.
+
+Known gaps: NSA's CNSA 2.0 documents, the reported December 2026 NSA advisory, CISA's product list date and the Global Risk Institute survey could not be fetched, so they are marked unverified. Mosca's 2015 paper is cited but not re-checked.
+
 ## Structure
 - `src/lib/quantum.ts` — state-vector simulator (H, X, Z, CNOT, Bloch vectors, sampling). Qubit 0 is the leftmost bit. Tested in `tests/`.
 - `src/data/think-bigger.ts` — Think Bigger content. `src/lib/goals.ts` — goals/notes state and Markdown export.

@@ -30,7 +30,7 @@ export default function Quiz({ stage, level, style, best, bonusBest, onFinish }:
   return (
     <section className="card mt-6 p-5" aria-labelledby={`quiz-${stage.id}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h3 id={`quiz-${stage.id}`} className="text-lg font-semibold">Stage {stage.n} quiz</h3>
+        <h3 id={`quiz-${stage.id}`} className="text-lg font-semibold">{stage.n > 0 ? `Stage ${stage.n} quiz` : "Module quiz"}</h3>
         <span className="text-xs text-muted">
           {best !== undefined && <>Best: {best}/{base.length}</>}
           {bonusBest !== undefined && <> · expert bonus {bonusBest}/{bonus.length || 2}</>}
