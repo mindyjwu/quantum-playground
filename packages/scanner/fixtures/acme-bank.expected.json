@@ -1,0 +1,522 @@
+{
+ "$comment": "Every finding QSafe should report on this fixture, reviewed by hand. Used to measure precision and recall (npm run eval). Lines in comments, docstrings and docs are deliberate negatives and must NOT appear here.",
+ "plantedSecrets": [
+  "AKIAIOSFODNN7EXAMPLE",
+  "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+  "Demo-Only-Pa55word",
+  "RGVtby1Pbmx5LUs4cy1QYXNzd29yZA==",
+  "demo-only-changeit"
+ ],
+ "expected": [
+  {
+   "file": "certs/api.acme-bank.example.key",
+   "line": 2,
+   "ruleId": "secrets.private-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "certs/api.acme-bank.example.pem",
+   "line": 1,
+   "ruleId": "x509.certificate",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "certs/legacy-batch.crt",
+   "line": 1,
+   "ruleId": "x509.certificate",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "certs/mobile-ec.crt",
+   "line": 1,
+   "ruleId": "x509.certificate",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "certs/mobile-ec.der",
+   "line": 1,
+   "ruleId": "x509.certificate",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "deploy/keys/deploy_ed25519",
+   "line": 1,
+   "ruleId": "secrets.private-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "gateway/main.go",
+   "line": 4,
+   "ruleId": "go.import",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "gateway/main.go",
+   "line": 17,
+   "ruleId": "go.rsa.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "gateway/main.go",
+   "line": 18,
+   "ruleId": "go.ecdsa.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "gateway/main.go",
+   "line": 24,
+   "ruleId": "go.tls.version",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "gateway/main.go",
+   "line": 25,
+   "ruleId": "go.tls.hybrid",
+   "risk": "hybrid"
+  },
+  {
+   "file": "infra/apache/ssl.conf",
+   "line": 3,
+   "ruleId": "apache.SSLProtocol",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/apache/ssl.conf",
+   "line": 4,
+   "ruleId": "apache.SSLCipherSuite",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/cloudformation/kms.yaml",
+   "line": 6,
+   "ruleId": "kms.key_spec",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/cloudformation/kms.yaml",
+   "line": 12,
+   "ruleId": "acm.key_algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/nginx/nginx.conf",
+   "line": 6,
+   "ruleId": "nginx.ssl_protocols",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/nginx/nginx.conf",
+   "line": 7,
+   "ruleId": "nginx.ssl_ciphers",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/nginx/nginx.conf",
+   "line": 8,
+   "ruleId": "nginx.ssl_ecdh_curve",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/nginx/pq-edge.conf",
+   "line": 4,
+   "ruleId": "nginx.ssl_protocols",
+   "risk": "info"
+  },
+  {
+   "file": "infra/nginx/pq-edge.conf",
+   "line": 5,
+   "ruleId": "nginx.ssl_ecdh_curve",
+   "risk": "hybrid"
+  },
+  {
+   "file": "infra/openssl/openssl.cnf",
+   "line": 2,
+   "ruleId": "openssl.default_bits",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/openssl/openssl.cnf",
+   "line": 3,
+   "ruleId": "openssl.default_md",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/openssl/openssl.cnf",
+   "line": 6,
+   "ruleId": "openssl.MinProtocol",
+   "risk": "info"
+  },
+  {
+   "file": "infra/ssh/authorized_keys",
+   "line": 1,
+   "ruleId": "ssh.public-key",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/ssh/authorized_keys",
+   "line": 2,
+   "ruleId": "ssh.public-key",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/ssh/sshd_config",
+   "line": 2,
+   "ruleId": "ssh.HostKey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/ssh/sshd_config",
+   "line": 3,
+   "ruleId": "ssh.HostKey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/ssh/sshd_config",
+   "line": 4,
+   "ruleId": "ssh.KexAlgorithms",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/ssh/sshd_config",
+   "line": 5,
+   "ruleId": "ssh.HostKeyAlgorithms",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/ssh/sshd_config",
+   "line": 6,
+   "ruleId": "ssh.Ciphers",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/ssh/sshd_config.d/10-pq.conf",
+   "line": 1,
+   "ruleId": "ssh.KexAlgorithms",
+   "risk": "hybrid"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 4,
+   "ruleId": "kms.key_spec",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 10,
+   "ruleId": "kms.key_spec",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 15,
+   "ruleId": "kms.key_spec",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 19,
+   "ruleId": "tf.tls_private_key",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 25,
+   "ruleId": "azure.key_vault_key",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 33,
+   "ruleId": "gcp.kms.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/terraform/kms.tf",
+   "line": 40,
+   "ruleId": "aws.elb.ssl_policy",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/vpn/client.ovpn",
+   "line": 4,
+   "ruleId": "openvpn.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/vpn/client.ovpn",
+   "line": 5,
+   "ruleId": "openvpn.auth",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "infra/vpn/client.ovpn",
+   "line": 6,
+   "ruleId": "openvpn.tls-version-min",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/vpn/ipsec.conf",
+   "line": 3,
+   "ruleId": "ipsec.ike",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "infra/vpn/ipsec.conf",
+   "line": 4,
+   "ruleId": "ipsec.esp",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/vpn/swanctl.conf",
+   "line": 3,
+   "ruleId": "ipsec.proposals",
+   "risk": "hybrid"
+  },
+  {
+   "file": "infra/vpn/wg0.conf",
+   "line": 2,
+   "ruleId": "wireguard.handshake",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "infra/vpn/wg0.conf",
+   "line": 5,
+   "ruleId": "secrets.wireguard-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "k8s/certificate.yaml",
+   "line": 9,
+   "ruleId": "k8s.cert-manager.privateKey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "k8s/db-secret.yaml",
+   "line": 3,
+   "ruleId": "k8s.secret",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "k8s/db-secret.yaml",
+   "line": 9,
+   "ruleId": "secrets.k8s-secret-value",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "k8s/db-secret.yaml",
+   "line": 12,
+   "ruleId": "k8s.secret",
+   "risk": "info"
+  },
+  {
+   "file": "k8s/tls-secret.yaml",
+   "line": 3,
+   "ruleId": "k8s.secret",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "k8s/tls-secret.yaml",
+   "line": 9,
+   "ruleId": "k8s.secret.tls-cert",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "k8s/tls-secret.yaml",
+   "line": 10,
+   "ruleId": "secrets.k8s-secret-value",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 9,
+   "ruleId": "cs.rsa",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 10,
+   "ruleId": "cs.ecdsa",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 11,
+   "ruleId": "cs.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 12,
+   "ruleId": "cs.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 13,
+   "ruleId": "cs.tls",
+   "risk": "info"
+  },
+  {
+   "file": "reporting/Crypto.cs",
+   "line": 14,
+   "ruleId": "cs.pqc",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 15,
+   "ruleId": "java.kpg",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 21,
+   "ruleId": "java.kpg",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 27,
+   "ruleId": "java.signature",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 34,
+   "ruleId": "java.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 38,
+   "ruleId": "java.cipher",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 42,
+   "ruleId": "java.keyagreement",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+   "line": 46,
+   "ruleId": "java.digest",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/ledger/src/main/resources/truststore.jks",
+   "line": 1,
+   "ruleId": "x509.keystore.certificate",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 16,
+   "ruleId": "py.rsa.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 20,
+   "ruleId": "py.ec.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 24,
+   "ruleId": "py.ecdsa",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 24,
+   "ruleId": "py.hashes",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 28,
+   "ruleId": "py.hashlib",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 37,
+   "ruleId": "py.hashlib",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 41,
+   "ruleId": "py.hmac",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "services/payments/app.py",
+   "line": 45,
+   "ruleId": "jwt.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "services/payments/settings.py",
+   "line": 4,
+   "ruleId": "secrets.aws-access-key-id",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "services/payments/settings.py",
+   "line": 5,
+   "ruleId": "secrets.aws-secret-access-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "services/payments/settings.py",
+   "line": 6,
+   "ruleId": "secrets.connection-string-password",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 9,
+   "ruleId": "js.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 15,
+   "ruleId": "js.sign",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 19,
+   "ruleId": "js.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 23,
+   "ruleId": "js.cipher",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 27,
+   "ruleId": "js.webcrypto",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 31,
+   "ruleId": "jwt.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "web/src/auth.ts",
+   "line": 34,
+   "ruleId": "js.tls.version",
+   "risk": "classically-weak"
+  }
+ ]
+}

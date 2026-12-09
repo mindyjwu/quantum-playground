@@ -4,17 +4,29 @@ Interactive, honest intro to quantum computing. Next.js (App Router) + Tailwind 
 
 **Live site: https://quantum-playground-five.vercel.app/**
 
+## Repository layout
+
+This is an npm workspaces monorepo:
+
+| Folder | What |
+|---|---|
+| `apps/web` | The Quantum Playground website (Next.js). Deployed by Vercel with **Root Directory = `apps/web`**. |
+| `packages/scanner` | **QSafe**, the post-quantum crypto scanner and CBOM generator (CLI). See [its README](packages/scanner/README.md). |
+| `docs/` | `sources.md`: every fact in the PQC module with its official source. |
+
 ## Run
 ```bash
-npm install
-npm run dev          # http://localhost:3000
-npm test             # simulator unit tests (vitest)
-npm run typecheck
-npm run check-links  # verifies every external source link (needs internet)
+npm install                      # once, at the repository root (installs both workspaces)
+npm run dev                      # website at http://localhost:3000
+npm test                         # all tests: website and scanner
+npm run typecheck                # both workspaces
+npm run qsafe -- scan ./some/repo  # run the scanner (writes ./qsafe-report)
+npm run check-links -w apps/web  # verifies every external source link (needs internet)
 ```
 
 ## Deploy on Vercel
-Import this repo in Vercel (framework preset: Next.js). No root-directory setting or environment variables are needed.
+Import the repo in Vercel (framework preset: Next.js) and set **Settings → General → Root Directory** to `apps/web`.
+Vercel installs from the root lockfile automatically. No environment variables are needed.
 
 ## Requirements
 Node 20+ for the site. **Python 3.11+ for the labs** (the Python bundled with macOS is too old: `pip` will say
@@ -101,7 +113,7 @@ Every number and date in the PQC module comes from `src/data/pqc-facts.ts`, whic
 
 Known gaps: NSA's CNSA 2.0 documents, the reported December 2026 NSA advisory, CISA's product list date and the Global Risk Institute survey could not be fetched, so they are marked unverified. Mosca's 2015 paper is cited but not re-checked.
 
-## Structure
+## Structure (website, under `apps/web/`)
 - `src/lib/quantum.ts` — state-vector simulator (H, X, Z, CNOT, Bloch vectors, sampling). Qubit 0 is the leftmost bit. Tested in `tests/`.
 - `src/data/think-bigger.ts` — Think Bigger content. `src/lib/goals.ts` — goals/notes state and Markdown export.
 - `src/data/labs.ts` — Build Lab projects/steps. `src/data/resources.ts` — Resource Library.
