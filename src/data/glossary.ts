@@ -111,7 +111,7 @@ export const GLOSSARY: Term[] = [
   { id: "fips", term: "FIPS", match: ["FIPS"], short: "Federal Information Processing Standards: official US government technology standards, such as FIPS 203." },
   { id: "ml-dsa", term: "ML-DSA", match: ["ML-DSA"], short: "A lattice-based post-quantum digital-signature standard (FIPS 204)." },
   { id: "slh-dsa", term: "SLH-DSA", match: ["SLH-DSA"], short: "A post-quantum digital-signature standard (FIPS 205) built only from hash functions." },
-  { id: "fn-dsa", term: "FN-DSA", match: ["FN-DSA"], short: "A compact post-quantum digital-signature standard based on Falcon, planned as FIPS 206." },
+  { id: "fn-dsa", term: "FN-DSA", match: ["FN-DSA"], short: "A compact post-quantum digital-signature standard based on Falcon, planned as FIPS 206 (no draft published as of Dec 2026)." },
   { id: "hqc", term: "HQC", match: ["HQC"], short: "A backup post-quantum encryption algorithm selected by NIST in 2025. It's built on error-correcting codes, a different kind of math from ML-KEM." },
   { id: "cnsa", term: "CNSA 2.0", match: ["CNSA 2.0", "CNSA"], short: "The US NSA's list of required algorithms and migration dates for national security systems moving to post-quantum cryptography." },
   { id: "darpa", term: "DARPA", match: ["DARPA's", "DARPA"], short: "The US Defense Advanced Research Projects Agency, which funds ambitious, high-risk technology research." },

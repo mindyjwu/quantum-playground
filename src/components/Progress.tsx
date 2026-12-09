@@ -1,6 +1,6 @@
 "use client";
 import { useLocalStorage } from "@/lib/useLocalStorage";
-import { STAGES } from "@/data/stages";
+import { TRACKS } from "@/data/modules";
 
 export type ProgressState = { lessons: Record<string, boolean>; quiz: Record<string, number>; bonus?: Record<string, number> };
 export const EMPTY_PROGRESS: ProgressState = { lessons: {}, quiz: {} };
@@ -11,16 +11,16 @@ export function useProgress() {
 }
 
 export function stageStats(p: ProgressState, stageId: string) {
-  const s = STAGES.find((x) => x.id === stageId)!;
+  const s = TRACKS.find((x) => x.id === stageId)!;
   const done = s.lessons.filter((l) => p.lessons[l.id]).length;
   const score = p.quiz[s.id];
   return { done, total: s.lessons.length, score, bonus: p.bonus?.[s.id], quizTotal: s.quiz.length, complete: done === s.lessons.length && score !== undefined };
 }
 
 export function overallPercent(p: ProgressState) {
-  // each lesson and each stage quiz counts as one unit
+  // each lesson and each stage or module quiz counts as one unit
   let done = 0, total = 0;
-  for (const s of STAGES) {
+  for (const s of TRACKS) {
     total += s.lessons.length + 1;
     done += s.lessons.filter((l) => p.lessons[l.id]).length + (p.quiz[s.id] !== undefined ? 1 : 0);
   }

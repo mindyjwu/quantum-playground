@@ -1,10 +1,19 @@
 import type { Source } from "@/lib/types";
+import type { LevelExtras } from "./levels";
 
-export type Lesson = { id: string; title: string; body: string[]; math?: string[]; tryIt?: { label: string; href: string } };
+export type Lesson = {
+  id: string; title: string; body: string[]; math?: string[]; tryIt?: { label: string; href: string };
+  /** Key of an interactive demo to show under this lesson (see StageView's `demos`). */
+  demo?: string;
+};
 export type Question = { q: string; options: string[]; answer: number; why: string };
 export type Stage = {
   id: string; n: number; title: string; blurb: string;
   lessons: Lesson[]; quiz: Question[]; sources: Source[];
+  /** Modules keep their level extras, hints and expert questions with their content (stages use data/levels.ts). */
+  extras?: Record<string, LevelExtras>;
+  hints?: string[];
+  expert?: Question[];
 };
 
 export const STAGES: Stage[] = [
@@ -171,7 +180,7 @@ export const STAGES: Stage[] = [
         id: "r3", title: "Post-quantum cryptography: the action item today",
         body: [
           "“Harvest now, decrypt later”: an adversary can record encrypted traffic today and decrypt it if a capable quantum computer appears years from now. That matters for data that must stay secret for a long time.",
-          "NIST finalized its first post-quantum standards in August 2024: FIPS 203 (ML-KEM, key establishment), FIPS 204 (ML-DSA, signatures) and FIPS 205 (SLH-DSA, hash-based signatures). A NIST draft (IR 8547) proposes deprecating 112-bit-security RSA/ECC (e.g. RSA-2048, P-256) after 2030 and disallowing quantum-vulnerable public-key algorithms after 2035 — it was a draft when we last checked, so confirm current status. Migration is a large, real consulting and engineering problem right now, independent of when quantum computers arrive.",
+          "NIST finalized its first post-quantum standards in August 2024: FIPS 203 (ML-KEM, key establishment), FIPS 204 (ML-DSA, signatures) and FIPS 205 (SLH-DSA, hash-based signatures). NIST IR 8547, finalized in October 2026, deprecates all quantum-vulnerable public-key algorithms (RSA, ECDSA, EdDSA, DH, ECDH) after 2030 and disallows them after 2035. Migration is a large, real consulting and engineering problem right now, independent of when quantum computers arrive.",
         ],
       },
       {
