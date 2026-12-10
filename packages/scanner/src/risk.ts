@@ -12,6 +12,7 @@ const BASE: Record<Finding["risk"], [number, string]> = {
   "secret-exposed": [90, "Exposed secret: anyone who can read the repository can use it today"],
   "classically-weak": [70, "Breakable with today's computers"],
   "quantum-vulnerable": [40, "Breakable by a future quantum computer (Shor's algorithm)"],
+  "contract-gap": [35, "Contract term that blocks or slows the post-quantum migration"],
   "quantum-weakened": [15, "Security margin reduced by a quantum computer (Grover's algorithm), still acceptable"],
   hybrid: [5, "Already uses hybrid post-quantum key exchange: verify and keep"],
   "quantum-safe": [0, "Post-quantum or quantum-resistant"],
@@ -24,6 +25,7 @@ export function topicsOf(f: Finding): RefTopic[] {
   const t = new Set<RefTopic>(["inventory"]);
   // An exposed secret is a data-protection problem first; its algorithm is handled once the key is replaced.
   if (f.risk === "secret-exposed") return ["inventory", "data-protection"];
+  if (f.detector === "contract") t.add("contracts");
   if (f.classicallyWeak) t.add("weak-crypto");
   const p = f.algorithm?.primitive;
   if (f.quantumVulnerable) {

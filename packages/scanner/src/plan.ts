@@ -18,7 +18,7 @@ export interface AiNote {
 
 export interface PlanItem {
   id: string; findingId: string; priority: Priority; score: number; factors: Factor[];
-  wave: 0 | 1 | 2 | 3; waveName: string;
+  wave: 0 | 1 | 2 | 3 | 4; waveName: string;
   file: string; line: number; detector: string; ruleId: string;
   what: string; risk: Finding["risk"]; confidence: Finding["confidence"];
   snippet: string; message: string; replacement?: string;
@@ -31,6 +31,8 @@ export interface Plan {
   sector: { id: string; name: string; shelfLifeYears: number; shelfLifeBasis: string };
   refs: RegRef[]; deadlines: SectorProfile["deadlines"];
   items: PlanItem[];
+  warnings: { file: string; message: string }[];
+  contracts: { scanned: number; withFindings: number };
   summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
 }
 
@@ -39,15 +41,24 @@ export const WAVES = [
   "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
   "Wave 2: signatures and certificates",
   "Wave 3: monitor and verify",
+  "Wave 4: contracts (amend, or renegotiate at renewal)",
 ] as const;
 
 export function waveOf(f: Finding, topics: string[]): PlanItem["wave"] {
+  // Contract clauses are fixed by Legal and Vendor Management, on their own timeline; priority still reflects severity.
+  if (f.detector === "contract") return f.risk === "quantum-safe" || f.risk === "hybrid" ? 3 : 4;
   if (f.risk === "secret-exposed" || f.risk === "classically-weak") return 0;
   if (f.risk === "quantum-vulnerable") return topics.includes("key-establishment") ? 1 : 2;
   return 3;
 }
 
+const CONTRACT_WHAT: Record<string, string> = {
+  "contract.no-crypto-agility": "No crypto-agility clause", "contract.fips-140-2": "FIPS 140-2 requirement", "contract.fips-186-4": "Withdrawn FIPS 186-4 cited",
+  "contract.change-lock": "Algorithm change needs consent", "contract.long-key-lifetime": "Long key lifetime", "contract.term-past-2030": "Term runs past 2030",
+};
+
 export function whatOf(f: Finding): string {
+  if (f.contract) return `${f.algorithm ? f.algorithm.name : CONTRACT_WHAT[f.ruleId] ?? f.ruleId} in ${f.file.split("/").pop()}${f.contract.clause ? ` §${f.contract.clause}` : ""}`;
   if (f.cert) return `Certificate ${f.cert.subject} (${f.cert.publicKey.name}, ${f.cert.signatureAlgorithm.name})`;
   if (f.algorithm) return f.algorithm.name;
   if (f.protocol) {
@@ -72,8 +83,11 @@ export function estimateEffort(f: Finding): Effort {
     return f.material?.type === "private-key"
       ? e("M", 1, 3, "Rotate the key pair, reissue anything it signed or protects, remove it from the repository and its history")
       : e("S", 0.5, 1, "Rotate the credential, move it to a secrets manager, remove it from the repository and its history");
-  if (f.risk === "hybrid" || f.risk === "quantum-safe" || f.risk === "info") return e("S", 0, 0.5, "Confirm the configuration and keep it");
+  if (f.detector !== "contract" && (f.risk === "hybrid" || f.risk === "quantum-safe" || f.risk === "info")) return e("S", 0, 0.5, "Confirm the configuration and keep it");
   if (f.risk === "quantum-weakened") return e("S", 0.5, 1, "Move to 256-bit keys where data must stay confidential for decades");
+  if (f.detector === "contract") return f.risk === "contract-gap" || f.classicallyWeak || f.quantumVulnerable
+    ? e("S", 0.5, 2, "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows")
+    : e("S", 0, 0.5, "Confirm the commitment is being delivered");
   if (f.cert) return f.classicallyWeak
     ? e("S", 0.5, 2, "Reissue the certificate with a current key size and SHA-256 signature, then roll it out")
     : e("L", 5, 15, "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support");
@@ -120,6 +134,8 @@ export function buildPlan(p: PlanInput): Plan {
     tool: { name: BRAND.name, version: BRAND.version }, generatedAt: now.toISOString(), root: p.result.root,
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
     refs: p.sector.refs, deadlines: p.sector.deadlines, items,
+    warnings: p.result.warnings ?? [],
+    contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract").map((i) => i.file)).size },
     summary: {
       total: actionable.length, byPriority, byWave, effortDays: [round(effortDays[0]), round(effortDays[1])],
       unowned: actionable.filter((i) => !i.owner.owner).length, ai: p.aiMeta ?? { used: false },

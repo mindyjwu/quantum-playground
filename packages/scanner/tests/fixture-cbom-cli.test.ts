@@ -104,7 +104,8 @@ describe("CLI", () => {
     expect(parseArgs(["scan", ".", "--ai-dry-run"])).toMatchObject({ ai: true, aiDryRun: true });
     expect(parseArgs(["scan", ".", "--shelf-life", "-3"]).error).toMatch(/shelf-life/);
     expect(parseArgs(["scan", ".", "--out"]).error).toMatch(/needs a value/);
-    expect(parseArgs(["scan", ".", "--contracts", "./c"]).error).toMatch(/M5/);
+    expect(parseArgs(["scan", ".", "--contracts", "./c"])).toMatchObject({ contracts: "./c", error: "" });
+    expect(parseArgs(["scan", ".", "--contracts"]).error).toMatch(/needs a value/);
     expect(parseArgs(["scan", ".", "--fail-on", "nope"]).error).toMatch(/fail-on/);
   });
 

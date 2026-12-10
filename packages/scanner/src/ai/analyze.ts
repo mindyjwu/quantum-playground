@@ -54,7 +54,8 @@ export const RESPONSE_SCHEMA = {
 export interface AiItem { ref: string; rule: string; file: string; line: number; asset: string; risk: string; snippet: string }
 
 /** Findings worth an AI opinion. Secrets are excluded entirely: the fix (rotate, remove) needs no AI, and nothing about them leaves the machine. */
-export const eligibleForAi = (f: Finding) => f.risk !== "secret-exposed" && f.risk !== "quantum-safe" && f.risk !== "info" && f.asset !== "related-crypto-material";
+// Contract clauses are confidential business text: they are never sent to an AI provider.
+export const eligibleForAi = (f: Finding) => f.detector !== "contract" && f.risk !== "secret-exposed" && f.risk !== "quantum-safe" && f.risk !== "info" && f.asset !== "related-crypto-material";
 
 /** Group identical findings (same rule, asset, risk and line text) so each pattern is sent once. */
 export function groupForAi(findings: Finding[], max: number): { items: AiItem[]; members: Map<string, string[]>; skipped: number } {

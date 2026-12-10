@@ -30,6 +30,7 @@
     "vitest": "^5.0.3"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0"
+    "@anthropic-ai/sdk": "^1.19.0",
+    "pdfjs-dist": "^6.5.438"
   }
 }

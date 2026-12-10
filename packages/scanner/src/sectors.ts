@@ -6,7 +6,7 @@
 export type SectorId = "bank" | "healthcare" | "federal";
 export type RefStatus = "verified" | "unverified";
 /** Which findings a reference is relevant to. */
-export type RefTopic = "key-establishment" | "signatures" | "weak-crypto" | "inventory" | "data-protection";
+export type RefTopic = "key-establishment" | "signatures" | "weak-crypto" | "inventory" | "data-protection" | "contracts";
 
 export interface RegRef {
   id: string;
@@ -48,6 +48,17 @@ const NIST_REFS: RegRef[] = [
     id: "nist-ir-8547-ke", title: "NIST IR 8547 (final): quantum-vulnerable key establishment", citation: "NIST IR 8547, Table 4", url: IR8547_URL,
     status: "verified", checked: "2026-12-09", topics: ["key-establishment"],
     quote: "Similar to the transition for digital signature algorithms, NIST will deprecate all quantum-vulnerable cryptography after 2030 and disallow its use under NIST standards and guidelines after 2035.",
+  },
+  {
+    id: "nist-cmvp-140-2", title: "NIST CMVP: FIPS 140-2 modules usable for new systems until September 21, 2026",
+    citation: "NIST CMVP, FIPS 140-3 transition", url: "https://csrc.nist.gov/projects/cryptographic-module-validation-program",
+    status: "verified", checked: "2026-12-10", topics: ["contracts"],
+    quote: "September 21, 2026 FIPS 140-2 active modules can be used until this date for new systems. After this date, FIPS 140-2 validation certificates will be moved to the Historical List.",
+  },
+  {
+    id: "nist-fips-186-4", title: "FIPS 186-4 withdrawn, superseded by FIPS 186-5", citation: "FIPS 186-4 (withdrawn)", url: "https://csrc.nist.gov/pubs/fips/186-4/final",
+    status: "verified", checked: "2026-12-10", topics: ["contracts"],
+    quote: "FIPS 186-4 Withdrawn on February 03, 2024. Superseded by FIPS 186-5",
   },
 ];
 

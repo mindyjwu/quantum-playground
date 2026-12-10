@@ -76,7 +76,8 @@ export function toCbom(r: ScanResult, opts: { serial?: string } = {}) {
   /** Reference an algorithm from a protocol or key, and record this location as evidence for it too. */
   const linked = (f: Finding) => { const ref = algoRef(f.algorithm!); components.get(ref)!.evidence.occurrences.push(occurrence(f)); return ref; };
 
-  for (const f of r.findings) {
+  // Contract clauses are obligations, not deployed cryptographic assets, so they are not part of the CBOM.
+  for (const f of r.findings.filter((x) => x.detector !== "contract")) {
     if (f.asset === "algorithm" && f.algorithm) {
       const c = components.get(algoRef(f.algorithm))!;
       c.evidence.occurrences.push(occurrence(f));

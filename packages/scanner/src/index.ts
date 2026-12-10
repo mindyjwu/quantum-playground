@@ -15,3 +15,5 @@ export { analyzeWithAi, groupForAi, buildRequest } from "./ai/analyze.js";
 export { guarded, assertNoSecrets, SecretLeakError } from "./ai/provider.js";
 export type { LlmProvider, JsonRequest } from "./ai/provider.js";
 export { claudeProvider } from "./ai/claude.js";
+export { scanContracts, scanContract, contractOwner, extractContract, contractContext } from "./contracts/index.js";
+export type { ContractScan, ContractDoc, ContractContext } from "./contracts/index.js";

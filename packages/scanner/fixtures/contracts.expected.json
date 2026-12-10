@@ -1,0 +1,131 @@
+{
+ "$comment": "Every finding QSafe should report on the synthetic contracts, reviewed by hand. `line` is the paragraph number in the document (1-based, across pages). Deliberate negatives that must NOT be reported: bluefin 5.3 AES-256 (already strong); keystone 4.4 master keys (symmetric, not a public-key lifetime); cirrus 6.3 (an agility clause, no algorithm required); cirrus 6.4 'shall not use MD5, SHA-1, 3DES or RC4' (a prohibition); cirrus 6.1 AES-256-GCM; cirrus term ends 2029 (before 2030); any FIPS 140-3 clause; scanned-addendum.pdf mentions RSA-1024 only inside an image (reported as 'not analysed', never guessed).",
+ "notAnalysed": [
+  "scanned-addendum.pdf"
+ ],
+ "expected": [
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 8,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "quantum-vulnerable",
+   "algorithm": "RSA-2048 signature (SHA-256)"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 9,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "quantum-vulnerable",
+   "algorithm": "ECDH"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 8,
+   "ruleId": "contract.no-crypto-agility",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 11,
+   "ruleId": "contract.fips-140-2",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 12,
+   "ruleId": "contract.change-lock",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 13,
+   "ruleId": "contract.long-key-lifetime",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "bluefin-payments-msa.docx",
+   "line": 15,
+   "ruleId": "contract.term-past-2030",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "keystone-hsm-support.docx",
+   "line": 5,
+   "ruleId": "contract.term-past-2030",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "keystone-hsm-support.docx",
+   "line": 7,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "quantum-vulnerable",
+   "algorithm": "ECDSA P-384"
+  },
+  {
+   "file": "keystone-hsm-support.docx",
+   "line": 7,
+   "ruleId": "contract.fips-186-4",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "keystone-hsm-support.docx",
+   "line": 8,
+   "ruleId": "contract.pqc-commitment",
+   "risk": "quantum-safe",
+   "algorithm": "ML-DSA"
+  },
+  {
+   "file": "keystone-hsm-support.docx",
+   "line": 9,
+   "ruleId": "contract.long-key-lifetime",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "cirrus-hosting-dpa.pdf",
+   "line": 8,
+   "ruleId": "contract.pqc-commitment",
+   "risk": "hybrid",
+   "algorithm": "X25519MLKEM768"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 4,
+   "ruleId": "contract.term-past-2030",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 6,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "classically-weak",
+   "algorithm": "3DES"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 6,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "classically-weak",
+   "algorithm": "RSA-1024"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 6,
+   "ruleId": "contract.no-crypto-agility",
+   "risk": "contract-gap"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 7,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "classically-weak",
+   "algorithm": "SHA-1"
+  },
+  {
+   "file": "harbor-file-exchange-2018.pdf",
+   "line": 8,
+   "ruleId": "contract.algorithm-mandate",
+   "risk": "classically-weak",
+   "algorithm": "DH-1024"
+  }
+ ]
+}

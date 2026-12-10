@@ -8,7 +8,7 @@ import type { RegRef } from "../sectors.js";
 // ---------- shared ----------
 export const RISK_TEXT: Record<PlanItem["risk"], string> = {
   "secret-exposed": "Exposed secret", "classically-weak": "Weak today", "quantum-vulnerable": "Quantum-vulnerable",
-  "quantum-weakened": "Quantum-weakened", hybrid: "Hybrid (OK)", "quantum-safe": "Quantum-safe", info: "Info",
+  "contract-gap": "Contract gap", "quantum-weakened": "Quantum-weakened", hybrid: "Hybrid (OK)", "quantum-safe": "Quantum-safe", info: "Info",
 };
 const days = (d: [number, number]) => (d[0] === d[1] ? `${d[0]}` : `${d[0]}–${d[1]}`);
 export const actionable = (p: Plan) => p.items.filter((i) => i.risk !== "quantum-safe" && i.risk !== "info");
@@ -38,13 +38,18 @@ export function planCsv(p: Plan): string {
 // ---------- Markdown ----------
 const mdCell = (s: unknown) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
 
+const CONTRACT_NOTE = (p: Plan) => (p.contracts.scanned
+  ? ` ${p.contracts.scanned} contract documents were reviewed with English-language rules; contract items are a triage aid for Legal and Vendor Management, not legal advice, and their effort is legal and vendor time.`
+  : "");
+
 export function planMarkdown(p: Plan): string {
   const a = actionable(p);
   const L: string[] = [];
   L.push(`# ${BRAND.name} migration plan: ${p.root}`, "");
   L.push(`Generated ${p.generatedAt.slice(0, 10)} by ${BRAND.name} ${p.tool.version} · Sector: **${p.sector.name}** · ${aiTag(p)}`, "");
   L.push(`**${a.length} items** · P1 ${p.summary.byPriority.P1} · P2 ${p.summary.byPriority.P2} · P3 ${p.summary.byPriority.P3} · P4 ${p.summary.byPriority.P4} · rough effort ${days(p.summary.effortDays)} engineer-days · ${p.summary.unowned} without an owner`, "");
-  L.push(`> Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${p.sector.shelfLifeBasis}`, "");
+  L.push(`> Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${p.sector.shelfLifeBasis}${CONTRACT_NOTE(p)}`, "");
+  if (p.warnings.length) L.push("**Not analysed:**", "", ...p.warnings.map((w) => `- \`${w.file}\`: ${w.message}`), "");
   for (let w = 0; w < WAVES.length; w++) {
     const items = a.filter((i) => i.wave === w);
     if (!items.length) continue;
@@ -120,7 +125,8 @@ ${i.ai ? `<div class="note small"><b>AI review</b> (${esc(i.ai.provider)} ${esc(
 <h1>${esc(BRAND.name)} migration plan: ${esc(p.root)}</h1>
 <p class="muted small">Generated ${esc(p.generatedAt.slice(0, 10))} · ${esc(BRAND.name)} ${esc(p.tool.version)} · Sector: ${esc(p.sector.name)} · ${esc(aiTag(p))}</p>
 <div class="tiles"><div class="tile"><b>${a.length}</b>items</div><div class="tile"><b class="P1">${s.byPriority.P1}</b>P1</div><div class="tile"><b class="P2">${s.byPriority.P2}</b>P2</div><div class="tile"><b>${s.byPriority.P3 + s.byPriority.P4}</b>P3–P4</div><div class="tile"><b>${days(s.effortDays)}</b>engineer-days (rough)</div><div class="tile"><b>${s.unowned}</b>without owner</div></div>
-<p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}</p>
+<p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}${esc(CONTRACT_NOTE(p))}</p>
+${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
 ${waves}<h2>Details</h2>${a.map(detail).join("\n")}
 <h2>References</h2><ul class="small">${p.refs.map((r) => `<li><b class="${r.status}">${r.status.toUpperCase()}</b> · <a href="${safeUrl(r.url)}">${esc(r.citation)}</a>: ${esc(r.title)}. Checked ${esc(r.checked)}.${r.quote ? ` “${esc(r.quote)}”` : ""}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>
 </main></body></html>`;
