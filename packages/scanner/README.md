@@ -1,15 +1,17 @@
 # QSafe scanner
 
 QSafe finds the cryptography in a codebase that a quantum computer would break, plus classical weaknesses and exposed
-secrets found along the way. It writes a CycloneDX 1.7 **Cryptographic Bill of Materials (CBOM)**.
+secrets found along the way. It writes a CycloneDX 1.7 **Cryptographic Bill of Materials (CBOM)**. It can also read
+your **contracts** (DOCX, PDF, text) and flag clauses that lock you into quantum-vulnerable cryptography.
 
 It then turns the findings into a **migration plan**. Each item has a risk score that explains every point, an owner
 with the evidence behind the assignment, a rough effort, and the regulatory references for your sector. It also writes
 a **one-page CISO summary**.
 
 **Deterministic first.** Detection, scoring, owners and the plan are rule-based, so the same input always gives the
-same output. By default nothing is sent over the network, and scanning needs only Node.js 20+, so it runs in air-gapped
-environments. The one package dependency, the Anthropic SDK, is loaded only when `--ai` is used.
+same output. By default nothing is sent over the network, so it runs in air-gapped environments. Code and config
+scanning needs only Node.js 20+. There are two package dependencies, each loaded only when needed: the Anthropic SDK
+for `--ai`, and Mozilla's pdf.js (`pdfjs-dist`) for PDF contracts, which needs Node.js 22.13+.
 
 An **optional AI review** (`--ai`, Claude by default) adds plain-English explanations, migration steps, effort
 estimates and a second opinion on false positives. It never changes a score or a priority.
@@ -34,6 +36,7 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | `--format <list>` | Any of `json, cbom, csv, md, html, ciso` (default: all). See [Reports](#reports) |
 | `--sector <name>` | `bank`, `healthcare` or `federal`: changes scoring, deadlines and references (default: general) |
 | `--shelf-life <years>` | How long your data stays sensitive; overrides the sector's assumption |
+| `--contracts <path>` | Also review contracts in this folder or file (`.docx`, `.pdf`, `.txt`, `.md`). See [Contracts](#contracts) |
 | `--no-git` | Don't use git blame/log for owners (CODEOWNERS is still used) |
 | `--fail-on <risk>` | Exit code 1 if any finding is at least `secret-exposed`, `classically-weak` or `quantum-vulnerable`, for CI |
 | `--include-vendor` | Also scan `vendor/` and `third_party/` |
@@ -41,10 +44,9 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | `--ai-dry-run` | Write the exact AI requests to `ai-requests.json` and send nothing |
 | `--provider`, `--model`, `--ai-max` | AI provider (`claude`; `ollama` arrives in M7), model id, cap on distinct patterns reviewed |
 
-`--contracts` (M5) is rejected with a clear message until its milestone lands.
-
 ```bash
 npm run qsafe -- scan ./repo --sector bank                 # full plan, no network
+npm run qsafe -- scan ./repo --sector bank --contracts ./contracts   # plus contract clauses
 npm run qsafe -- scan ./repo --sector federal --ai-dry-run # see exactly what --ai would send
 npm run qsafe -- scan ./repo --sector healthcare --ai      # with Claude review (needs credentials)
 ```
@@ -77,8 +79,8 @@ The overall risk is the worse of the two. Every finding also gets a plain-langua
 
 | File | For |
 |---|---|
-| `findings.json` | Every finding, with a plain-language message |
-| `cbom.cdx.json` | CycloneDX 1.7 CBOM, for tools that read SBOM/CBOM |
+| `findings.json` | Every finding, with a plain-language message, plus documents that could not be read |
+| `cbom.cdx.json` | CycloneDX 1.7 CBOM, for tools that read SBOM/CBOM. Contract clauses are obligations, not deployed assets, so they are left out |
 | `plan.json` | The full migration plan, machine-readable |
 | `migration-plan.csv` | Spreadsheets and ticket imports. Cells that a spreadsheet would run as a formula are neutralised |
 | `migration-plan.md` | Pull requests and wikis |
@@ -92,7 +94,7 @@ check or dispute one:
 
 | Factor | Points |
 |---|---|
-| Base: exposed secret / weak today / quantum-vulnerable / quantum-weakened | 90 / 70 / 40 / 15 |
+| Base: exposed secret / weak today / quantum-vulnerable / contract gap / quantum-weakened | 90 / 70 / 40 / 35 / 15 |
 | Key exchange or encryption (harvest now, decrypt later): 0.8 × data shelf life in years, capped | up to +20 |
 | Signature deadline within 6 years / certificate valid past the deadline | +10 / +10 |
 | Network-facing configuration (TLS, SSH, VPN) | +10 |
@@ -109,6 +111,7 @@ The plan groups items into waves:
 | **1** | Quantum-vulnerable key exchange and encryption: the harvest-now-decrypt-later exposure |
 | **2** | Signatures and certificates |
 | **3** | Monitor |
+| **4** | Contracts: amend, or renegotiate at renewal (Legal and Vendor Management) |
 
 **Sector profiles** (`src/sectors.ts`). Every regulatory reference is either **verified** (read in the official source,
 with the date checked and the exact quote stored) or **unverified** (the reason is stored). Unverified references
@@ -137,6 +140,41 @@ How git is used:
 
 The demo fixture has a fictional CODEOWNERS file and a fictional history (`fixtures/acme-bank.history.json`). Git can't store a nested `.git` folder as content, so the tests replay that history into a temporary repository and check the blame results line by line.
 
+## Contracts
+
+`--contracts ./contracts` reads Word, PDF and text files and checks each clause with English-language rules. No AI is used. The goal is a triage list for Legal and Vendor Management: which agreements tie you to cryptography you need to replace, and which terms will slow the replacement down.
+
+| Rule | Flags | Example |
+|---|---|---|
+| `contract.algorithm-mandate` | A clause that **requires** a quantum-vulnerable or weak algorithm. Prohibitions ("shall not use MD5", "neither party shall use RC4") are skipped | "Files shall be signed using RSA-2048" |
+| `contract.no-crypto-agility` | The contract requires such an algorithm and has **no** agility or post-quantum language anywhere | |
+| `contract.change-lock` | Changing algorithms needs the other party's written consent | "Neither party shall modify the cryptographic algorithms … without the prior written consent" |
+| `contract.term-past-2030` | The term ends after 2030-12-31, or renews automatically, while requiring quantum-vulnerable algorithms (NIST IR 8547 deprecates them after 2030) | "through December 31, 2034" |
+| `contract.long-key-lifetime` | Certificates or signing keys valid for 3+ years in a contract that requires quantum-vulnerable algorithms. Symmetric "master keys" are ignored | "validity period of five (5) years" |
+| `contract.fips-140-2` | FIPS 140-2 modules required, with no mention of 140-3 | |
+| `contract.fips-186-4` | Cites FIPS 186-4, which NIST withdrew | |
+| `contract.pqc-commitment` | Good news: the other party commits to ML-KEM, ML-DSA, SLH-DSA or a hybrid | "hybrid post-quantum key exchange (X25519MLKEM768)" |
+
+Every finding quotes the clause, with its number, page and the counterparty. FIPS facts are **verified** references, checked on csrc.nist.gov on 2026-12-10:
+- **CMVP:** "FIPS 140-2 active modules can be used until this date [September 21, 2026] for new systems."
+- **FIPS 186-4:** "Withdrawn on February 03, 2024. Superseded by FIPS 186-5".
+
+**Owner** is the person named in a notices clause addressed to *your* side ("Notices to the Customer … Attention: Jordan Blake"), with the clause as evidence. The document's author is the fallback. The other party's contact is listed as evidence but never assigned.
+
+**Privacy:** documents are read in memory and nothing is written or sent. Contract text is **never sent to an AI provider**, even with `--ai`; a test checks this.
+
+**Hostile files:** contracts come from outside, so the readers are defensive:
+- DOCX is read with a small built-in ZIP reader that caps entry count, size and compression ratio (zip bombs), and never expands XML entities.
+- PDFs go through pdf.js with fonts and XFA forms disabled, reading text only.
+- An unreadable file becomes a warning in the report, not a crash.
+
+**Limits (read these):**
+- **Not legal advice.** It's a pattern match on wording; a lawyer decides what a clause means.
+- **English only**, and only clause wording close to the patterns above. An algorithm defined in an annex ("the Approved Algorithms") is missed.
+- **No OCR.** A scanned PDF with no text layer is listed under "Not analysed" and skipped, never guessed.
+- **Dates:** "Month D, YYYY" only. Terms counted from a date defined elsewhere may be missed.
+- Tables in PDFs may come out as run-on text.
+
 ## AI review (optional)
 
 `--ai` sends finding patterns to a model, which returns for each one:
@@ -157,6 +195,7 @@ Identical patterns are grouped, so each one is sent once.
 
 **What is never sent:**
 - secret findings (they are excluded entirely)
+- contract text and contract findings
 - owner names and emails
 - git history
 - whole files
@@ -204,6 +243,34 @@ A fake bank codebase with 85 hand-labelled findings across all 17 detector famil
 
 That is a regression gate, not a claim about real code: I wrote the fixture and the rules together.
 
+### On the synthetic contracts (`fixtures/contracts`)
+
+Five fictional agreements, generated by `fixtures/generate-contracts.py`:
+- two Word files
+- a reportlab PDF
+- a LibreOffice PDF
+- a scanned image with no text layer
+
+There are 19 hand-labelled findings (`fixtures/contracts.expected.json`), plus deliberate traps:
+- a prohibition list ("shall not use MD5, SHA-1, 3DES or RC4")
+- symmetric master keys
+- AES-256
+- a term that ends in 2029
+- an agility clause
+
+| | Expected | Found | False positives | Misses | Precision | Recall |
+|---|---|---|---|---|---|---|
+| contracts | 19 | 19 | 0 | 0 | 100% | 100% |
+
+Same caveat, and stronger: I wrote these contracts and the rules together. Labelling them still caught one real miss: "Neither party shall modify…" contains no "not", so the change-lock rule never fired. That case is now fixed and tested.
+
+`tests/contracts.test.ts` also holds 19 **held-out** checks, written separately from the fixtures, covering:
+- different wordings ("1024-bit RSA", "Triple-DES", "agrees to encrypt")
+- prohibitions ("is prohibited", "will no longer accept")
+- mixed clauses ("signed with RSA-3072. MD5 shall not be used.")
+
+They all passed on the first run. **No real contracts have been tested.** That is the next accuracy step, and it needs real (anonymised) agreements.
+
 ### On public repositories (manually reviewed, 9 Dec 2026)
 
 | Repository (commit) | Findings in library code | Findings in tests |
@@ -241,10 +308,11 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', �
 - **Effort figures** are rule-based ranges per kind of change, not estimates for your codebase.
 - **Owners from git blame** name the last person to touch a line, not necessarily the person responsible for it. That's why the evidence is shown.
 - **Not covered yet:** Rust, C/C++, PHP and Ruby code; Helm templates; and binaries other than certificates and keystores.
+- **Contracts:** see the limits in [Contracts](#contracts).
 
 ## Tests
 
-`npm test` runs 180 tests:
+`npm test` runs 200 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -253,13 +321,15 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', �
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction
-- the full-fixture evaluation
+- the full-fixture evaluation, for code and for contracts
+- contract extraction (DOCX, two PDF producers, a scanned PDF, broken files, a zip bomb), clause rules on held-out sentences, owners from notices clauses, and contract text kept away from the AI and the CBOM
 - CBOM validation against the official CycloneDX 1.7 JSON schema (`schema/`, downloaded from cyclonedx.org)
 - CLI exit codes
 
 ## Fixture data
 
 - `fixtures/generate-keys.mjs` created the demo keys, certificates, truststore and WireGuard config.
+- `fixtures/generate-contracts.py` created the synthetic contracts. It needs python-docx, reportlab, Pillow and LibreOffice. Every contract carries the banner "SYNTHETIC DEMO CONTRACT: NOT A REAL AGREEMENT", and every party and person in it is fictional.
 - The output is **committed**, so the tests run on versioned files and history shows any change.
 - Everything in `fixtures/` is fake and labelled as such. AWS's own documented example key stands in for real credentials.
 - GitHub's secret scanning is left on: if it flags these files, review the alert and dismiss it as test data.

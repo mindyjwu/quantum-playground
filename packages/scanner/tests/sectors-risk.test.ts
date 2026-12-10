@@ -11,7 +11,7 @@ const one = (file: string, text: string, pick: (f: Finding) => boolean = () => t
   if (!f) throw new Error(`no finding in ${file}`);
   return f;
 };
-const OFFICIAL = /^https:\/\/(nvlpubs\.nist\.gov|www\.whitehouse\.gov|www\.ecfr\.gov|www\.federalregister\.gov|www\.pcisecuritystandards\.org|eur-lex\.europa\.eu|home\.treasury\.gov|media\.defense\.gov)\//;
+const OFFICIAL = /^https:\/\/(nvlpubs\.nist\.gov|csrc\.nist\.gov|www\.whitehouse\.gov|www\.ecfr\.gov|www\.federalregister\.gov|www\.pcisecuritystandards\.org|eur-lex\.europa\.eu|home\.treasury\.gov|media\.defense\.gov)\//;
 
 describe("sector references", () => {
   const all = Object.values(SECTORS).flatMap((s) => s.refs);

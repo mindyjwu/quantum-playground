@@ -104,7 +104,7 @@ export function riskOf(x: { quantumVulnerable: boolean; classicallyWeak: boolean
   return "info";
 }
 
-export const RISK_ORDER: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnerable", "quantum-weakened", "hybrid", "quantum-safe", "info"];
+export const RISK_ORDER: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnerable", "contract-gap", "quantum-weakened", "hybrid", "quantum-safe", "info"];
 
 /** Build a finding for an algorithm, filling risk fields from the deterministic rules. */
 export function algoFinding(p: { ruleId: string; detector: string; file: string; line: number; snippet: string; algo: Algo; confidence: Confidence; message?: string; asset?: Finding["asset"] }): Omit<Finding, "id"> {

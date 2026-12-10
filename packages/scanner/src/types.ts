@@ -15,7 +15,7 @@ export interface Algo {
   padding?: string;
 }
 
-export type Risk = "secret-exposed" | "classically-weak" | "quantum-vulnerable" | "quantum-weakened" | "hybrid" | "quantum-safe" | "info";
+export type Risk = "secret-exposed" | "classically-weak" | "quantum-vulnerable" | "contract-gap" | "quantum-weakened" | "hybrid" | "quantum-safe" | "info";
 export type Confidence = "high" | "medium" | "low";
 export type AssetType = "algorithm" | "certificate" | "protocol" | "related-crypto-material";
 
@@ -24,6 +24,8 @@ export interface CertInfo {
   signatureAlgorithm: Algo; publicKey: Algo; selfSigned: boolean;
 }
 export interface ProtocolInfo { type: "tls" | "ssh" | "ipsec" | "ike" | "other"; versions?: string[]; cipherSuites?: string[]; groups?: string[] }
+/** Where a contract finding sits. `line` on the finding is the paragraph number across the document. */
+export interface ContractInfo { page: number; clause?: string; counterparty?: string; kind: string }
 export interface MaterialInfo { type: "private-key" | "public-key" | "secret-key" | "password" | "token" | "credential"; size?: number }
 
 export interface Finding {
@@ -42,6 +44,7 @@ export interface Finding {
   cert?: CertInfo;
   protocol?: ProtocolInfo;
   material?: MaterialInfo;
+  contract?: ContractInfo;
   quantumVulnerable: boolean;
   classicallyWeak: boolean;
   /** Worst applicable risk, for sorting and summaries. */
@@ -60,4 +63,7 @@ export interface ScanResult {
   filesScanned: number;
   filesSkipped: number;
   findings: Finding[];
+  /** Documents that could not be analysed (e.g. a scanned PDF with no text), with the reason. */
+  warnings?: { file: string; message: string }[];
+  contractsScanned?: number;
 }

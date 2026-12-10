@@ -16,7 +16,10 @@ export interface CisoFacts {
 }
 
 export function cisoFacts(p: Plan): CisoFacts {
-  const a = actionable(p);
+  const all = actionable(p);
+  // Code and config findings drive the headline; contract clauses get their own line.
+  const a = all.filter((i) => i.detector !== "contract");
+  const k = all.filter((i) => i.detector === "contract");
   const n = (r: string) => a.filter((i) => i.risk === r).length;
   const secrets = n("secret-exposed"), weak = n("classically-weak"), qv = n("quantum-vulnerable");
   const owners = new Set(a.map((i) => i.owner.owner).filter(Boolean)).size;
@@ -28,10 +31,17 @@ export function cisoFacts(p: Plan): CisoFacts {
   if (secrets) next90.push(`Rotate and remove ${secrets} exposed secret${secrets > 1 ? "s" : ""} from the repository and its history (days, not weeks).`);
   if (weak) {
     const w = w0.filter((i) => i.risk === "classically-weak");
-    const examples = [...new Set(w.map((i) => i.what.replace(/^Certificate .*$/, "weak certificates").split(" (")[0]))].slice(0, 4).join(", ");
-    next90.push(`Retire ${weak} broken or weak uses (${examples}${new Set(w.map((i) => i.what)).size > 4 ? ", …" : ""}): ${days(w.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]))} engineer-days.`);
+    const names = [...new Set(w.flatMap((i) => i.what.replace(/^Certificate .*$/, "weak certificates").split(" (")[0].split(", ")))]
+      .filter((x) => !/^(TLS 1\.[23]|TLS|SSH)$/.test(x)); // bare protocol names, or the good versions listed next to a weak one
+    const examples = names.slice(0, 4).join(", ");
+    next90.push(`Retire ${weak} broken or weak uses (${examples}${names.length > 4 ? ", …" : ""}): ${days(w.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]))} engineer-days.`);
   }
   if (w1.length) next90.push(`Start Wave 1: turn on hybrid post-quantum key exchange for ${w1.filter((i) => i.detector.startsWith("config/")).length} network configurations, where the server, library and clients support it, to stop harvest-now-decrypt-later exposure.`);
+  if (k.length) {
+    const docs = [...new Set(k.map((i) => i.file))];
+    const owners = [...new Set(k.map((i) => i.owner.owner).filter(Boolean))];
+    next90.push(`Send ${k.length} contract clause${k.length > 1 ? "s" : ""} in ${docs.length} agreement${docs.length > 1 ? "s" : ""} to Legal and Vendor Management${owners.length ? ` (contacts named in the contracts: ${owners.join(", ")})` : ""}: add crypto-agility and post-quantum terms by amendment or at renewal.`);
+  }
   next90.push(`Confirm owners: ${p.summary.unowned ? `${p.summary.unowned} items have no owner yet; ` : ""}${owners} owners named, each with evidence to check.`);
   next90.push(`Keep this inventory current: run ${BRAND.name} in CI so new quantum-vulnerable code is caught at review time.`);
   const deadlines = p.deadlines.map((d) => {
@@ -40,7 +50,9 @@ export function cisoFacts(p: Plan): CisoFacts {
   });
   const unverified = p.refs.filter((r) => r.status !== "verified");
   const caveats = [
-    "Automated scan of code and configuration only: running systems, vendors and contracts are not covered yet.",
+    p.contracts.scanned
+      ? `Automated scan of code, configuration and ${p.contracts.scanned} contract document${p.contracts.scanned > 1 ? "s" : ""} (English text only${p.warnings.length ? `; ${p.warnings.length} could not be read, e.g. scanned images without OCR` : ""}). Contract findings are a triage aid for Legal, not legal advice. Running systems are not covered.`
+      : "Automated scan of code and configuration only: running systems and vendors are not covered, and no contracts were reviewed (use --contracts).",
     `Effort is a rough rule-based range (${days(p.summary.effortDays)} engineer-days in total), not a quote.`,
     p.sector.shelfLifeBasis,
     unverified.length ? `${unverified.length} sector reference${unverified.length > 1 ? "s" : ""} could not be verified at the source and ${unverified.length > 1 ? "are" : "is"} marked unverified; none of them raises a score.` : "All references used were verified at the source.",
@@ -48,8 +60,8 @@ export function cisoFacts(p: Plan): CisoFacts {
   ];
   return {
     headline,
-    counts: [{ label: "Exposed secrets", value: secrets }, { label: "Weak today", value: weak }, { label: "Quantum-vulnerable", value: qv }, { label: "P1 items", value: p.summary.byPriority.P1 }],
-    top: a.slice(0, 5).map((i) => ({ id: i.id, priority: i.priority, what: i.what, where: `${i.file}:${i.line}`, why: RISK_TEXT[i.risk] })),
+    counts: [{ label: "Exposed secrets", value: secrets }, { label: "Weak today", value: weak }, { label: "Quantum-vulnerable", value: qv }, { label: "P1 items", value: p.summary.byPriority.P1 }, ...(p.contracts.scanned ? [{ label: "Contract clauses", value: k.length }] : [])],
+    top: all.slice(0, 5).map((i) => ({ id: i.id, priority: i.priority, what: i.what, where: `${i.file}:${i.line}`, why: RISK_TEXT[i.risk] })),
     next90, deadlines, caveats,
   };
 }

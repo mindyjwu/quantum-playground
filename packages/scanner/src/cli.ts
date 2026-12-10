@@ -5,6 +5,7 @@ import { analyzeWithAi, type AiRunResult } from "./ai/analyze.js";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.js";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.js";
 import { BRAND } from "./brand.js";
+import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.js";
 import { toCbom } from "./output/cbom.js";
 import { cisoHtml, cisoMarkdown } from "./output/ciso.js";
 import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.js";
@@ -26,6 +27,8 @@ Options:
   --format <list>        Comma-separated: ${FORMATS.join(", ")} (default: all)
   --sector <name>        Risk profile and references: ${SECTOR_IDS.join(" | ")} (default: general)
   --shelf-life <years>   How long your data stays sensitive (overrides the sector's assumption)
+  --contracts <path>     Also review contracts (folder or file: .docx, .pdf, .txt, .md) for clauses that
+                         require quantum-vulnerable or weak cryptography or would slow the migration
   --no-git               Do not use git blame/log for owner assignment (CODEOWNERS is still used)
   --fail-on <risk>       Exit with code 1 if any finding is at least this severe:
                          secret-exposed | classically-weak | quantum-vulnerable
@@ -42,17 +45,17 @@ AI review (optional, off by default):
 
 Without --ai everything runs locally and nothing is sent over the network.
 With --ai, only redacted one-line snippets, file paths and rule ids are sent. Secret findings,
-owner names, emails and git history are never sent, and every request is checked for secrets first.
-Claude credentials: \`ant auth login\`, or set ANTHROPIC_API_KEY.
-Planned: --contracts (M5).`;
+owner names, emails, git history and contract text are never sent, and every request is checked for secrets first.
+Claude credentials: \`ant auth login\`, or set ANTHROPIC_API_KEY.`;
 
-const PLANNED: Record<string, string> = { "--contracts": "M5" };
+const PLANNED: Record<string, string> = {};
 const SEVERITY: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnerable"];
 
 export function parseArgs(argv: string[]) {
   const o = {
     cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
     includeVendor: false, quiet: false, help: false, error: "",
+    contracts: undefined as string | undefined,
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
   };
@@ -66,6 +69,7 @@ export function parseArgs(argv: string[]) {
     else if (a === "--fail-on") { const v = val(a) as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
     else if (a === "--sector") { const v = val(a); if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
     else if (a === "--shelf-life") { const v = Number(val(a)); if (!Number.isFinite(v) || v < 0 || v > 100) o.error = "--shelf-life must be a number of years between 0 and 100"; else o.shelfLife = v; }
+    else if (a === "--contracts") o.contracts = val(a);
     else if (a === "--no-git") o.git = false;
     else if (a === "--include-vendor") o.includeVendor = true;
     else if (a === "--quiet") o.quiet = true;
@@ -87,7 +91,7 @@ export function parseArgs(argv: string[]) {
 const COLOR = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code: number, s: string) => (COLOR ? `\x1b[${code}m${s}\x1b[0m` : s);
 const RISK_LABEL: Record<Risk, string> = {
-  "secret-exposed": c(35, "SECRET   "), "classically-weak": c(31, "WEAK NOW "), "quantum-vulnerable": c(33, "QUANTUM  "),
+  "secret-exposed": c(35, "SECRET   "), "classically-weak": c(31, "WEAK NOW "), "quantum-vulnerable": c(33, "QUANTUM  "), "contract-gap": c(34, "CONTRACT "),
   "quantum-weakened": c(36, "WEAKENED "), hybrid: c(32, "HYBRID   "), "quantum-safe": c(32, "OK       "), info: c(90, "INFO     "),
 };
 
@@ -100,7 +104,12 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.cmd !== "scan") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
   if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
-  const r = scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  if (o.contracts !== undefined && !existsSync(o.contracts)) { console.error(`error: contracts path not found: ${o.contracts}`); return 2; }
+
+  const code = scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  let contracts: ContractScan | undefined;
+  if (o.contracts) contracts = await scanContracts(o.contracts);
+  const r = contracts ? { ...code, findings: [...code.findings, ...contracts.findings], warnings: contracts.warnings, contractsScanned: contracts.scanned } : code;
   const s = summarize(r);
   const sector = sectorProfile(o.sector, o.shelfLife);
   const owners = new OwnerResolver(o.path, { git: o.git });
@@ -132,9 +141,9 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     }
   }
 
-  const plan = buildPlan({ result: r, sector, owners: (f) => owners.resolve(f.file, f.line), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
+  const plan = buildPlan({ result: r, sector, owners: (f) => (f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
   if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
-  if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(r), null, 2));
+  if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(code), null, 2));
   if (o.formats.includes("csv")) write("migration-plan.csv", planCsv(plan));
   if (o.formats.includes("md")) write("migration-plan.md", planMarkdown(plan));
   if (o.formats.includes("html")) write("migration-plan.html", planHtml(plan));
@@ -149,8 +158,10 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     }
     console.log("");
   }
-  const by = s.byRisk, ps = plan.summary;
-  console.log(`${BRAND.name}: ${r.filesScanned} files, ${s.total} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
+  for (const w of r.warnings ?? []) console.error(c(33, `warning: ${w.file}: ${w.message}`));
+  const by = summarize(code).byRisk, ps = plan.summary;
+  console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
+  if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);
 
