@@ -13,7 +13,7 @@ same output. By default nothing is sent over the network, so it runs in air-gapp
 scanning needs only Node.js 20+. There are two package dependencies, each loaded only when needed: the Anthropic SDK
 for `--ai`, and Mozilla's pdf.js (`pdfjs-dist`) for PDF contracts, which needs Node.js 22.13+.
 
-An **optional AI review** (`--ai`, Claude by default) adds plain-English explanations, migration steps, effort
+An **optional AI review** (`--ai`: Claude, or a local open-weight model through Ollama so code never leaves your machine) adds plain-English explanations, migration steps, effort
 estimates and a second opinion on false positives. It never changes a score or a priority.
 
 **Try it on the web:** the [Scanner page](https://quantum-playground-five.vercel.app/scanner) shows a full demo report and
@@ -45,7 +45,8 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | `--include-vendor` | Also scan `vendor/` and `third_party/` |
 | `--ai` | Optional AI review. See [AI review](#ai-review-optional) |
 | `--ai-dry-run` | Write the exact AI requests to `ai-requests.json` and send nothing |
-| `--provider`, `--model`, `--ai-max` | AI provider (`claude`; `ollama` arrives in M7), model id, cap on distinct patterns reviewed |
+| `--provider`, `--model`, `--ai-max`, `--ai-batch` | AI provider (`claude` or `ollama`), model id, cap on distinct patterns reviewed, patterns per request |
+| `--ollama-host` | Where Ollama runs (default `$OLLAMA_HOST`, then `http://127.0.0.1:11434`) |
 
 ```bash
 npm run qsafe -- scan ./repo --sector bank                 # full plan, no network
@@ -243,16 +244,34 @@ Identical patterns are grouped, so each one is sent once.
 
 **Prompt injection:** the system prompt tells the model to treat file contents as data, and the answer must match a strict JSON schema (structured output). The answer is then validated: unknown references are dropped, numbers are clamped, text is masked again, and HTML output is escaped.
 
-**Provider:**
-- Claude via the official Anthropic SDK, default model `claude-opus-5-5`.
-- The SDK is loaded only when `--ai` is used.
-- Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
-- A local open-weight model (Ollama) goes behind the same `LlmProvider` interface in M7, so code never has to leave your network.
+**Providers** (one `LlmProvider` interface; the same secret guard runs before every request):
+- **Claude** via the official Anthropic SDK, default model `claude-opus-5-5`. The SDK is loaded only when `--ai` is used.
+  Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
+- **Local model via [Ollama](https://ollama.com)** (`--provider ollama`): an open-weight model on your own machine, so
+  code never leaves it. No account or key. Default model `qwen2.5-coder:7b`; any model you have pulled works with `--model`.
+  - Install Ollama, then `ollama pull qwen2.5-coder:7b`, then `qsafe scan . --ai --provider ollama`.
+  - Requests go to `http://127.0.0.1:11434` unless you set `--ollama-host` or `OLLAMA_HOST`. If that is another machine,
+    QSafe says so before sending (even with `--quiet`) and warns when the connection is unencrypted http.
+  - QSafe checks the server is running and the model is pulled before sending anything, and sends one
+    non-streaming request per batch with the JSON schema as `format` and temperature 0. Batches are 5 patterns by
+    default, because local models are slower and have smaller context windows (`--ai-batch` changes it).
 
-**If the AI fails** (no credentials, rate limit, refusal), the scan and plan complete without it, and the reason is recorded in `plan.json`.
+**Simulated model, for trying it without Ollama:** `npm run ollama-sim` starts a stand-in Ollama server on
+`http://127.0.0.1:11435` with a model called `qsafe-simulated`. It answers with simple rules (comments and log
+messages are "likely false positive", test files "needs review", everything else "confirmed"), and every answer starts
+with **[Simulated]**. It exists to test the plumbing and show the output; it is not an AI review.
 
-> **Not yet measured:** the AI layer is unit-tested against a fake provider and a mocked SDK. A live run against the
-> Claude API, and measuring how often its false-positive verdicts are right, is still to do. It is waiting on API credentials.
+```bash
+npm run ollama-sim &
+qsafe scan fixtures/acme-bank --ai --provider ollama --ollama-host http://127.0.0.1:11435 --model qsafe-simulated
+```
+
+**If the AI fails** (no credentials, Ollama not running, model not pulled, rate limit, refusal, invalid JSON), the
+scan and plan complete without it, and the reason is recorded in `plan.json`.
+
+> **Not yet measured:** the AI layer is tested against a fake provider, a mocked SDK and the simulated Ollama server.
+> Live runs against the Claude API and a real local model, and measuring how often their false-positive verdicts are
+> right, are still to do. They are waiting on API credentials and a machine that can run Ollama.
 
 ## Secrets never leave the scanner
 
@@ -348,12 +367,13 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 ## Tests
 
-`npm test` runs 209 tests:
+`npm test` runs 221 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
 - CODEOWNERS matching and git blame owners on the replayed demo history
 - the AI guard, request contents, response validation, and the Claude request shape against a mocked SDK
+- the Ollama provider against the simulated server: host parsing, the exact request, every failure mode, the secret guard, and an end-to-end CLI run that checks no secret, person or contract text reaches the model
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction

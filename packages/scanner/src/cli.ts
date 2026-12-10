@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
+import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
 import { BRAND } from "./brand.ts";
 import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
@@ -38,15 +39,19 @@ Options:
 
 AI review (optional, off by default):
   --ai                   Ask an AI model to review findings (explanations, steps, effort, false positives)
-  --provider <name>      claude (default). ollama (local model) is planned for M7.
-  --model <id>           Model id (default for claude: ${DEFAULT_CLAUDE_MODEL})
+  --provider <name>      claude (default), or ollama: an open-weight model on your own machine or network,
+                         so code never leaves your environment
+  --model <id>           Model id (default for claude: ${DEFAULT_CLAUDE_MODEL}; for ollama: ${DEFAULT_OLLAMA_MODEL})
+  --ollama-host <url>    Where Ollama runs (default: $OLLAMA_HOST, then http://127.0.0.1:11434)
   --ai-dry-run           Write the exact AI requests to ai-requests.json and send nothing
   --ai-max <n>           Review at most n distinct finding patterns (default 200)
+  --ai-batch <n>         Finding patterns per request (default 20 for claude, 5 for ollama)
 
 Without --ai everything runs locally and nothing is sent over the network.
 With --ai, only redacted one-line snippets, file paths and rule ids are sent. Secret findings,
 owner names, emails, git history and contract text are never sent, and every request is checked for secrets first.
-Claude credentials: \`ant auth login\`, or set ANTHROPIC_API_KEY.`;
+Claude credentials: \`ant auth login\`, or set ANTHROPIC_API_KEY.
+Ollama: install from ollama.com, then \`ollama pull ${DEFAULT_OLLAMA_MODEL}\`. No account or key needed.`;
 
 const PLANNED: Record<string, string> = {};
 const SEVERITY: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnerable"];
@@ -58,6 +63,7 @@ export function parseArgs(argv: string[]) {
     contracts: undefined as string | undefined,
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
+    aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
   };
   const rest = [...argv];
   const val = (a: string) => { const v = rest.shift(); if (v === undefined || v.startsWith("--")) { o.error = `${a} needs a value`; return ""; } return v; };
@@ -75,9 +81,11 @@ export function parseArgs(argv: string[]) {
     else if (a === "--quiet") o.quiet = true;
     else if (a === "--ai") o.ai = true;
     else if (a === "--ai-dry-run") { o.ai = true; o.aiDryRun = true; }
-    else if (a === "--provider") { const v = val(a) as ProviderId; if (!PROVIDERS.includes(v)) o.error = `--provider must be one of ${PROVIDERS.join(", ")}`; else if (v === "ollama") o.error = "--provider ollama (local model) is planned for milestone M7 and not available yet."; else o.provider = v; }
+    else if (a === "--provider") { const v = val(a) as ProviderId; if (!PROVIDERS.includes(v)) o.error = `--provider must be one of ${PROVIDERS.join(", ")}`; else o.provider = v; }
     else if (a === "--model") o.model = val(a);
     else if (a === "--ai-max") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 1) o.error = "--ai-max must be a positive whole number"; else o.aiMax = v; }
+    else if (a === "--ai-batch") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 1 || v > 100) o.error = "--ai-batch must be a whole number from 1 to 100"; else o.aiBatch = v; }
+    else if (a === "--ollama-host") { o.ollamaHost = val(a); try { parseOllamaHost(o.ollamaHost); } catch (e) { o.error = (e as Error).message; } }
     else if (PLANNED[a.split("=")[0]]) { o.error = `${a.split("=")[0]} is planned for milestone ${PLANNED[a.split("=")[0]]} and not available yet.`; if (!a.includes("=")) rest.shift(); }
     else if (a.startsWith("-")) o.error = `Unknown option ${a}`;
     else if (!o.cmd) o.cmd = a;
@@ -95,7 +103,15 @@ const RISK_LABEL: Record<Risk, string> = {
   "quantum-weakened": c(36, "WEAKENED "), hybrid: c(32, "HYBRID   "), "quantum-safe": c(32, "OK       "), info: c(90, "INFO     "),
 };
 
-export interface MainDeps { provider?: (id: ProviderId, model?: string) => Promise<LlmProvider>; now?: Date }
+export interface ProviderOptions { ollamaHost?: string }
+export interface MainDeps { provider?: (id: ProviderId, model: string | undefined, opts: ProviderOptions) => Promise<LlmProvider>; now?: Date }
+
+/** The real providers. Claude goes to the Anthropic API; Ollama stays on this machine or the network you point it at. */
+export function makeProvider(id: ProviderId, model: string | undefined, opts: ProviderOptions): Promise<LlmProvider> {
+  if (id === "claude") return claudeProvider({ model });
+  if (id === "ollama") return ollamaProvider({ model, host: opts.ollamaHost });
+  return Promise.reject(new AiProviderError(`${id} is not available`));
+}
 
 export async function main(argv: string[], deps: MainDeps = {}): Promise<number> {
   const o = parseArgs(argv);
@@ -123,10 +139,15 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.ai) {
     try {
       const provider = o.aiDryRun
-        ? { id: o.provider, model: o.model ?? DEFAULT_CLAUDE_MODEL, local: false, generateJson: async () => ({ items: [] }) }
-        : await (deps.provider ?? ((id, model) => (id === "claude" ? claudeProvider({ model }) : Promise.reject(new AiProviderError(`${id} is not available yet`)))))(o.provider, o.model);
-      if (!o.quiet && !o.aiDryRun) console.error(c(90, `AI review: sending redacted finding patterns to ${provider.id} (${provider.model})${provider.local ? " on this machine" : ""}. Secrets, owners and git history are not sent.`));
-      ai = await analyzeWithAi(r.findings, provider, { max: o.aiMax, dryRun: o.aiDryRun });
+        ? { id: o.provider, model: o.model ?? (o.provider === "ollama" ? DEFAULT_OLLAMA_MODEL : DEFAULT_CLAUDE_MODEL), local: o.provider === "ollama", generateJson: async () => ({ items: [] }) }
+        : await (deps.provider ?? makeProvider)(o.provider, o.model, { ollamaHost: o.ollamaHost });
+      if (!o.aiDryRun) {
+        const host = (provider as { host?: Parameters<typeof describeHost>[0] }).host;
+        const where = host ? ` ${describeHost(host)}` : provider.local ? " on this machine" : "";
+        // Leaving the machine is worth saying even with --quiet.
+        if (!o.quiet || (host && !host.loopback)) console.error(c(host && !host.loopback ? 33 : 90, `AI review: sending redacted finding patterns to ${provider.id} (${provider.model})${where}. Secrets, owners, git history and contract text are not sent.`));
+      }
+      ai = await analyzeWithAi(r.findings, provider, { max: o.aiMax, dryRun: o.aiDryRun, batchSize: o.aiBatch ?? (o.provider === "ollama" ? 5 : 20) });
       if (o.aiDryRun) {
         write("ai-requests.json", JSON.stringify({ provider: provider.id, model: provider.model, note: "Nothing was sent. These are the exact requests --ai would send.", requests: ai.requests }, null, 2));
         aiMeta = { used: false };
