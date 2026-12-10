@@ -98,19 +98,27 @@ describe("CLI", () => {
   const quiet = () => { vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); };
   it("parses arguments and rejects features from later milestones with a clear message", () => {
     expect(parseArgs(["scan", "./repo", "--format", "cbom"])).toMatchObject({ cmd: "scan", path: "./repo", formats: ["cbom"] });
-    expect(parseArgs(["scan", ".", "--sector", "bank"]).error).toMatch(/M4/);
+    expect(parseArgs(["scan", ".", "--sector", "bank"])).toMatchObject({ sector: "bank", error: "" });
+    expect(parseArgs(["scan", ".", "--sector", "casino"]).error).toMatch(/bank, healthcare, federal/);
+    expect(parseArgs(["scan", ".", "--provider", "ollama"]).error).toMatch(/M7/);
+    expect(parseArgs(["scan", ".", "--ai-dry-run"])).toMatchObject({ ai: true, aiDryRun: true });
+    expect(parseArgs(["scan", ".", "--shelf-life", "-3"]).error).toMatch(/shelf-life/);
+    expect(parseArgs(["scan", ".", "--out"]).error).toMatch(/needs a value/);
     expect(parseArgs(["scan", ".", "--contracts", "./c"]).error).toMatch(/M5/);
     expect(parseArgs(["scan", ".", "--fail-on", "nope"]).error).toMatch(/fail-on/);
   });
 
-  it("writes findings.json and cbom.cdx.json, and --fail-on sets the exit code for CI", () => {
+  it("writes every report, and --fail-on sets the exit code for CI", async () => {
     quiet();
     const out = mkdtempSync(join(tmpdir(), "qsafe-cli-"));
-    expect(main(["scan", FX, "--out", out, "--quiet"])).toBe(0);
-    expect(readdirSync(out).sort()).toEqual(["cbom.cdx.json", "findings.json"]);
-    expect(main(["scan", FX, "--out", out, "--quiet", "--fail-on", "secret-exposed"])).toBe(1);
-    expect(main(["scan", join(FX, "docs"), "--out", out, "--quiet", "--fail-on", "quantum-vulnerable"])).toBe(0);
-    expect(main(["scan", "/does/not/exist"])).toBe(2);
+    expect(await main(["scan", FX, "--out", out, "--quiet", "--no-git"])).toBe(0);
+    expect(readdirSync(out).sort()).toEqual(["cbom.cdx.json", "ciso-summary.html", "ciso-summary.md", "findings.json", "migration-plan.csv", "migration-plan.html", "migration-plan.md", "plan.json"]);
+    const out2 = mkdtempSync(join(tmpdir(), "qsafe-cli-"));
+    expect(await main(["scan", FX, "--out", out2, "--quiet", "--format", "json,cbom", "--no-git"])).toBe(0);
+    expect(readdirSync(out2).sort()).toEqual(["cbom.cdx.json", "findings.json", "plan.json"]);
+    expect(await main(["scan", FX, "--out", out, "--quiet", "--no-git", "--fail-on", "secret-exposed"])).toBe(1);
+    expect(await main(["scan", join(FX, "docs"), "--out", out, "--quiet", "--no-git", "--fail-on", "quantum-vulnerable"])).toBe(0);
+    expect(await main(["scan", "/does/not/exist"])).toBe(2);
     vi.restoreAllMocks();
   });
 });

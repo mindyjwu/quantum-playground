@@ -11,7 +11,7 @@ This is an npm workspaces monorepo:
 | Folder | What |
 |---|---|
 | `apps/web` | The Quantum Playground website (Next.js). Deployed by Vercel with **Root Directory = `apps/web`**. |
-| `packages/scanner` | **QSafe**, the post-quantum crypto scanner and CBOM generator (CLI). See [its README](packages/scanner/README.md). |
+| `packages/scanner` | **QSafe**, the post-quantum crypto scanner (CLI): CBOM, migration plan with owners and sector risk scores, CISO summary, optional AI review. See [its README](packages/scanner/README.md). |
 | `docs/` | `sources.md`: every fact in the PQC module with its official source. |
 
 ## Run
@@ -20,7 +20,7 @@ npm install                      # once, at the repository root (installs both w
 npm run dev                      # website at http://localhost:3000
 npm test                         # all tests: website and scanner
 npm run typecheck                # both workspaces
-npm run qsafe -- scan ./some/repo  # run the scanner (writes ./qsafe-report)
+npm run qsafe -- scan ./some/repo --sector bank  # run the scanner (writes ./qsafe-report)
 npm run check-links -w apps/web  # verifies every external source link (needs internet)
 ```
 

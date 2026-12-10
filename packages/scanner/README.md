@@ -3,8 +3,16 @@
 QSafe finds the cryptography in a codebase that a quantum computer would break, plus classical weaknesses and exposed
 secrets found along the way. It writes a CycloneDX 1.7 **Cryptographic Bill of Materials (CBOM)**.
 
-This is milestone 3 of the MVP: **deterministic detectors only**. No AI model is involved yet, nothing is sent over the
-network, and the package has **zero runtime dependencies** (Node.js 20+ only), so it runs in air-gapped environments.
+It then turns the findings into a **migration plan**. Each item has a risk score that explains every point, an owner
+with the evidence behind the assignment, a rough effort, and the regulatory references for your sector. It also writes
+a **one-page CISO summary**.
+
+**Deterministic first.** Detection, scoring, owners and the plan are rule-based, so the same input always gives the
+same output. By default nothing is sent over the network, and scanning needs only Node.js 20+, so it runs in air-gapped
+environments. The one package dependency, the Anthropic SDK, is loaded only when `--ai` is used.
+
+An **optional AI review** (`--ai`, Claude by default) adds plain-English explanations, migration steps, effort
+estimates and a second opinion on false positives. It never changes a score or a priority.
 
 > The product name lives in one place: `src/brand.ts` (plus the `bin` entry in `package.json`).
 
@@ -23,11 +31,23 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | Option | Meaning |
 |---|---|
 | `--out <dir>` | Report folder (default `./qsafe-report`) |
-| `--format json,cbom` | `findings.json` (every finding, with plain-language messages) and/or `cbom.cdx.json` |
+| `--format <list>` | Any of `json, cbom, csv, md, html, ciso` (default: all). See [Reports](#reports) |
+| `--sector <name>` | `bank`, `healthcare` or `federal`: changes scoring, deadlines and references (default: general) |
+| `--shelf-life <years>` | How long your data stays sensitive; overrides the sector's assumption |
+| `--no-git` | Don't use git blame/log for owners (CODEOWNERS is still used) |
 | `--fail-on <risk>` | Exit code 1 if any finding is at least `secret-exposed`, `classically-weak` or `quantum-vulnerable`, for CI |
 | `--include-vendor` | Also scan `vendor/` and `third_party/` |
+| `--ai` | Optional AI review. See [AI review](#ai-review-optional) |
+| `--ai-dry-run` | Write the exact AI requests to `ai-requests.json` and send nothing |
+| `--provider`, `--model`, `--ai-max` | AI provider (`claude`; `ollama` arrives in M7), model id, cap on distinct patterns reviewed |
 
-`--sector`, `--ai` (M4) and `--contracts` (M5) are rejected with a clear message until their milestones land.
+`--contracts` (M5) is rejected with a clear message until its milestone lands.
+
+```bash
+npm run qsafe -- scan ./repo --sector bank                 # full plan, no network
+npm run qsafe -- scan ./repo --sector federal --ai-dry-run # see exactly what --ai would send
+npm run qsafe -- scan ./repo --sector healthcare --ai      # with Claude review (needs credentials)
+```
 
 ## What it detects
 
@@ -53,12 +73,119 @@ Each finding records **two separate questions**:
 
 The overall risk is the worse of the two. Every finding also gets a plain-language message, a confidence level and, where one applies, a suggested replacement.
 
+## Reports
+
+| File | For |
+|---|---|
+| `findings.json` | Every finding, with a plain-language message |
+| `cbom.cdx.json` | CycloneDX 1.7 CBOM, for tools that read SBOM/CBOM |
+| `plan.json` | The full migration plan, machine-readable |
+| `migration-plan.csv` | Spreadsheets and ticket imports. Cells that a spreadsheet would run as a formula are neutralised |
+| `migration-plan.md` | Pull requests and wikis |
+| `migration-plan.html` | One self-contained page: no scripts, no external fonts or images, light and dark mode |
+| `ciso-summary.md` / `.html` | One page: headline, top 5, next 90 days, deadlines, and how sure we are |
+
+## Risk score, waves and sectors
+
+Each item gets a score from 0 to 100, built from labelled factors that are printed in every report, so anyone can
+check or dispute one:
+
+| Factor | Points |
+|---|---|
+| Base: exposed secret / weak today / quantum-vulnerable / quantum-weakened | 90 / 70 / 40 / 15 |
+| Key exchange or encryption (harvest now, decrypt later): 0.8 × data shelf life in years, capped | up to +20 |
+| Signature deadline within 6 years / certificate valid past the deadline | +10 / +10 |
+| Network-facing configuration (TLS, SSH, VPN) | +10 |
+| Sector boost, only when backed by a **verified** reference | +5 to +10 |
+| Medium / low detection confidence (e.g. test paths) | × 0.85 / × 0.5 |
+
+Priority: **P1** ≥ 75, **P2** ≥ 55, **P3** ≥ 30, **P4** below that. The score orders the work; it is not a probability.
+
+The plan groups items into waves:
+
+| Wave | Contents |
+|---|---|
+| **0** | Fix now: exposed secrets and broken crypto |
+| **1** | Quantum-vulnerable key exchange and encryption: the harvest-now-decrypt-later exposure |
+| **2** | Signatures and certificates |
+| **3** | Monitor |
+
+**Sector profiles** (`src/sectors.ts`). Every regulatory reference is either **verified** (read in the official source,
+with the date checked and the exact quote stored) or **unverified** (the reason is stored). Unverified references
+appear in reports with that label and never raise a score; a test enforces this.
+
+| Sector | Shelf-life assumption | Verified references | Unverified (reason) |
+|---|---|---|---|
+| Bank | 10 years | NIST IR 8547 (deprecated after 2030, disallowed after 2035) | PCI DSS v4.0.1 Req. 12.3.3 (licence wall), EU DORA RTS 2024/1774 (EUR-Lex bot check), G7 Cyber Expert Group 2024 statement (not located) |
+| Healthcare | 25 years | NIST IR 8547; 45 CFR 164.312(a)(2)(iv) and (e)(2)(ii), both "Addressable"; HHS Security Rule proposal 90 FR 898 (no final rule found as of 2026-12-10) | none |
+| Federal contractor | 25 years | NIST IR 8547; EO 14412 (PQC key establishment by 2030-12-31, signatures by 2031-12-31, proposed FAR rule for contractors); OMB M-26-15 | NSA CNSA 2.0 (site refuses automated requests) |
+
+Shelf-life figures are planning assumptions, not legal retention periods. Set your own with `--shelf-life`.
+
+## Owners, with evidence
+
+The owner of each item comes from the strongest source available. Every source that answers is listed, so a reviewer can see when they disagree:
+
+1. **CODEOWNERS** (`.github/`, the root or `docs/`). Uses GitHub's matching rules: the last matching rule wins, and `docs/*` doesn't match nested folders. High confidence.
+2. **git blame** on the exact line, e.g. `git blame infra/nginx/nginx.conf:6: 3f2a1c9 on 2022-08-21 ("Re-enable TLS 1.0/1.1 for the legacy batch partner")`.
+3. **git log**: the last commit to the file.
+4. **package.json** author or maintainers.
+
+How git is used:
+- It runs as a subprocess with an argument list, never through a shell.
+- Owner names and emails stay on your machine. They are never sent to an AI provider.
+
+The demo fixture has a fictional CODEOWNERS file and a fictional history (`fixtures/acme-bank.history.json`). Git can't store a nested `.git` folder as content, so the tests replay that history into a temporary repository and check the blame results line by line.
+
+## AI review (optional)
+
+`--ai` sends finding patterns to a model, which returns for each one:
+- a verdict: confirmed, likely false positive, or needs review
+- a short explanation
+- migration steps
+- an effort estimate
+
+These appear next to the rule-based fields, labelled as AI output. **They never change the score, the priority or the wave.**
+
+**What is sent:**
+- the rule id
+- the file path and line number
+- the algorithm name and risk label
+- the one-line snippet, already redacted
+
+Identical patterns are grouped, so each one is sent once.
+
+**What is never sent:**
+- secret findings (they are excluded entirely)
+- owner names and emails
+- git history
+- whole files
+
+**How sending is guarded:**
+- Every request passes through `guarded()`, which runs the secret detector on the exact outgoing text and refuses to send if anything secret-shaped is present.
+- Each snippet is also checked before it is encoded as JSON, so escaping can't hide a value from the check.
+- `--ai-dry-run` writes the exact requests to disk so you can inspect them first.
+
+**Prompt injection:** the system prompt tells the model to treat file contents as data, and the answer must match a strict JSON schema (structured output). The answer is then validated: unknown references are dropped, numbers are clamped, text is masked again, and HTML output is escaped.
+
+**Provider:**
+- Claude via the official Anthropic SDK, default model `claude-opus-5-5`.
+- The SDK is loaded only when `--ai` is used.
+- Credentials: `ant auth login`, or `ANTHROPIC_API_KEY`.
+- A local open-weight model (Ollama) goes behind the same `LlmProvider` interface in M7, so code never has to leave your network.
+
+**If the AI fails** (no credentials, rate limit, refusal), the scan and plan complete without it, and the reason is recorded in `plan.json`.
+
+> **Not yet measured:** the AI layer is unit-tested against a fake provider and a mocked SDK. A live run against the
+> Claude API, and measuring how often its false-positive verdicts are right, is still to do. It is waiting on API credentials.
+
 ## Secrets never leave the scanner
 
 - Every file is redacted **before** any snippet is cut from it.
 - Snippets are redacted a second time on their way out.
 - A test scans the fixture and fails if any planted secret appears anywhere in `findings.json` or the CBOM. That covers every private-key line, the AWS keys, the passwords and the keystore password.
-- The same `redact()` function will guard the AI layer in M4.
+- The same detector guards the AI layer (see above). A test checks that no planted secret, owner name or email appears in an AI request.
+- Every report format (CSV, Markdown, HTML, CISO summary, `plan.json`) is checked for planted secrets too.
 
 ## Accuracy
 
@@ -111,12 +238,19 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', �
 - **Hybrid context:** the classical half of a hybrid scheme in code is reported as quantum-vulnerable. In configs, hybrid groups are recognised.
 - **Encrypted material:** keystores and passphrase-protected keys can't be inspected without the password; they're reported as exposed secrets of unknown algorithm.
 - **AWS ELB policy names:** "PQ" in a policy name is taken as hybrid key exchange at low confidence; check AWS's policy table.
+- **Effort figures** are rule-based ranges per kind of change, not estimates for your codebase.
+- **Owners from git blame** name the last person to touch a line, not necessarily the person responsible for it. That's why the evidence is shown.
 - **Not covered yet:** Rust, C/C++, PHP and Ruby code; Helm templates; and binaries other than certificates and keystores.
 
 ## Tests
 
-`npm test` runs 131 tests:
+`npm test` runs 180 tests:
 - positive and negative cases for every language and config type
+- sector references: verified ones must carry a quote; unverified ones can't raise a score
+- risk factors that add up to the score
+- CODEOWNERS matching and git blame owners on the replayed demo history
+- the AI guard, request contents, response validation, and the Claude request shape against a mocked SDK
+- every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction
 - the full-fixture evaluation

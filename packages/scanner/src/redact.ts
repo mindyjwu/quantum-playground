@@ -21,7 +21,7 @@ const RULES: { kind: string; re: RegExp; group?: number; textOnly?: boolean }[] 
 ];
 
 /** Values that look like secrets but are placeholders, so masking them would only hide useful context. */
-const PLACEHOLDER = /^(?:changeme|change-me|password|secret|example|xxx+|\*+|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|%\([^)]+\)s|null|none|true|false|redacted)$/i;
+const PLACEHOLDER = /^(?:changeme|change-me|password|secret|example|xxx+|\*+|<[^>]+>|\$\{[^}]+\}|\{\{[^}]+\}\}|%\([^)]+\)s|null|none|true|false|redacted|«redacted:[a-z-]+»)$/i;
 
 export function findSecrets(text: string, opts: { code?: boolean } = {}): SecretMatch[] {
   const out: SecretMatch[] = [];

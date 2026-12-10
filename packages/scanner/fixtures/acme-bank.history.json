@@ -1,0 +1,15 @@
+{
+  "note": "Fictional git history for the Acme Bank demo fixture. Tests replay it into a temporary git repository (git cannot store a nested .git as content). People and emails are made up; example.com-style domains only.",
+  "commits": [
+    { "author": "Dana Okafor", "email": "dana.okafor@acme-bank.example", "date": "2019-03-04T10:00:00Z", "message": "Initial infrastructure and certificates",
+      "files": ["infra/", "certs/", "k8s/", { "path": "infra/nginx/nginx.conf", "withoutLines": [6] }] },
+    { "author": "Sam Rivera", "email": "sam.rivera@acme-bank.example", "date": "2020-06-15T09:30:00Z", "message": "Payments and ledger services",
+      "files": ["services/"] },
+    { "author": "Priya Nair", "email": "priya.nair@acme-bank.example", "date": "2021-11-02T14:00:00Z", "message": "Reporting job, API gateway and web login",
+      "files": ["reporting/", "gateway/", "web/"] },
+    { "author": "Lee Park", "email": "lee.park@acme-bank.example", "date": "2022-08-21T16:45:00Z", "message": "Re-enable TLS 1.0/1.1 for the legacy batch partner",
+      "files": ["infra/nginx/nginx.conf"] },
+    { "author": "Dana Okafor", "email": "dana.okafor@acme-bank.example", "date": "2023-01-10T08:00:00Z", "message": "Deploy keys, docs and CODEOWNERS",
+      "files": ["deploy/", "docs/", "README.md", ".github/"] }
+  ]
+}

@@ -1,49 +1,86 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { analyzeWithAi, type AiRunResult } from "./ai/analyze.js";
+import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.js";
+import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.js";
 import { BRAND } from "./brand.js";
 import { toCbom } from "./output/cbom.js";
+import { cisoHtml, cisoMarkdown } from "./output/ciso.js";
+import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.js";
+import { OwnerResolver } from "./owners.js";
+import { buildPlan } from "./plan.js";
 import { scan, summarize } from "./scan.js";
+import { SECTOR_IDS, sectorProfile } from "./sectors.js";
 import type { Risk } from "./types.js";
 
-const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptography and exposed secrets.
+const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso"] as const;
+
+const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptography and exposed secrets, and plan the migration.
 
 Usage:
   ${BRAND.cli} scan <path> [options]
 
 Options:
   --out <dir>            Where to write reports (default: ./${BRAND.cli}-report)
-  --format <list>        Comma-separated: json, cbom (default: json,cbom)
+  --format <list>        Comma-separated: ${FORMATS.join(", ")} (default: all)
+  --sector <name>        Risk profile and references: ${SECTOR_IDS.join(" | ")} (default: general)
+  --shelf-life <years>   How long your data stays sensitive (overrides the sector's assumption)
+  --no-git               Do not use git blame/log for owner assignment (CODEOWNERS is still used)
   --fail-on <risk>       Exit with code 1 if any finding is at least this severe:
                          secret-exposed | classically-weak | quantum-vulnerable
   --include-vendor       Also scan vendor/ and third_party/ directories
   --quiet                Only print the summary line
   -h, --help             Show this help
 
-Everything runs locally. Nothing is sent over the network.
-Planned: --sector (M4), --contracts (M5), --ai (M4).`;
+AI review (optional, off by default):
+  --ai                   Ask an AI model to review findings (explanations, steps, effort, false positives)
+  --provider <name>      claude (default). ollama (local model) is planned for M7.
+  --model <id>           Model id (default for claude: ${DEFAULT_CLAUDE_MODEL})
+  --ai-dry-run           Write the exact AI requests to ai-requests.json and send nothing
+  --ai-max <n>           Review at most n distinct finding patterns (default 200)
 
-const PLANNED: Record<string, string> = { "--sector": "M4", "--contracts": "M5", "--ai": "M4", "--provider": "M4" };
+Without --ai everything runs locally and nothing is sent over the network.
+With --ai, only redacted one-line snippets, file paths and rule ids are sent. Secret findings,
+owner names, emails and git history are never sent, and every request is checked for secrets first.
+Claude credentials: \`ant auth login\`, or set ANTHROPIC_API_KEY.
+Planned: --contracts (M5).`;
+
+const PLANNED: Record<string, string> = { "--contracts": "M5" };
 const SEVERITY: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnerable"];
 
 export function parseArgs(argv: string[]) {
-  const o = { cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: ["json", "cbom"], failOn: undefined as Risk | undefined, includeVendor: false, quiet: false, help: false, error: "" };
+  const o = {
+    cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
+    includeVendor: false, quiet: false, help: false, error: "",
+    sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
+    ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
+  };
   const rest = [...argv];
+  const val = (a: string) => { const v = rest.shift(); if (v === undefined || v.startsWith("--")) { o.error = `${a} needs a value`; return ""; } return v; };
   while (rest.length) {
     const a = rest.shift()!;
     if (a === "-h" || a === "--help") o.help = true;
-    else if (a === "--out") o.out = rest.shift() ?? "";
-    else if (a === "--format") o.formats = (rest.shift() ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    else if (a === "--fail-on") { const v = rest.shift() as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
+    else if (a === "--out") o.out = val(a);
+    else if (a === "--format") o.formats = val(a).split(",").map((s) => s.trim()).filter(Boolean);
+    else if (a === "--fail-on") { const v = val(a) as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
+    else if (a === "--sector") { const v = val(a); if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
+    else if (a === "--shelf-life") { const v = Number(val(a)); if (!Number.isFinite(v) || v < 0 || v > 100) o.error = "--shelf-life must be a number of years between 0 and 100"; else o.shelfLife = v; }
+    else if (a === "--no-git") o.git = false;
     else if (a === "--include-vendor") o.includeVendor = true;
     else if (a === "--quiet") o.quiet = true;
+    else if (a === "--ai") o.ai = true;
+    else if (a === "--ai-dry-run") { o.ai = true; o.aiDryRun = true; }
+    else if (a === "--provider") { const v = val(a) as ProviderId; if (!PROVIDERS.includes(v)) o.error = `--provider must be one of ${PROVIDERS.join(", ")}`; else if (v === "ollama") o.error = "--provider ollama (local model) is planned for milestone M7 and not available yet."; else o.provider = v; }
+    else if (a === "--model") o.model = val(a);
+    else if (a === "--ai-max") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 1) o.error = "--ai-max must be a positive whole number"; else o.aiMax = v; }
     else if (PLANNED[a.split("=")[0]]) { o.error = `${a.split("=")[0]} is planned for milestone ${PLANNED[a.split("=")[0]]} and not available yet.`; if (!a.includes("=")) rest.shift(); }
     else if (a.startsWith("-")) o.error = `Unknown option ${a}`;
     else if (!o.cmd) o.cmd = a;
     else if (!o.path) o.path = a;
     else o.error = `Unexpected argument ${a}`;
   }
-  for (const f of o.formats) if (!["json", "cbom"].includes(f)) o.error = `Unknown format ${f} (json, cbom)`;
+  for (const f of o.formats) if (!(FORMATS as readonly string[]).includes(f)) o.error = `Unknown format ${f} (${FORMATS.join(", ")})`;
   return o;
 }
 
@@ -54,31 +91,67 @@ const RISK_LABEL: Record<Risk, string> = {
   "quantum-weakened": c(36, "WEAKENED "), hybrid: c(32, "HYBRID   "), "quantum-safe": c(32, "OK       "), info: c(90, "INFO     "),
 };
 
-export function main(argv: string[]): number {
+export interface MainDeps { provider?: (id: ProviderId, model?: string) => Promise<LlmProvider>; now?: Date }
+
+export async function main(argv: string[], deps: MainDeps = {}): Promise<number> {
   const o = parseArgs(argv);
   if (o.help || (!o.cmd && !o.error)) { console.log(HELP); return o.help ? 0 : 2; }
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
   if (o.cmd !== "scan") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
   if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
-  const r = scan(o.path, { includeVendor: o.includeVendor });
+  const r = scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
   const s = summarize(r);
+  const sector = sectorProfile(o.sector, o.shelfLife);
+  const owners = new OwnerResolver(o.path, { git: o.git });
   const out = resolve(o.out);
   mkdirSync(out, { recursive: true });
   const written: string[] = [];
-  if (o.formats.includes("json")) { writeFileSync(join(out, "findings.json"), JSON.stringify(r, null, 2)); written.push("findings.json"); }
-  if (o.formats.includes("cbom")) { writeFileSync(join(out, "cbom.cdx.json"), JSON.stringify(toCbom(r), null, 2)); written.push("cbom.cdx.json"); }
+  const write = (name: string, body: string) => { writeFileSync(join(out, name), body); written.push(name); };
+
+  let ai: AiRunResult | undefined;
+  let aiMeta: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } = { used: false };
+  if (o.ai) {
+    try {
+      const provider = o.aiDryRun
+        ? { id: o.provider, model: o.model ?? DEFAULT_CLAUDE_MODEL, local: false, generateJson: async () => ({ items: [] }) }
+        : await (deps.provider ?? ((id, model) => (id === "claude" ? claudeProvider({ model }) : Promise.reject(new AiProviderError(`${id} is not available yet`)))))(o.provider, o.model);
+      if (!o.quiet && !o.aiDryRun) console.error(c(90, `AI review: sending redacted finding patterns to ${provider.id} (${provider.model})${provider.local ? " on this machine" : ""}. Secrets, owners and git history are not sent.`));
+      ai = await analyzeWithAi(r.findings, provider, { max: o.aiMax, dryRun: o.aiDryRun });
+      if (o.aiDryRun) {
+        write("ai-requests.json", JSON.stringify({ provider: provider.id, model: provider.model, note: "Nothing was sent. These are the exact requests --ai would send.", requests: ai.requests }, null, 2));
+        aiMeta = { used: false };
+      } else {
+        const flagged = [...ai.notes.values()].filter((n) => n.verdict === "likely-false-positive").length;
+        aiMeta = { used: ai.notes.size > 0, provider: provider.id, model: provider.model, sent: ai.sent, flaggedFalsePositive: flagged, error: ai.error };
+        if (ai.error) console.error(c(33, `AI review stopped: ${ai.error} The plan below is complete without it.`));
+      }
+    } catch (e) {
+      aiMeta = { used: false, error: (e as Error).message };
+      console.error(c(33, `AI review skipped: ${(e as Error).message} The plan below is complete without it.`));
+    }
+  }
+
+  const plan = buildPlan({ result: r, sector, owners: (f) => owners.resolve(f.file, f.line), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
+  if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
+  if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(r), null, 2));
+  if (o.formats.includes("csv")) write("migration-plan.csv", planCsv(plan));
+  if (o.formats.includes("md")) write("migration-plan.md", planMarkdown(plan));
+  if (o.formats.includes("html")) write("migration-plan.html", planHtml(plan));
+  if (o.formats.includes("ciso")) { write("ciso-summary.md", cisoMarkdown(plan)); write("ciso-summary.html", cisoHtml(plan)); }
 
   if (!o.quiet) {
-    for (const f of r.findings.filter((x) => x.risk !== "info" && x.risk !== "quantum-safe")) {
-      console.log(`${RISK_LABEL[f.risk]} ${c(1, `${f.file}:${f.line}`)}  ${f.algorithm?.name ?? f.cert?.publicKey.name ?? f.protocol?.type.toUpperCase() ?? f.material?.type ?? ""}`);
-      console.log(`          ${c(90, f.message)}`);
-      if (f.replacement) console.log(`          ${c(32, "→ " + f.replacement)}`);
+    for (const i of plan.items.filter((x) => x.risk !== "info" && x.risk !== "quantum-safe")) {
+      console.log(`${RISK_LABEL[i.risk]} ${c(1, i.priority)} ${c(1, `${i.file}:${i.line}`)}  ${i.what}`);
+      console.log(`          ${c(90, i.message)}`);
+      if (i.replacement) console.log(`          ${c(32, "→ " + i.replacement)}`);
+      if (i.owner.owner) console.log(`          ${c(90, `owner: ${i.owner.owner} (${i.owner.source})`)}`);
     }
     console.log("");
   }
-  const by = s.byRisk;
+  const by = s.byRisk, ps = plan.summary;
   console.log(`${BRAND.name}: ${r.filesScanned} files, ${s.total} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
+  console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);
 
   if (o.failOn) {
@@ -89,4 +162,4 @@ export function main(argv: string[]): number {
 }
 
 const invoked = process.argv[1] && /cli\.(js|ts)$/.test(process.argv[1]);
-if (invoked) process.exitCode = main(process.argv.slice(2));
+if (invoked) main(process.argv.slice(2)).then((code) => (process.exitCode = code));
