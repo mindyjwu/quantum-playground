@@ -1,7 +1,7 @@
 // One interface for every model provider: Claude today, a local open-weight model (Ollama) in M7.
 // Every provider is wrapped in guarded(), which inspects the exact text about to leave the machine and refuses to
 // send it if anything secret-shaped is present. That check runs no matter which provider or caller is used.
-import { findSecrets } from "../redact.js";
+import { findSecrets } from "../redact.ts";
 
 export interface JsonRequest {
   system: string;
@@ -20,8 +20,10 @@ export interface LlmProvider {
 }
 
 export class SecretLeakError extends Error {
-  constructor(public kinds: string[]) {
+  kinds: string[];
+  constructor(kinds: string[]) {
     super(`Refusing to send an AI request: it contains what looks like secret material (${[...new Set(kinds)].join(", ")}). Nothing was sent.`);
+    this.kinds = kinds;
     this.name = "SecretLeakError";
   }
 }

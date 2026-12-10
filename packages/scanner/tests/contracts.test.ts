@@ -182,14 +182,14 @@ describe("contracts in reports", () => {
     expect(items.length).toBe(19);
     expect(items.filter((i) => i.risk !== "quantum-safe" && i.risk !== "hybrid").every((i) => i.wave === 4)).toBe(true);
     expect(items.find((i) => i.file === "contracts/bluefin-payments-msa.docx")?.owner.owner).toBe("Jordan Blake");
-    expect(plan.contracts).toEqual({ scanned: 5, withFindings: 4 });
+    expect(plan.contracts).toEqual({ scanned: 5, withFindings: 3 }); // Cirrus only has a hybrid PQC commitment: good news, not work
     expect(plan.warnings[0].file).toBe("contracts/scanned-addendum.pdf");
     expect(items.find((i) => i.ruleId === "contract.fips-186-4")?.refIds).toContain("nist-fips-186-4");
     const md = readFileSync(join(out, "migration-plan.md"), "utf8");
     expect(md).toMatch(/## Wave 4: contracts/);
     expect(md).toMatch(/Not analysed/);
     const ciso = readFileSync(join(out, "ciso-summary.md"), "utf8");
-    expect(ciso).toMatch(/contract clauses in 4 agreements to Legal/);
+    expect(ciso).toMatch(/17 contract clauses in 3 agreements to Legal/);
     expect(ciso).toMatch(/not legal advice/);
     const cbom = readFileSync(join(out, "cbom.cdx.json"), "utf8");
     expect(cbom).not.toMatch(/contract\./);

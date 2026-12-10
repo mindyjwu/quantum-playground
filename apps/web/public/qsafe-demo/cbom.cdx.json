@@ -1,0 +1,2817 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-00000000d3e0",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T12:00:00.000Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "QSafe",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "scanned-root",
+      "name": "acme-bank"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "2048",
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/api.acme-bank.example.key",
+            "line": 2,
+            "additionalContext": "secrets.private-key (high confidence)"
+          },
+          {
+            "location": "certs/api.acme-bank.example.pem",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "infra/cloudformation/kms.yaml",
+            "line": 12,
+            "additionalContext": "acm.key_algorithm (high confidence)"
+          },
+          {
+            "location": "infra/ssh/authorized_keys",
+            "line": 1,
+            "additionalContext": "ssh.public-key (high confidence)"
+          },
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 4,
+            "additionalContext": "kms.key_spec (high confidence)"
+          },
+          {
+            "location": "reporting/Crypto.cs",
+            "line": 9,
+            "additionalContext": "cs.rsa (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 16,
+            "additionalContext": "py.rsa.keygen (high confidence)"
+          },
+          {
+            "location": "web/src/auth.ts",
+            "line": 9,
+            "additionalContext": "js.keygen (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/32a89f621d65",
+      "name": "private-key (certs/api.acme-bank.example.key:2)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "size": 2048,
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-2048"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/api.acme-bank.example.key",
+            "line": 2,
+            "additionalContext": "secrets.private-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ed25519",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "EdDSA",
+          "parameterSetIdentifier": "255",
+          "ellipticCurve": "other/Ed25519",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/keys/deploy_ed25519",
+            "line": 1,
+            "additionalContext": "secrets.private-key (high confidence)"
+          },
+          {
+            "location": "infra/ssh/authorized_keys",
+            "line": 2,
+            "additionalContext": "ssh.public-key (high confidence)"
+          },
+          {
+            "location": "infra/ssh/sshd_config",
+            "line": 3,
+            "additionalContext": "ssh.HostKey (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/4e1af0e0dada",
+      "name": "private-key (deploy/keys/deploy_ed25519:1)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "size": 255,
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ed25519"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "deploy/keys/deploy_ed25519",
+            "line": 1,
+            "additionalContext": "secrets.private-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/496430f6d27e",
+      "name": "private-key (infra/vpn/wg0.conf:5)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/wg0.conf",
+            "line": 5,
+            "additionalContext": "secrets.wireguard-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/9099f28f1783",
+      "name": "credential (k8s/db-secret.yaml:3)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "credential"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "k8s/db-secret.yaml",
+            "line": 3,
+            "additionalContext": "k8s.secret (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/e3b6d81fc2c3",
+      "name": "credential (k8s/db-secret.yaml:9)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "credential"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "k8s/db-secret.yaml",
+            "line": 9,
+            "additionalContext": "secrets.k8s-secret-value (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/f26f50bdc8ac",
+      "name": "private-key (k8s/tls-secret.yaml:3)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "k8s/tls-secret.yaml",
+            "line": 3,
+            "additionalContext": "k8s.secret (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/7629c24a93b6",
+      "name": "credential (k8s/tls-secret.yaml:10)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "credential"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "k8s/tls-secret.yaml",
+            "line": 10,
+            "additionalContext": "secrets.k8s-secret-value (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/b830c4d79423",
+      "name": "credential (services/payments/settings.py:4)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "credential"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/settings.py",
+            "line": 4,
+            "additionalContext": "secrets.aws-access-key-id (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/0cbba55f1b01",
+      "name": "secret-key (services/payments/settings.py:5)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/settings.py",
+            "line": 5,
+            "additionalContext": "secrets.aws-secret-access-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/5b56c0cc9d6a",
+      "name": "password (services/payments/settings.py:6)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "password"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/settings.py",
+            "line": 6,
+            "additionalContext": "secrets.connection-string-password (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "secret-exposed"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Rotate, then load from a secrets manager or environment variable"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-1024",
+      "name": "RSA-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "1024",
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/legacy-batch.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "infra/openssl/openssl.cnf",
+            "line": 2,
+            "additionalContext": "openssl.default_bits (high confidence)"
+          },
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 15,
+            "additionalContext": "java.kpg (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-signature-sha-1",
+      "name": "RSA signature (SHA-1)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/legacy-batch.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 27,
+            "additionalContext": "java.signature (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/aa27ac285059",
+      "name": "legacy-batch.acme-bank.example",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "6B4FEDF91EFA41AA486EE26F49A2BEBCFBF19834",
+          "subjectName": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+          "issuerName": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+          "notValidBefore": "2026-12-09T21:52:02.000Z",
+          "notValidAfter": "2027-12-09T21:52:02.000Z",
+          "certificateFormat": "X.509",
+          "certificateFileExtension": "crt",
+          "relatedCryptographicAssets": [
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-1024"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-signature-sha-1"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/legacy-batch.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/des",
+      "name": "DES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "DES",
+          "parameterSetIdentifier": "56"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/main.go",
+            "line": 4,
+            "additionalContext": "go.import (low confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "AES-256-GCM"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/90a2bf7b3378",
+      "name": "TLS (infra/apache/ssl.conf:3)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.0, 1.1, 1.2, 1.3"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/apache/ssl.conf",
+            "line": 3,
+            "additionalContext": "apache.SSLProtocol (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "TLS 1.2 and 1.3 only"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/a3795697021b",
+      "name": "TLS (infra/nginx/nginx.conf:6)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.0, 1.1, 1.2"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/nginx/nginx.conf",
+            "line": 6,
+            "additionalContext": "nginx.ssl_protocols (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "TLS 1.2 and 1.3 only"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/1d6e1085a453",
+      "name": "TLS (infra/nginx/nginx.conf:7)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "name": "ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/nginx/nginx.conf",
+            "line": 7,
+            "additionalContext": "nginx.ssl_ciphers (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha-1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "SHA-1",
+          "parameterSetIdentifier": "1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/openssl/openssl.cnf",
+            "line": 3,
+            "additionalContext": "openssl.default_md (high confidence)"
+          },
+          {
+            "location": "reporting/Crypto.cs",
+            "line": 11,
+            "additionalContext": "cs.hash (high confidence)"
+          },
+          {
+            "location": "web/src/auth.ts",
+            "line": 19,
+            "additionalContext": "js.hash (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "SHA-256 or SHA-3"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ee852d8e5dfa",
+      "name": "SSH (infra/ssh/sshd_config:4)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "curve25519-sha256",
+                "diffie-hellman-group14-sha1"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/sshd_config",
+            "line": 4,
+            "additionalContext": "ssh.KexAlgorithms (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Add mlkem768x25519-sha256 (OpenSSH 9.9+) first in KexAlgorithms"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/2829eacd25f6",
+      "name": "SSH (infra/ssh/sshd_config:5)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cipherSuites": [
+            {
+              "name": "ssh-ed25519:ssh-rsa"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/sshd_config",
+            "line": 5,
+            "additionalContext": "ssh.HostKeyAlgorithms (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "No post-quantum SSH signatures are standardized yet; drop ssh-rsa/ssh-dss now and track OpenSSH releases"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ea852c0dbd6e",
+      "name": "SSH (infra/ssh/sshd_config:6)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cipherSuites": [
+            {
+              "name": "aes256-gcm@openssh.com:3des-cbc"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/sshd_config",
+            "line": 6,
+            "additionalContext": "ssh.Ciphers (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "chacha20-poly1305@openssh.com, aes256-gcm@openssh.com"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/7786c0bf998e",
+      "name": "TLS (infra/terraform/kms.tf:40)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "name": "ELBSecurityPolicy-2016-08"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 40,
+            "additionalContext": "aws.elb.ssl_policy (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "An AWS TLS 1.3 policy with post-quantum hybrid key exchange, where available in your region"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/35acd2d3b5e0",
+      "name": "TLS (infra/vpn/client.ovpn:4)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "name": "BF-CBC"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/client.ovpn",
+            "line": 4,
+            "additionalContext": "openvpn.cipher (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "AES-256-GCM"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/e34b8d77af4d",
+      "name": "TLS (infra/vpn/client.ovpn:6)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.0"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/client.ovpn",
+            "line": 6,
+            "additionalContext": "openvpn.tls-version-min (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "TLS 1.2 and 1.3 only"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/3e65e7d22a84",
+      "name": "IKE (infra/vpn/ipsec.conf:3)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "modp1024"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/ipsec.conf",
+            "line": 3,
+            "additionalContext": "ipsec.ike (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/3des",
+      "name": "3DES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "3DES",
+          "parameterSetIdentifier": "168",
+          "classicalSecurityLevel": 112
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "reporting/Crypto.cs",
+            "line": 12,
+            "additionalContext": "cs.cipher (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "AES-256-GCM"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-ecb",
+      "name": "AES-ECB",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "AES",
+          "mode": "ecb"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 34,
+            "additionalContext": "java.cipher (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "AES-256-GCM"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/md5",
+      "name": "MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "MD5"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/app.py",
+            "line": 28,
+            "additionalContext": "py.hashlib (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "classically-weak"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "SHA-256 or SHA-3"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-signature-sha-256",
+      "name": "RSA signature (SHA-256)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "RSASSA-PKCS1",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/api.acme-bank.example.pem",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 45,
+            "additionalContext": "jwt.algorithm (high confidence)"
+          },
+          {
+            "location": "web/src/auth.ts",
+            "line": 15,
+            "additionalContext": "js.sign (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/1f4afd3de8d4",
+      "name": "api.acme-bank.example",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "459AF61990A3757B508ED38942951A314C9AC871",
+          "subjectName": "O=Acme Bank (demo), CN=api.acme-bank.example",
+          "issuerName": "O=Acme Bank (demo), CN=api.acme-bank.example",
+          "notValidBefore": "2026-12-09T21:52:02.000Z",
+          "notValidAfter": "2037-11-21T21:52:02.000Z",
+          "certificateFormat": "X.509",
+          "certificateFileExtension": "pem",
+          "relatedCryptographicAssets": [
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-2048"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-signature-sha-256"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/api.acme-bank.example.pem",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "k8s/tls-secret.yaml",
+            "line": 9,
+            "additionalContext": "k8s.secret.tls-cert (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ec-key-p-256",
+      "name": "EC key P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "256",
+          "ellipticCurve": "nist/P-256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/mobile-ec.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 25,
+            "additionalContext": "azure.key_vault_key (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 20,
+            "additionalContext": "py.ec.keygen (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-sha-256",
+      "name": "ECDSA (SHA-256)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDSA",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/mobile-ec.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 24,
+            "additionalContext": "py.ecdsa (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/bc843b673014",
+      "name": "mobile.acme-bank.example",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+          "subjectName": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+          "issuerName": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+          "notValidBefore": "2026-12-09T21:52:02.000Z",
+          "notValidAfter": "2028-01-10T21:52:02.000Z",
+          "certificateFormat": "X.509",
+          "certificateFileExtension": "crt",
+          "relatedCryptographicAssets": [
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/ec-key-p-256"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ecdsa-sha-256"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "certs/mobile-ec.crt",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "certs/mobile-ec.der",
+            "line": 1,
+            "additionalContext": "x509.certificate (high confidence)"
+          },
+          {
+            "location": "services/ledger/src/main/resources/truststore.jks",
+            "line": 1,
+            "additionalContext": "x509.keystore.certificate (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-3072",
+      "name": "RSA-3072",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "3072",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/main.go",
+            "line": 17,
+            "additionalContext": "go.rsa.keygen (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-p-256",
+      "name": "ECDSA P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDSA",
+          "parameterSetIdentifier": "256",
+          "ellipticCurve": "nist/P-256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/main.go",
+            "line": 18,
+            "additionalContext": "go.ecdsa.keygen (high confidence)"
+          },
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 33,
+            "additionalContext": "gcp.kms.algorithm (high confidence)"
+          },
+          {
+            "location": "k8s/certificate.yaml",
+            "line": 9,
+            "additionalContext": "k8s.cert-manager.privateKey (high confidence)"
+          },
+          {
+            "location": "web/src/auth.ts",
+            "line": 27,
+            "additionalContext": "js.webcrypto (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/11040d9fadb4",
+      "name": "TLS (infra/apache/ssl.conf:4)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "name": "HIGH"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/apache/ssl.conf",
+            "line": 4,
+            "additionalContext": "apache.SSLCipherSuite (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ec-key-p-384",
+      "name": "EC key P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "384",
+          "ellipticCurve": "nist/P-384",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/cloudformation/kms.yaml",
+            "line": 6,
+            "additionalContext": "kms.key_spec (high confidence)"
+          },
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 21,
+            "additionalContext": "java.kpg (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/b5ea19fdf57c",
+      "name": "TLS (infra/nginx/nginx.conf:8)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "X25519",
+                "prime256v1"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/nginx/nginx.conf",
+            "line": 8,
+            "additionalContext": "nginx.ssl_ecdh_curve (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Put X25519MLKEM768 first in the groups list (needs OpenSSL 3.5+ or BoringSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/44aad9f7bd23",
+      "name": "public-key (infra/ssh/authorized_keys:1)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 2048,
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-2048"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/authorized_keys",
+            "line": 1,
+            "additionalContext": "ssh.public-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/7722a105c242",
+      "name": "public-key (infra/ssh/authorized_keys:2)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "size": 255,
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ed25519"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/authorized_keys",
+            "line": 2,
+            "additionalContext": "ssh.public-key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa",
+      "name": "RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/sshd_config",
+            "line": 2,
+            "additionalContext": "ssh.HostKey (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-4096",
+      "name": "RSA-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "parameterSetIdentifier": "4096",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 19,
+            "additionalContext": "tf.tls_private_key (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/0dcc376fb553",
+      "name": "IKE (infra/vpn/ipsec.conf:4)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "ecp256"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/ipsec.conf",
+            "line": 4,
+            "additionalContext": "ipsec.esp (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/x25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDH",
+          "parameterSetIdentifier": "255",
+          "ellipticCurve": "other/Curve25519",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/wg0.conf",
+            "line": 2,
+            "additionalContext": "wireguard.handshake (high confidence)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/f0ae94ca1708",
+      "name": "OTHER (infra/vpn/wg0.conf:2)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "X25519"
+              ]
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/x25519"
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/wg0.conf",
+            "line": 2,
+            "additionalContext": "wireguard.handshake (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "Add a PresharedKey per peer (distributed out of band) for post-quantum protection"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-p-384",
+      "name": "ECDSA P-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDSA",
+          "parameterSetIdentifier": "384",
+          "ellipticCurve": "nist/P-384",
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "reporting/Crypto.cs",
+            "line": 10,
+            "additionalContext": "cs.ecdsa (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdh",
+      "name": "ECDH",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDH",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 42,
+            "additionalContext": "java.keyagreement (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-p-256-sha-256",
+      "name": "ECDSA P-256 (SHA-256)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ECDSA",
+          "parameterSetIdentifier": "256",
+          "ellipticCurve": "nist/P-256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/src/auth.ts",
+            "line": 31,
+            "additionalContext": "jwt.algorithm (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-vulnerable"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "true"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:replacement",
+          "value": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/x25519mlkem768",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ML-KEM"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/main.go",
+            "line": 25,
+            "additionalContext": "go.tls.hybrid (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "hybrid"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/a27b344bd789",
+      "name": "TLS (infra/nginx/pq-edge.conf:5)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "X25519MLKEM768",
+                "X25519"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/nginx/pq-edge.conf",
+            "line": 5,
+            "additionalContext": "nginx.ssl_ecdh_curve (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "hybrid"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/eeb3980b1d8f",
+      "name": "SSH (infra/ssh/sshd_config.d/10-pq.conf:1)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "mlkem768x25519-sha256",
+                "sntrup761x25519-sha512@openssh.com",
+                "curve25519-sha256"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/ssh/sshd_config.d/10-pq.conf",
+            "line": 1,
+            "additionalContext": "ssh.KexAlgorithms (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "hybrid"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/f4d6e1aed55d",
+      "name": "IKE (infra/vpn/swanctl.conf:3)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ike",
+          "cipherSuites": [
+            {
+              "tlsGroups": [
+                "x25519",
+                "ke1_mlkem768"
+              ]
+            }
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/swanctl.conf",
+            "line": 3,
+            "additionalContext": "ipsec.proposals (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "hybrid"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "AES",
+          "parameterSetIdentifier": "256",
+          "mode": "gcm",
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 10,
+            "additionalContext": "kms.key_spec (high confidence)"
+          },
+          {
+            "location": "web/src/auth.ts",
+            "line": 23,
+            "additionalContext": "js.cipher (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ml-dsa-65",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ML-DSA",
+          "parameterSetIdentifier": "65",
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/terraform/kms.tf",
+            "line": 15,
+            "additionalContext": "kms.key_spec (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hmac-sha-1",
+      "name": "HMAC-SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "HMAC",
+          "parameterSetIdentifier": "1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/vpn/client.ovpn",
+            "line": 5,
+            "additionalContext": "openvpn.auth (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 41,
+            "additionalContext": "py.hmac (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ml-kem-768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768",
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "reporting/Crypto.cs",
+            "line": 14,
+            "additionalContext": "cs.pqc (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-gcm",
+      "name": "AES-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "AES",
+          "mode": "gcm"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 38,
+            "additionalContext": "java.cipher (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha-256",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "algorithmFamily": "SHA-2",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+            "line": 46,
+            "additionalContext": "java.digest (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 24,
+            "additionalContext": "py.hashes (high confidence)"
+          },
+          {
+            "location": "services/payments/app.py",
+            "line": 37,
+            "additionalContext": "py.hashlib (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "quantum-safe"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/e06aab674183",
+      "name": "TLS (infra/nginx/pq-edge.conf:4)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/nginx/pq-edge.conf",
+            "line": 4,
+            "additionalContext": "nginx.ssl_protocols (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "info"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/73a1e0875cae",
+      "name": "TLS (infra/openssl/openssl.cnf:6)",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "infra/openssl/openssl.cnf",
+            "line": 6,
+            "additionalContext": "openssl.MinProtocol (high confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "info"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/material/c69acb50e40e",
+      "name": "credential (k8s/db-secret.yaml:12)",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "credential"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "k8s/db-secret.yaml",
+            "line": 12,
+            "additionalContext": "k8s.secret (medium confidence)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:risk",
+          "value": "info"
+        },
+        {
+          "name": "qsafe:quantumVulnerable",
+          "value": "false"
+        },
+        {
+          "name": "qsafe:classicallyWeak",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

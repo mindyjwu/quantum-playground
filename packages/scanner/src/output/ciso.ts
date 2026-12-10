@@ -1,8 +1,8 @@
 // One-page summary for a CISO or board: where we stand, what to do in the next 90 days, what it costs, what
 // the deadlines are and how sure we are of each citation. Markdown and print-ready HTML.
-import { BRAND } from "../brand.js";
-import type { Plan } from "../plan.js";
-import { actionable, BASE_CSS, esc, RISK_TEXT } from "./plan-formats.js";
+import { BRAND } from "../brand.ts";
+import type { Plan } from "../plan.ts";
+import { actionable, BASE_CSS, esc, RISK_TEXT } from "./plan-formats.ts";
 
 const days = (d: [number, number]) => (d[0] === d[1] ? `${d[0]}` : `${d[0]}–${d[1]}`);
 
@@ -19,7 +19,7 @@ export function cisoFacts(p: Plan): CisoFacts {
   const all = actionable(p);
   // Code and config findings drive the headline; contract clauses get their own line.
   const a = all.filter((i) => i.detector !== "contract");
-  const k = all.filter((i) => i.detector === "contract");
+  const k = all.filter((i) => i.detector === "contract" && i.risk !== "hybrid"); // a hybrid commitment is good news, not work
   const n = (r: string) => a.filter((i) => i.risk === r).length;
   const secrets = n("secret-exposed"), weak = n("classically-weak"), qv = n("quantum-vulnerable");
   const owners = new Set(a.map((i) => i.owner.owner).filter(Boolean)).size;
@@ -36,13 +36,17 @@ export function cisoFacts(p: Plan): CisoFacts {
     const examples = names.slice(0, 4).join(", ");
     next90.push(`Retire ${weak} broken or weak uses (${examples}${names.length > 4 ? ", …" : ""}): ${days(w.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]))} engineer-days.`);
   }
-  if (w1.length) next90.push(`Start Wave 1: turn on hybrid post-quantum key exchange for ${w1.filter((i) => i.detector.startsWith("config/")).length} network configurations, where the server, library and clients support it, to stop harvest-now-decrypt-later exposure.`);
+  const nets = w1.filter((i) => i.detector.startsWith("config/")).length;
+  if (w1.length) next90.push(`Start Wave 1: turn on hybrid post-quantum key exchange ${nets ? `for ${nets} network configuration${nets > 1 ? "s" : ""}` : "in the affected code"}, where the server, library and clients support it, to stop harvest-now-decrypt-later exposure.`);
   if (k.length) {
     const docs = [...new Set(k.map((i) => i.file))];
     const owners = [...new Set(k.map((i) => i.owner.owner).filter(Boolean))];
     next90.push(`Send ${k.length} contract clause${k.length > 1 ? "s" : ""} in ${docs.length} agreement${docs.length > 1 ? "s" : ""} to Legal and Vendor Management${owners.length ? ` (contacts named in the contracts: ${owners.join(", ")})` : ""}: add crypto-agility and post-quantum terms by amendment or at renewal.`);
   }
-  next90.push(`Confirm owners: ${p.summary.unowned ? `${p.summary.unowned} items have no owner yet; ` : ""}${owners} owners named, each with evidence to check.`);
+  const u = p.summary.unowned;
+  next90.push(owners
+    ? `Confirm owners: ${u ? `${u} item${u > 1 ? "s have" : " has"} no owner yet; ` : ""}${owners} owner${owners > 1 ? "s" : ""} named, each with evidence to check.`
+    : `Assign owners: no owner could be found for ${u} item${u === 1 ? "" : "s"} (add a CODEOWNERS file, or run with git history).`);
   next90.push(`Keep this inventory current: run ${BRAND.name} in CI so new quantum-vulnerable code is caught at review time.`);
   const deadlines = p.deadlines.map((d) => {
     const r = p.refs.find((x) => x.id === d.refId);

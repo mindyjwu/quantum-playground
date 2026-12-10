@@ -1,8 +1,8 @@
-import { A, algoFinding, assess, curve, normHash, riskOf } from "../catalog.js";
-import { snippet } from "../redact.js";
-import type { Algo, Confidence, Finding, ProtocolInfo } from "../types.js";
-import { tls } from "./code.js";
-import { certFinding } from "./x509.js";
+import { A, algoFinding, assess, curve, normHash, riskOf } from "../catalog.ts";
+import { snippet } from "../redact.ts";
+import type { Algo, Confidence, Finding, ProtocolInfo } from "../types.ts";
+import { tls } from "./code.ts";
+import { hooks } from "./hooks.ts";
 
 type F = Omit<Finding, "id">;
 interface Line { n: number; raw: string; shown: string }
@@ -275,11 +275,9 @@ function scanK8s(file: string, lines: Line[], text: string): F[] {
           keys.push(m[1]);
           const v = m[2].trim().replace(/^["']|["']$/g, "");
           if (v && !/^(\$\{.*\}|\{\{.*\}\}|<.*>|changeme|REPLACE_ME)$/i.test(v)) hasValues = true;
-          if (m[1] === "tls.crt" && v.length > 100) {
+          if (m[1] === "tls.crt" && v.length > 100 && hooks.k8sCert) {
             try {
-              const pem = Buffer.from(v, "base64").toString("utf8");
-              const der = pem.match(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/)?.[1];
-              const f = der && certFinding(Buffer.from(der.replace(/\s+/g, ""), "base64"), file, l.n, `${m[1]}: «base64 certificate»`, ` (Kubernetes Secret "${name}")`);
+              const f = hooks.k8sCert(v, file, l.n, `${m[1]}: «base64 certificate»`, ` (Kubernetes Secret "${name}")`);
               if (f) out.push({ ...f, ruleId: "k8s.secret.tls-cert", detector: "config/kubernetes" });
             } catch { /* not a certificate */ }
           }

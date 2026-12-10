@@ -2,10 +2,10 @@
 // A contract finding is a clause that commits the organisation to quantum-vulnerable or weak cryptography, or that
 // will slow the migration down (outdated standards, change locks, long terms, long key lifetimes, no agility clause).
 // This is a triage aid for Legal and Vendor Management, not legal advice: every finding quotes the clause it is based on.
-import { A, algoFinding, assess, curve, findingId } from "../catalog.js";
-import { snippet } from "../redact.js";
-import type { Algo, Finding } from "../types.js";
-import type { ContractDoc } from "./extract.js";
+import { A, algoFinding, assess, curve, findingId } from "../catalog.ts";
+import { snippet } from "../redact.ts";
+import type { Algo, Finding } from "../types.ts";
+import type { ContractDoc } from "./extract.ts";
 
 export interface ContractParty { name: string; role: string }
 export interface ContractContext {

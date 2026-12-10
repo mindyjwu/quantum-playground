@@ -1,8 +1,8 @@
 // Risk score 0-100 for one finding, with every point explained. Deterministic: same input, same score.
 // The score orders work; it is not a probability. The factors are printed in every report so anyone can disagree with one.
-import { TEST_PATH } from "./detectors/secrets.js";
-import type { RefTopic, SectorProfile } from "./sectors.js";
-import type { Finding } from "./types.js";
+import { TEST_PATH } from "./detectors/secrets.ts";
+import type { RefTopic, SectorProfile } from "./sectors.ts";
+import type { Finding } from "./types.ts";
 
 export type Priority = "P1" | "P2" | "P3" | "P4";
 export interface Factor { label: string; points: number }

@@ -1,9 +1,9 @@
 // Migration plan writers: CSV (for spreadsheets and ticket imports), Markdown (for PRs and wikis) and a
 // self-contained HTML page (no scripts from the internet, no external fonts: safe to open offline or attach to a ticket).
-import { BRAND } from "../brand.js";
-import type { Plan, PlanItem } from "../plan.js";
-import { WAVES } from "../plan.js";
-import type { RegRef } from "../sectors.js";
+import { BRAND } from "../brand.ts";
+import type { Plan, PlanItem } from "../plan.ts";
+import { WAVES } from "../plan.ts";
+import type { RegRef } from "../sectors.ts";
 
 // ---------- shared ----------
 export const RISK_TEXT: Record<PlanItem["risk"], string> = {

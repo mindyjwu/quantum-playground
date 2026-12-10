@@ -1,0 +1,5863 @@
+{
+  "tool": {
+    "name": "QSafe",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-10T12:00:00.000Z",
+  "root": "acme-bank",
+  "sector": {
+    "id": "bank",
+    "name": "Bank / financial services",
+    "shelfLifeYears": 10,
+    "shelfLifeBasis": "Assumption: account, transaction and loan data stays sensitive for about 10 years. Not a legal retention period. Set your own with --shelf-life."
+  },
+  "refs": [
+    {
+      "id": "nist-ir-8547-sig",
+      "title": "NIST IR 8547 (final): quantum-vulnerable signatures",
+      "citation": "NIST IR 8547, Table 2",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+      "status": "verified",
+      "checked": "2026-12-09",
+      "topics": [
+        "signatures"
+      ],
+      "quote": "NIST will instead deprecate all quantum-vulnerable digital signature algorithms after 2030 and disallow their use under NIST standards and guidelines after 2035."
+    },
+    {
+      "id": "nist-ir-8547-ke",
+      "title": "NIST IR 8547 (final): quantum-vulnerable key establishment",
+      "citation": "NIST IR 8547, Table 4",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+      "status": "verified",
+      "checked": "2026-12-09",
+      "topics": [
+        "key-establishment"
+      ],
+      "quote": "Similar to the transition for digital signature algorithms, NIST will deprecate all quantum-vulnerable cryptography after 2030 and disallow its use under NIST standards and guidelines after 2035."
+    },
+    {
+      "id": "nist-cmvp-140-2",
+      "title": "NIST CMVP: FIPS 140-2 modules usable for new systems until September 21, 2026",
+      "citation": "NIST CMVP, FIPS 140-3 transition",
+      "url": "https://csrc.nist.gov/projects/cryptographic-module-validation-program",
+      "status": "verified",
+      "checked": "2026-12-10",
+      "topics": [
+        "contracts"
+      ],
+      "quote": "September 21, 2026 FIPS 140-2 active modules can be used until this date for new systems. After this date, FIPS 140-2 validation certificates will be moved to the Historical List."
+    },
+    {
+      "id": "nist-fips-186-4",
+      "title": "FIPS 186-4 withdrawn, superseded by FIPS 186-5",
+      "citation": "FIPS 186-4 (withdrawn)",
+      "url": "https://csrc.nist.gov/pubs/fips/186-4/final",
+      "status": "verified",
+      "checked": "2026-12-10",
+      "topics": [
+        "contracts"
+      ],
+      "quote": "FIPS 186-4 Withdrawn on February 03, 2024. Superseded by FIPS 186-5"
+    },
+    {
+      "id": "pci-dss-12.3.3",
+      "title": "PCI DSS v4.0.1 Requirement 12.3.3: cipher suite and protocol inventory, reviewed every 12 months",
+      "citation": "PCI DSS v4.0.1, Req. 12.3.3",
+      "url": "https://www.pcisecuritystandards.org/document_library/",
+      "status": "unverified",
+      "checked": "2026-12-10",
+      "topics": [
+        "inventory",
+        "weak-crypto"
+      ],
+      "note": "The standard's PDF sits behind the PCI SSC licence page (HTTP 403 to automated requests), so the requirement text was not read. The document library page confirms PCI DSS v4.0.1 is the current published version. Check the requirement wording yourself before citing it."
+    },
+    {
+      "id": "dora-rts-2024-1774",
+      "title": "EU DORA RTS on ICT risk management: encryption and cryptographic controls",
+      "citation": "Commission Delegated Regulation (EU) 2024/1774",
+      "url": "https://eur-lex.europa.eu/eli/reg_del/2024/1774/oj/eng",
+      "status": "unverified",
+      "checked": "2026-12-10",
+      "topics": [
+        "key-establishment",
+        "signatures",
+        "inventory"
+      ],
+      "note": "Applies to EU financial entities only. EUR-Lex answered with a bot-check page (HTTP 202, empty body), so the article text was not read. We do not claim it mentions quantum computing."
+    },
+    {
+      "id": "g7-ceg-quantum-2024",
+      "title": "G7 Cyber Expert Group statement on planning for quantum computing risks (2024)",
+      "citation": "G7 Cyber Expert Group, September 2024",
+      "url": "https://home.treasury.gov/",
+      "status": "unverified",
+      "checked": "2026-12-10",
+      "topics": [
+        "inventory"
+      ],
+      "note": "Not located: the Treasury site search returned 404 to automated requests. Non-binding guidance in any case."
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "NIST deprecates quantum-vulnerable key establishment",
+      "date": "2030-12-31",
+      "topic": "key-establishment",
+      "refId": "nist-ir-8547-ke"
+    },
+    {
+      "label": "NIST deprecates quantum-vulnerable signatures",
+      "date": "2030-12-31",
+      "topic": "signatures",
+      "refId": "nist-ir-8547-sig"
+    }
+  ],
+  "items": [
+    {
+      "id": "Q-001",
+      "findingId": "32a89f621d65",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "certs/api.acme-bank.example.key",
+      "line": 2,
+      "detector": "secrets",
+      "ruleId": "secrets.private-key",
+      "what": "RSA-2048",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "«redacted:private-key»",
+      "message": "A RSA-2048 private key is committed in this file. Anyone with read access to the repository has it: rotate it and move it to a secrets manager. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Rotate the key pair, reissue anything it signed or protects, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-002",
+      "findingId": "4e1af0e0dada",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "deploy/keys/deploy_ed25519",
+      "line": 1,
+      "detector": "secrets",
+      "ruleId": "secrets.private-key",
+      "what": "Ed25519",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "«redacted:private-key»",
+      "message": "A Ed25519 private key is committed in this file. Anyone with read access to the repository has it: rotate it and move it to a secrets manager. EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Rotate the key pair, reissue anything it signed or protects, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-003",
+      "findingId": "496430f6d27e",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/vpn/wg0.conf",
+      "line": 5,
+      "detector": "secrets",
+      "ruleId": "secrets.wireguard-key",
+      "what": "private key",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "PrivateKey = «redacted:wireguard-key»",
+      "message": "WireGuard key committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Rotate the key pair, reissue anything it signed or protects, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-004",
+      "findingId": "9099f28f1783",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "k8s/db-secret.yaml",
+      "line": 3,
+      "detector": "config/kubernetes",
+      "ruleId": "k8s.secret",
+      "what": "credential",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "kind: Secret",
+      "message": "Kubernetes Secret \"ledger-db\" (Opaque) is committed with values for: username, password. Base64 is not encryption; anyone with repository access can read them.",
+      "replacement": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-005",
+      "findingId": "f26f50bdc8ac",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "k8s/tls-secret.yaml",
+      "line": 3,
+      "detector": "config/kubernetes",
+      "ruleId": "k8s.secret",
+      "what": "private key",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "kind: Secret",
+      "message": "Kubernetes Secret \"api-tls\" (kubernetes.io/tls) is committed with values for: tls.crt, tls.key. Base64 is not encryption; anyone with repository access can read them.",
+      "replacement": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Rotate the key pair, reissue anything it signed or protects, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-006",
+      "findingId": "b830c4d79423",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/payments/settings.py",
+      "line": 4,
+      "detector": "secrets",
+      "ruleId": "secrets.aws-access-key-id",
+      "what": "credential",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "AWS_ACCESS_KEY_ID = \"«redacted:aws-access-key-id»\"",
+      "message": "AWS access key ID committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-007",
+      "findingId": "0cbba55f1b01",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/payments/settings.py",
+      "line": 5,
+      "detector": "secrets",
+      "ruleId": "secrets.aws-secret-access-key",
+      "what": "secret key",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "aws_secret_access_key = \"«redacted:aws-secret-access-key»\"",
+      "message": "AWS secret access key committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-008",
+      "findingId": "5b56c0cc9d6a",
+      "priority": "P1",
+      "score": 90,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/payments/settings.py",
+      "line": 6,
+      "detector": "secrets",
+      "ruleId": "secrets.connection-string-password",
+      "what": "password",
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "snippet": "DATABASE_URL = \"postgres://ledger_app:«redacted:connection-string-password»@db.internal:5432/ledger\"",
+      "message": "Password in a connection string committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-009",
+      "findingId": "41f76a6c8b9d",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "gateway/main.go",
+      "line": 24,
+      "detector": "code/go",
+      "ruleId": "go.tls.version",
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "MinVersion:       tls.VersionTLS10,",
+      "message": "TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3.",
+      "replacement": "TLS 1.2 minimum, prefer TLS 1.3 (with a hybrid ML-KEM group where supported)",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/api-gateway",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/api-gateway",
+            "detail": ".github/CODEOWNERS line 8: \"/gateway/\" -> @acme-bank-demo/api-gateway"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-010",
+      "findingId": "a3795697021b",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/nginx/nginx.conf",
+      "line": 6,
+      "detector": "config/nginx",
+      "ruleId": "nginx.ssl_protocols",
+      "what": "TLS 1.0, TLS 1.1, TLS 1.2",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "ssl_protocols TLSv1 TLSv1.1 TLSv1.2;",
+      "message": "Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-011",
+      "findingId": "1d6e1085a453",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/nginx/nginx.conf",
+      "line": 7,
+      "detector": "config/nginx",
+      "ruleId": "nginx.ssl_ciphers",
+      "what": "TLS",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';",
+      "message": "TLS 1.2 cipher list (2 entries). Its key exchange (ECDHE, DHE or RSA) is broken by Shor's algorithm; TLS 1.2 has no post-quantum option. Includes static-RSA key exchange (DES-CBC3-SHA), which also lacks forward secrecy. Weak today: DES-CBC3-SHA.",
+      "replacement": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-012",
+      "findingId": "7b2df887e296",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 2,
+      "detector": "config/openssl",
+      "ruleId": "openssl.default_bits",
+      "what": "RSA-1024",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "default_bits = 1024",
+      "message": "Default RSA size for keys created with `openssl req`. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-013",
+      "findingId": "6c680bebf6f1",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 3,
+      "detector": "config/openssl",
+      "ruleId": "openssl.default_md",
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "default_md = sha1",
+      "message": "Default hash for certificate requests and signatures. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-014",
+      "findingId": "ee852d8e5dfa",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "detector": "config/ssh",
+      "ruleId": "ssh.KexAlgorithms",
+      "what": "SSH",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1",
+      "message": "SSH key exchange uses only classical groups (curve25519-sha256, diffie-hellman-group14-sha1), which Shor's algorithm breaks. Recorded sessions could be decrypted later. diffie-hellman-group14-sha1 is already weak today. SHA-1 based or 1024-bit groups are weak today.",
+      "replacement": "Add mlkem768x25519-sha256 (OpenSSH 9.9+) first in KexAlgorithms",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-015",
+      "findingId": "2829eacd25f6",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/ssh/sshd_config",
+      "line": 5,
+      "detector": "config/ssh",
+      "ruleId": "ssh.HostKeyAlgorithms",
+      "what": "SSH",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "HostKeyAlgorithms ssh-ed25519,ssh-rsa",
+      "message": "SSH signature algorithms (ssh-ed25519, ssh-rsa): RSA, ECDSA and Ed25519 are all broken by Shor's algorithm. ssh-rsa uses SHA-1 or DSA and is weak today.",
+      "replacement": "No post-quantum SSH signatures are standardized yet; drop ssh-rsa/ssh-dss now and track OpenSSH releases",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-016",
+      "findingId": "ea852c0dbd6e",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/ssh/sshd_config",
+      "line": 6,
+      "detector": "config/ssh",
+      "ruleId": "ssh.Ciphers",
+      "what": "SSH",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "Ciphers aes256-gcm@openssh.com,3des-cbc",
+      "message": "SSH ciphers include weak options: 3des-cbc.",
+      "replacement": "chacha20-poly1305@openssh.com, aes256-gcm@openssh.com",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-017",
+      "findingId": "35acd2d3b5e0",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/vpn/client.ovpn",
+      "line": 4,
+      "detector": "config/openvpn",
+      "ruleId": "openvpn.cipher",
+      "what": "TLS",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "cipher BF-CBC",
+      "message": "OpenVPN data cipher BF-CBC is weak today (64-bit block, Sweet32).",
+      "replacement": "AES-256-GCM",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-018",
+      "findingId": "e34b8d77af4d",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/vpn/client.ovpn",
+      "line": 6,
+      "detector": "config/openvpn",
+      "ruleId": "openvpn.tls-version-min",
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "tls-version-min 1.0",
+      "message": "Allows TLS 1.0, which is deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-019",
+      "findingId": "3e65e7d22a84",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 3,
+      "detector": "config/ipsec",
+      "ruleId": "ipsec.ike",
+      "what": "IKE",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "ike=aes256-sha256-modp1024!",
+      "message": "IPsec/IKE key exchange uses only classical groups (modp1024), which Shor's algorithm breaks. Recorded sessions could be decrypted later. modp1024 is already weak today.",
+      "replacement": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-020",
+      "findingId": "61170219ea56",
+      "priority": "P1",
+      "score": 80,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "web/src/auth.ts",
+      "line": 34,
+      "detector": "code/js",
+      "ruleId": "js.tls.version",
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "export const legacyAgent = new https.Agent({ minVersion: \"TLSv1\" });",
+      "message": "TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3.",
+      "replacement": "TLS 1.2 minimum, prefer TLS 1.3 (with a hybrid ML-KEM group where supported)",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-021",
+      "findingId": "e3b6d81fc2c3",
+      "priority": "P1",
+      "score": 76,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -14
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "k8s/db-secret.yaml",
+      "line": 9,
+      "detector": "secrets",
+      "ruleId": "secrets.k8s-secret-value",
+      "what": "credential",
+      "risk": "secret-exposed",
+      "confidence": "medium",
+      "snippet": "password: «redacted:password-assignment»",
+      "message": "Kubernetes secret value committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-022",
+      "findingId": "7629c24a93b6",
+      "priority": "P1",
+      "score": 76,
+      "factors": [
+        {
+          "label": "Exposed secret: anyone who can read the repository can use it today",
+          "points": 90
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -14
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "k8s/tls-secret.yaml",
+      "line": 10,
+      "detector": "secrets",
+      "ruleId": "secrets.k8s-secret-value",
+      "what": "credential",
+      "risk": "secret-exposed",
+      "confidence": "medium",
+      "snippet": "tls.key: «redacted:k8s-secret-value»",
+      "message": "Kubernetes secret value committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Rotate the credential, move it to a secrets manager, remove it from the repository and its history"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-023",
+      "findingId": "08d4b4690018",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "certs/legacy-batch.crt",
+      "line": 1,
+      "detector": "x509",
+      "ruleId": "x509.certificate",
+      "what": "Certificate O=Acme Bank (demo), CN=legacy-batch.acme-bank.example (RSA-1024, RSA signature (SHA-1))",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "message": "Certificate \"legacy-batch.acme-bank.example\" uses a RSA-1024 key, signed with RSA signature (SHA-1), valid until 2027-12-09. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Reissue the certificate with a current key size and SHA-256 signature, then roll it out"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-024",
+      "findingId": "aeabb568c538",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "reporting/Crypto.cs",
+      "line": 11,
+      "detector": "code/csharp",
+      "ruleId": "cs.hash",
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "public static byte[] LegacyChecksum(byte[] data) => SHA1.HashData(data);",
+      "message": "SHA-1 in use. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-025",
+      "findingId": "763ae2635a1d",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 15,
+      "detector": "code/java",
+      "ruleId": "java.kpg",
+      "what": "RSA-1024",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"RSA\");",
+      "message": "RSA-1024 in use. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-026",
+      "findingId": "f0130b1bddec",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 27,
+      "detector": "code/java",
+      "ruleId": "java.signature",
+      "what": "RSA signature (SHA-1)",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "Signature s = Signature.getInstance(\"SHA1withRSA\");",
+      "message": "RSA signature (SHA-1) in use. RSA is broken by Shor's algorithm on a large quantum computer. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-027",
+      "findingId": "e3d76f036acd",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 34,
+      "detector": "code/java",
+      "ruleId": "java.cipher",
+      "what": "AES-ECB",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "return Cipher.getInstance(\"AES\");",
+      "message": "AES-ECB in use. ECB mode leaks patterns in the data.",
+      "replacement": "AES-256-GCM",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-028",
+      "findingId": "eede76c65cd3",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "services/payments/app.py",
+      "line": 28,
+      "detector": "code/python",
+      "ruleId": "py.hashlib",
+      "what": "MD5",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "return hashlib.md5(data).hexdigest()",
+      "message": "MD5 in use. MD5 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-029",
+      "findingId": "92b64fa4a5b9",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "web/src/auth.ts",
+      "line": 19,
+      "detector": "code/js",
+      "ruleId": "js.hash",
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "return createHash(\"sha1\").update(body).digest(\"hex\");",
+      "message": "SHA-1 in use. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-030",
+      "findingId": "a64562651776",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "3DES in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "message": "Clause 3.1 requires 3DES (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. 3DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-031",
+      "findingId": "a64562651776",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "RSA-1024 in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "message": "Clause 3.1 requires RSA-1024 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-032",
+      "findingId": "b79c39b2c471",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 7,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "SHA-1 in harbor-file-exchange-2018.pdf §3.2",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "3.2 File integrity shall be verified with SHA-1 checksums.",
+      "message": "Clause 3.2 requires SHA-1 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-033",
+      "findingId": "6fb75c87963a",
+      "priority": "P2",
+      "score": 70,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 8,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "DH-1024 in harbor-file-exchange-2018.pdf §3.3",
+      "risk": "classically-weak",
+      "confidence": "high",
+      "snippet": "3.3 The SFTP server shall support the diffie-hellman-group1-sha1 key exchange for compatibility with the Partner's systems.",
+      "message": "Clause 3.3 requires DH-1024 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. Diffie-Hellman is broken by Shor's algorithm on a large quantum computer. Diffie-Hellman groups under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-034",
+      "findingId": "90a2bf7b3378",
+      "priority": "P2",
+      "score": 68,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -12
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/apache/ssl.conf",
+      "line": 3,
+      "detector": "config/apache",
+      "ruleId": "apache.SSLProtocol",
+      "what": "TLS 1.0, TLS 1.1, TLS 1.2, TLS 1.3",
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "snippet": "SSLProtocol all -SSLv3",
+      "message": "Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          1
+        ],
+        "basis": "Remove the weak protocol or cipher from the configuration and test clients"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-035",
+      "findingId": "7786c0bf998e",
+      "priority": "P2",
+      "score": 68,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -12
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "infra/terraform/kms.tf",
+      "line": 40,
+      "detector": "config/terraform",
+      "ruleId": "aws.elb.ssl_policy",
+      "what": "TLS",
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "snippet": "ssl_policy = \"ELBSecurityPolicy-2016-08\"",
+      "message": "Load balancer policy ELBSecurityPolicy-2016-08 still allows TLS 1.0/1.1. Its key exchange is also quantum-vulnerable.",
+      "replacement": "An AWS TLS 1.3 policy with post-quantum hybrid key exchange, where available in your region",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-036",
+      "findingId": "2dce6f67142b",
+      "priority": "P2",
+      "score": 60,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        },
+        {
+          "label": "Certificate valid until 2037-11-21, past 2030-12-31",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "certs/api.acme-bank.example.pem",
+      "line": 1,
+      "detector": "x509",
+      "ruleId": "x509.certificate",
+      "what": "Certificate O=Acme Bank (demo), CN=api.acme-bank.example (RSA-2048, RSA signature (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "message": "Certificate \"api.acme-bank.example\" uses a RSA-2048 key, signed with RSA signature (SHA-256), valid until 2037-11-21. RSA is broken by Shor's algorithm on a large quantum computer. It stays valid after 2030, when NIST deprecates quantum-vulnerable algorithms.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "L",
+        "days": [
+          5,
+          15
+        ],
+        "basis": "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-037",
+      "findingId": "7722a105c242",
+      "priority": "P2",
+      "score": 60,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "infra/ssh/authorized_keys",
+      "line": 2,
+      "detector": "config/ssh",
+      "ruleId": "ssh.public-key",
+      "what": "Ed25519",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "ssh-ed25519 AAAAC3NzaC1l… deploy@acme-bank.example",
+      "message": "Ed25519 public key (authorized login key). EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Generate new keys, update keystores and every consumer"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-038",
+      "findingId": "850c66b623b6",
+      "priority": "P2",
+      "score": 60,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        },
+        {
+          "label": "Certificate valid until 2037-11-21, past 2030-12-31",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "k8s/tls-secret.yaml",
+      "line": 9,
+      "detector": "config/kubernetes",
+      "ruleId": "k8s.secret.tls-cert",
+      "what": "Certificate O=Acme Bank (demo), CN=api.acme-bank.example (RSA-2048, RSA signature (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "tls.crt: «base64 certificate»",
+      "message": "Certificate \"api.acme-bank.example\" (Kubernetes Secret \"api-tls\") uses a RSA-2048 key, signed with RSA signature (SHA-256), valid until 2037-11-21. RSA is broken by Shor's algorithm on a large quantum computer. It stays valid after 2030, when NIST deprecates quantum-vulnerable algorithms.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "L",
+        "days": [
+          5,
+          15
+        ],
+        "basis": "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-039",
+      "findingId": "ed356a036c86",
+      "priority": "P2",
+      "score": 59,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -11
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "reporting/Crypto.cs",
+      "line": 12,
+      "detector": "code/csharp",
+      "ruleId": "cs.cipher",
+      "what": "3DES",
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "snippet": "public static SymmetricAlgorithm ArchiveCipher() => TripleDES.Create();",
+      "message": "3DES in use. 3DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-040",
+      "findingId": "11040d9fadb4",
+      "priority": "P2",
+      "score": 58,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/apache/ssl.conf",
+      "line": 4,
+      "detector": "config/apache",
+      "ruleId": "apache.SSLCipherSuite",
+      "what": "TLS",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "SSLCipherSuite HIGH:!aNULL:!MD5",
+      "message": "TLS 1.2 cipher list (1 entry). Its key exchange (ECDHE, DHE or RSA) is broken by Shor's algorithm; TLS 1.2 has no post-quantum option.",
+      "replacement": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-041",
+      "findingId": "b5ea19fdf57c",
+      "priority": "P2",
+      "score": 58,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/nginx/nginx.conf",
+      "line": 8,
+      "detector": "config/nginx",
+      "ruleId": "nginx.ssl_ecdh_curve",
+      "what": "TLS",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "ssl_ecdh_curve X25519:prime256v1;",
+      "message": "TLS key exchange uses only classical groups (X25519, prime256v1), which Shor's algorithm breaks. Recorded sessions could be decrypted later.",
+      "replacement": "Put X25519MLKEM768 first in the groups list (needs OpenSSL 3.5+ or BoringSSL)",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-042",
+      "findingId": "44aad9f7bd23",
+      "priority": "P2",
+      "score": 58,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/ssh/authorized_keys",
+      "line": 1,
+      "detector": "config/ssh",
+      "ruleId": "ssh.public-key",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "ssh-rsa AAAAB3NzaC1y… ops@acme-bank.example",
+      "message": "RSA-2048 public key (authorized login key). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Generate new keys, update keystores and every consumer"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-043",
+      "findingId": "0dcc376fb553",
+      "priority": "P2",
+      "score": 58,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 4,
+      "detector": "config/ipsec",
+      "ruleId": "ipsec.esp",
+      "what": "IKE",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "esp=aes128gcm16-ecp256",
+      "message": "IPsec/IKE key exchange uses only classical groups (ecp256), which Shor's algorithm breaks. Recorded sessions could be decrypted later.",
+      "replacement": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-044",
+      "findingId": "f0ae94ca1708",
+      "priority": "P2",
+      "score": 58,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/vpn/wg0.conf",
+      "line": 2,
+      "detector": "config/wireguard",
+      "ruleId": "wireguard.handshake",
+      "what": "X25519",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "[Interface]",
+      "message": "WireGuard handshake uses X25519, which Shor's algorithm breaks. Recorded tunnels could be decrypted later.",
+      "replacement": "Add a PresharedKey per peer (distributed out of band) for post-quantum protection",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-045",
+      "findingId": "7b0f6d5a3aa2",
+      "priority": "P3",
+      "score": 51,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -9
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "infra/ssh/sshd_config",
+      "line": 3,
+      "detector": "config/ssh",
+      "ruleId": "ssh.HostKey",
+      "what": "Ed25519",
+      "risk": "quantum-vulnerable",
+      "confidence": "medium",
+      "snippet": "HostKey /etc/ssh/ssh_host_ed25519_key",
+      "message": "SSH host key (ssh_host_ed25519_key). EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-046",
+      "findingId": "48d3742b0750",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "certs/mobile-ec.crt",
+      "line": 1,
+      "detector": "x509",
+      "ruleId": "x509.certificate",
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "message": "Certificate \"mobile.acme-bank.example\" uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "L",
+        "days": [
+          5,
+          15
+        ],
+        "basis": "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-047",
+      "findingId": "00491bad01df",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "certs/mobile-ec.der",
+      "line": 1,
+      "detector": "x509",
+      "ruleId": "x509.certificate",
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "(DER certificate)",
+      "message": "Certificate \"mobile.acme-bank.example\" uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "L",
+        "days": [
+          5,
+          15
+        ],
+        "basis": "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-048",
+      "findingId": "c5d650ccd6c2",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "gateway/main.go",
+      "line": 18,
+      "detector": "code/go",
+      "ruleId": "go.ecdsa.keygen",
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "e, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)",
+      "message": "ECDSA P-256 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/api-gateway",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/api-gateway",
+            "detail": ".github/CODEOWNERS line 8: \"/gateway/\" -> @acme-bank-demo/api-gateway"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-049",
+      "findingId": "14e4577b2982",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "infra/terraform/kms.tf",
+      "line": 33,
+      "detector": "config/terraform",
+      "ruleId": "gcp.kms.algorithm",
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "algorithm = \"EC_SIGN_P256_SHA256\"",
+      "message": "Google Cloud KMS key (EC_SIGN_P256_SHA256). ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-050",
+      "findingId": "61ae92d0a8aa",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "k8s/certificate.yaml",
+      "line": 9,
+      "detector": "config/kubernetes",
+      "ruleId": "k8s.cert-manager.privateKey",
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "algorithm: ECDSA",
+      "message": "cert-manager Certificate \"payments-api\" issues ECDSA P-256 keys. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Update the manifest or cert-manager issuer and redeploy"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-051",
+      "findingId": "befc6b931698",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "reporting/Crypto.cs",
+      "line": 10,
+      "detector": "code/csharp",
+      "ruleId": "cs.ecdsa",
+      "what": "ECDSA P-384",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "public static ECDsa ExportKey() => ECDsa.Create(ECCurve.NamedCurves.nistP384);",
+      "message": "ECDSA P-384 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-052",
+      "findingId": "76d5e53a03f1",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "services/ledger/src/main/resources/truststore.jks",
+      "line": 1,
+      "detector": "x509",
+      "ruleId": "x509.keystore.certificate",
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "keystore entry \"mobile-ec\"",
+      "message": "Certificate \"mobile.acme-bank.example\" (keystore alias \"mobile-ec\") uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile",
+      "effort": {
+        "size": "L",
+        "days": [
+          5,
+          15
+        ],
+        "basis": "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-053",
+      "findingId": "9d8bac529f8c",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "services/payments/app.py",
+      "line": 24,
+      "detector": "code/python",
+      "ruleId": "py.ecdsa",
+      "what": "ECDSA (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return key.sign(data, ec.ECDSA(hashes.SHA256()))",
+      "message": "ECDSA (SHA-256) in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-054",
+      "findingId": "37f60f0719a9",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "services/payments/app.py",
+      "line": 45,
+      "detector": "code/python",
+      "ruleId": "jwt.algorithm",
+      "what": "RSA signature (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return jwt.encode(claims, private_key, algorithm=\"RS256\")",
+      "message": "RSA signature (SHA-256) in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-055",
+      "findingId": "707b1d97ddc4",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "web/src/auth.ts",
+      "line": 15,
+      "detector": "code/js",
+      "ruleId": "js.sign",
+      "what": "RSA signature (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return createSign(\"RSA-SHA256\").update(body).sign(key, \"base64\");",
+      "message": "RSA signature (SHA-256) in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-056",
+      "findingId": "cd62a31ca8af",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "web/src/auth.ts",
+      "line": 27,
+      "detector": "code/js",
+      "ruleId": "js.webcrypto",
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return webcrypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, true, [\"sign\", \"verify\"]);",
+      "message": "ECDSA P-256 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-057",
+      "findingId": "e84a8ef296cf",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 2,
+      "waveName": "Wave 2: signatures and certificates",
+      "file": "web/src/auth.ts",
+      "line": 31,
+      "detector": "code/js",
+      "ruleId": "jwt.algorithm",
+      "what": "ECDSA P-256 (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return jwt.sign(claims, key, { algorithm: \"ES256\" });",
+      "message": "ECDSA P-256 (SHA-256) in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-058",
+      "findingId": "56b74ec05cb6",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "RSA-2048 signature (SHA-256) in bluefin-payments-msa.docx §5.1",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "5.1 Settlement Files exchanged under this Agreement shall be signed using RSA-2048 with SHA-256 and verified by the receiving party before processing.",
+      "message": "Clause 5.1 requires RSA-2048 signature (SHA-256) (with Bluefin Payments Ltd. (fictional)), so changing it needs the other party. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-059",
+      "findingId": "1088355b0fde",
+      "priority": "P3",
+      "score": 50,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Signature deadline 2030-12-31 is 4 years away",
+          "points": 10
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "ECDSA P-384 in keystone-hsm-support.docx §4.1",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "4.1 Firmware updates shall be signed with ECDSA P-384 in accordance with FIPS 186-4.",
+      "message": "Clause 4.1 requires ECDSA P-384 (with Keystone HSM Systems Inc. (fictional)), so changing it needs the other party. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Riley Chen",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Riley Chen",
+            "detail": "contracts/keystone-hsm-support.docx clause 11.1: notices to our side, \"Attention: Riley Chen, Head of Cryptographic Services\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Procurement (demo)",
+            "detail": "contracts/keystone-hsm-support.docx document properties: author \"Acme Bank Procurement (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-sig",
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable signatures",
+        "refId": "nist-ir-8547-sig"
+      }
+    },
+    {
+      "id": "Q-060",
+      "findingId": "2f179af55cb6",
+      "priority": "P3",
+      "score": 49,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        },
+        {
+          "label": "Network-facing configuration (TLS, SSH or VPN)",
+          "points": 10
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": -9
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/ssh/sshd_config",
+      "line": 2,
+      "detector": "config/ssh",
+      "ruleId": "ssh.HostKey",
+      "what": "RSA",
+      "risk": "quantum-vulnerable",
+      "confidence": "medium",
+      "snippet": "HostKey /etc/ssh/ssh_host_rsa_key",
+      "message": "SSH host key (ssh_host_rsa_key). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-061",
+      "findingId": "b25651957c8a",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "gateway/main.go",
+      "line": 17,
+      "detector": "code/go",
+      "ruleId": "go.rsa.keygen",
+      "what": "RSA-3072",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "r, _ := rsa.GenerateKey(rand.Reader, 3072)",
+      "message": "RSA-3072 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/api-gateway",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/api-gateway",
+            "detail": ".github/CODEOWNERS line 8: \"/gateway/\" -> @acme-bank-demo/api-gateway"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-062",
+      "findingId": "4c81a7242aff",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 6,
+      "detector": "config/cloudformation",
+      "ruleId": "kms.key_spec",
+      "what": "EC key P-384",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "KeySpec: ECC_NIST_P384",
+      "message": "Cloud KMS key (ECC_NIST_P384). Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-063",
+      "findingId": "b430215588fe",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 12,
+      "detector": "config/cloudformation",
+      "ruleId": "acm.key_algorithm",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "KeyAlgorithm: RSA_2048",
+      "message": "Managed certificate key (RSA_2048). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-064",
+      "findingId": "8236b00f7108",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/terraform/kms.tf",
+      "line": 4,
+      "detector": "config/terraform",
+      "ruleId": "kms.key_spec",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "customer_master_key_spec = \"RSA_2048\"",
+      "message": "Cloud KMS key (RSA_2048). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-065",
+      "findingId": "899dec8f0d4d",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/terraform/kms.tf",
+      "line": 19,
+      "detector": "config/terraform",
+      "ruleId": "tf.tls_private_key",
+      "what": "RSA-4096",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "algorithm = \"RSA\"",
+      "message": "Terraform generates this private key, and stores it unencrypted in the Terraform state file. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-066",
+      "findingId": "f40df5384802",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "infra/terraform/kms.tf",
+      "line": 25,
+      "detector": "config/terraform",
+      "ruleId": "azure.key_vault_key",
+      "what": "EC key P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "key_type = \"EC\"",
+      "message": "Azure Key Vault key (EC). Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "S",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Change the key spec or policy, plan key rotation and data re-encryption"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-067",
+      "findingId": "e486b709d75b",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "reporting/Crypto.cs",
+      "line": 9,
+      "detector": "code/csharp",
+      "ruleId": "cs.rsa",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "public static RSA SigningKey() => RSA.Create(2048);",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-068",
+      "findingId": "f094090018de",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 21,
+      "detector": "code/java",
+      "ruleId": "java.kpg",
+      "what": "EC key P-384",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"EC\");",
+      "message": "EC key P-384 in use. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-069",
+      "findingId": "34fc2ee42036",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 42,
+      "detector": "code/java",
+      "ruleId": "java.keyagreement",
+      "what": "ECDH",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return KeyAgreement.getInstance(\"ECDH\");",
+      "message": "ECDH in use. ECDH is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-070",
+      "findingId": "5fc41990e078",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "services/payments/app.py",
+      "line": 16,
+      "detector": "code/python",
+      "ruleId": "py.rsa.keygen",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return rsa.generate_private_key(public_exponent=65537, key_size=2048)",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-071",
+      "findingId": "b6b189104eba",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "services/payments/app.py",
+      "line": 20,
+      "detector": "code/python",
+      "ruleId": "py.ec.keygen",
+      "what": "EC key P-256",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return ec.generate_private_key(ec.SECP256R1())",
+      "message": "EC key P-256 in use. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-072",
+      "findingId": "4b10bc70b566",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 1,
+      "waveName": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "file": "web/src/auth.ts",
+      "line": 9,
+      "detector": "code/js",
+      "ruleId": "js.keygen",
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "return generateKeyPairSync(\"rsa\", {",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "effort": {
+        "size": "M",
+        "days": [
+          3,
+          8
+        ],
+        "basis": "Change the algorithm in code and tests, keep interoperability, migrate stored keys or signatures"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-073",
+      "findingId": "ba1152b6d623",
+      "priority": "P3",
+      "score": 48,
+      "factors": [
+        {
+          "label": "Breakable by a future quantum computer (Shor's algorithm)",
+          "points": 40
+        },
+        {
+          "label": "Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption)",
+          "points": 8
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 9,
+      "detector": "contract",
+      "ruleId": "contract.algorithm-mandate",
+      "what": "ECDH in bluefin-payments-msa.docx §5.2",
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "snippet": "5.2 All connections to the Provider API must use TLS 1.2 or higher with ECDHE key exchange.",
+      "message": "Clause 5.2 requires ECDH (with Bluefin Payments Ltd. (fictional)), so changing it needs the other party. ECDH is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-ir-8547-ke",
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ],
+      "deadline": {
+        "date": "2030-12-31",
+        "label": "NIST deprecates quantum-vulnerable key establishment",
+        "refId": "nist-ir-8547-ke"
+      }
+    },
+    {
+      "id": "Q-074",
+      "findingId": "89242107ba7d",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Breakable with today's computers",
+          "points": 70
+        },
+        {
+          "label": "Low detection confidence",
+          "points": -35
+        }
+      ],
+      "wave": 0,
+      "waveName": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "file": "gateway/main.go",
+      "line": 4,
+      "detector": "code/go",
+      "ruleId": "go.import",
+      "what": "DES",
+      "risk": "classically-weak",
+      "confidence": "low",
+      "snippet": "\"crypto/des\"",
+      "message": "Package imported; no direct call matched in this file. DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM",
+      "effort": {
+        "size": "M",
+        "days": [
+          1,
+          3
+        ],
+        "basis": "Replace the weak primitive in code; migrate stored data or hashes if any"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/api-gateway",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/api-gateway",
+            "detail": ".github/CODEOWNERS line 8: \"/gateway/\" -> @acme-bank-demo/api-gateway"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-075",
+      "findingId": "a8adbfafa463",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "detector": "contract",
+      "ruleId": "contract.no-crypto-agility",
+      "what": "No crypto-agility clause in bluefin-payments-msa.docx §5.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "5.1 Settlement Files exchanged under this Agreement shall be signed using RSA-2048 with SHA-256 and verified by the receiving party before processing.",
+      "message": "This contract requires quantum-vulnerable or weak algorithms and has no crypto-agility or post-quantum clause, so a migration depends on renegotiation.",
+      "replacement": "Add a crypto-agility clause: either party may require a move to NIST post-quantum algorithms (FIPS 203/204/205) within a set period.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-076",
+      "findingId": "f2cfa61f6b8b",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 11,
+      "detector": "contract",
+      "ruleId": "contract.fips-140-2",
+      "what": "FIPS 140-2 requirement in bluefin-payments-msa.docx §5.4",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "5.4 The Provider shall store all signing keys in hardware security modules validated to FIPS 140-2 Level 3.",
+      "message": "Clause 5.4 requires FIPS 140-2 validated modules. NIST's CMVP says FIPS 140-2 modules can be used for new systems only until September 21, 2026; after that the certificates move to the Historical List and remain usable for existing systems only.",
+      "replacement": "Require FIPS 140-3 validated modules, with a roadmap to modules that implement FIPS 203/204/205.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-077",
+      "findingId": "513461eefdf3",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 12,
+      "detector": "contract",
+      "ruleId": "contract.change-lock",
+      "what": "Algorithm change needs consent in bluefin-payments-msa.docx §5.5",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "5.5 Neither party shall modify the cryptographic algorithms, key lengths or protocols specified in this Section 5 without the prior written consent of the other party.",
+      "message": "Clause 5.5 forbids changing algorithms, key lengths or protocols without the other party's written consent, so every post-quantum change needs an amendment.",
+      "replacement": "Add an exception allowing either party to move to NIST-approved post-quantum or hybrid algorithms on notice.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-078",
+      "findingId": "dc5d8194e01b",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 13,
+      "detector": "contract",
+      "ruleId": "contract.long-key-lifetime",
+      "what": "Long key lifetime in bluefin-payments-msa.docx §5.6",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "5.6 Signing certificates issued under this Agreement shall have a validity period of five (5) years.",
+      "message": "Clause 5.6 sets a 5-year lifetime for keys or certificates, while this contract requires quantum-vulnerable algorithms. Keys issued near the end of 2030 would stay in use well past NIST's 2030 deprecation date.",
+      "replacement": "Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-079",
+      "findingId": "2a8ced968987",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 15,
+      "detector": "contract",
+      "ruleId": "contract.term-past-2030",
+      "what": "Term runs past 2030 in bluefin-payments-msa.docx §9.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "9.1 This Agreement commences on the Effective Date and continues for an initial term of seven (7) years, and thereafter automatically renews for successive one (1) year periods unless either party gives notice of non-renewal.",
+      "message": "The agreement runs until 2032-01-15 and then renews automatically, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires RSA-2048 signature (SHA-256), ECDH.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Jordan Blake",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Jordan Blake",
+            "detail": "contracts/bluefin-payments-msa.docx clause 14.1: notices to our side, \"Attention: Jordan Blake, Head of Vendor Management\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Legal (demo)",
+            "detail": "contracts/bluefin-payments-msa.docx document properties: author \"Acme Bank Legal (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-080",
+      "findingId": "570a8d763e87",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 4,
+      "detector": "contract",
+      "ruleId": "contract.term-past-2030",
+      "what": "Term runs past 2030 in harbor-file-exchange-2018.pdf §1.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "1.1 This Agreement is effective from June 1, 2018 and renews automatically for successive one (1) year terms unless either party gives ninety (90) days written notice.",
+      "message": "The agreement renews automatically with no end date, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires 3DES, RSA-1024, SHA-1, DH-1024.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-081",
+      "findingId": "85afbaaf0041",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "detector": "contract",
+      "ruleId": "contract.no-crypto-agility",
+      "what": "No crypto-agility clause in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "message": "This contract requires quantum-vulnerable or weak algorithms and has no crypto-agility or post-quantum clause, so a migration depends on renegotiation.",
+      "replacement": "Add a crypto-agility clause: either party may require a move to NIST post-quantum algorithms (FIPS 203/204/205) within a set period.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Casey Morgan",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Casey Morgan",
+            "detail": "contracts/harbor-file-exchange-2018.pdf clause 8.1: notices to our side, \"Attention: Casey Morgan, IT Operations\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Harbor File Exchange (fictional)",
+            "detail": "contracts/harbor-file-exchange-2018.pdf document properties: author \"Harbor File Exchange (fictional)\" (looks like the other party)"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-082",
+      "findingId": "e4bc87eaea9e",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 5,
+      "detector": "contract",
+      "ruleId": "contract.term-past-2030",
+      "what": "Term runs past 2030 in keystone-hsm-support.docx §2.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "2.1 This Agreement is effective from July 1, 2024 and remains in force through December 31, 2034.",
+      "message": "The agreement runs until 2034-12-31, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires ECDSA P-384.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Riley Chen",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Riley Chen",
+            "detail": "contracts/keystone-hsm-support.docx clause 11.1: notices to our side, \"Attention: Riley Chen, Head of Cryptographic Services\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Procurement (demo)",
+            "detail": "contracts/keystone-hsm-support.docx document properties: author \"Acme Bank Procurement (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-083",
+      "findingId": "e984ad43ac9d",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "detector": "contract",
+      "ruleId": "contract.fips-186-4",
+      "what": "Withdrawn FIPS 186-4 cited in keystone-hsm-support.docx §4.1",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "4.1 Firmware updates shall be signed with ECDSA P-384 in accordance with FIPS 186-4.",
+      "message": "Clause 4.1 cites FIPS 186-4 (or older), which NIST withdrew on February 3, 2024 and replaced with FIPS 186-5.",
+      "replacement": "Cite FIPS 186-5 for classical signatures and FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for post-quantum signatures.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Riley Chen",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Riley Chen",
+            "detail": "contracts/keystone-hsm-support.docx clause 11.1: notices to our side, \"Attention: Riley Chen, Head of Cryptographic Services\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Procurement (demo)",
+            "detail": "contracts/keystone-hsm-support.docx document properties: author \"Acme Bank Procurement (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-084",
+      "findingId": "9018dfd2ebae",
+      "priority": "P3",
+      "score": 35,
+      "factors": [
+        {
+          "label": "Contract term that blocks or slows the post-quantum migration",
+          "points": 35
+        }
+      ],
+      "wave": 4,
+      "waveName": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 9,
+      "detector": "contract",
+      "ruleId": "contract.long-key-lifetime",
+      "what": "Long key lifetime in keystone-hsm-support.docx §4.3",
+      "risk": "contract-gap",
+      "confidence": "high",
+      "snippet": "4.3 Firmware signing keys shall be rotated every five (5) years during a witnessed key ceremony.",
+      "message": "Clause 4.3 sets a 5-year lifetime for keys or certificates, while this contract requires quantum-vulnerable algorithms. Keys issued near the end of 2030 would stay in use well past NIST's 2030 deprecation date.",
+      "replacement": "Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0.5,
+          2
+        ],
+        "basis": "Legal and vendor management, per clause: amend it, or renegotiate at renewal (several clauses usually go in one amendment); the engineering change follows"
+      },
+      "owner": {
+        "owner": "Riley Chen",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Riley Chen",
+            "detail": "contracts/keystone-hsm-support.docx clause 11.1: notices to our side, \"Attention: Riley Chen, Head of Cryptographic Services\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Procurement (demo)",
+            "detail": "contracts/keystone-hsm-support.docx document properties: author \"Acme Bank Procurement (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-085",
+      "findingId": "7041de0b7b06",
+      "priority": "P4",
+      "score": 5,
+      "factors": [
+        {
+          "label": "Already uses hybrid post-quantum key exchange: verify and keep",
+          "points": 5
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "contracts/cirrus-hosting-dpa.pdf",
+      "line": 8,
+      "detector": "contract",
+      "ruleId": "contract.pqc-commitment",
+      "what": "X25519MLKEM768 in cirrus-hosting-dpa.pdf §6.2",
+      "risk": "hybrid",
+      "confidence": "high",
+      "snippet": "6.2 Data in transit shall be protected with TLS 1.3. Provider shall enable hybrid post-quantum key exchange (X25519MLKEM768) on all customer-facing endpoints where the client supports it.",
+      "message": "Clause 6.2 commits Cirrus Hosting Inc. (fictional) to X25519MLKEM768.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the commitment is being delivered"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Cirrus Hosting Legal (fictional)",
+            "detail": "contracts/cirrus-hosting-dpa.pdf document properties: author \"Cirrus Hosting Legal (fictional)\" (looks like the other party)"
+          },
+          {
+            "source": "metadata",
+            "owner": "Morgan Lee",
+            "detail": "contracts/cirrus-hosting-dpa.pdf clause 12.1: the other party's contact (Cirrus Hosting Inc. (fictional)), not an owner"
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-086",
+      "findingId": "4572ab3a3ef2",
+      "priority": "P4",
+      "score": 5,
+      "factors": [
+        {
+          "label": "Already uses hybrid post-quantum key exchange: verify and keep",
+          "points": 5
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "gateway/main.go",
+      "line": 25,
+      "detector": "code/go",
+      "ruleId": "go.tls.hybrid",
+      "what": "X25519MLKEM768",
+      "risk": "hybrid",
+      "confidence": "high",
+      "snippet": "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},",
+      "message": "X25519MLKEM768 in use.",
+      "replacement": "TLS 1.3 with a hybrid ML-KEM group where supported",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/api-gateway",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/api-gateway",
+            "detail": ".github/CODEOWNERS line 8: \"/gateway/\" -> @acme-bank-demo/api-gateway"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-087",
+      "findingId": "a27b344bd789",
+      "priority": "P4",
+      "score": 5,
+      "factors": [
+        {
+          "label": "Already uses hybrid post-quantum key exchange: verify and keep",
+          "points": 5
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/nginx/pq-edge.conf",
+      "line": 5,
+      "detector": "config/nginx",
+      "ruleId": "nginx.ssl_ecdh_curve",
+      "what": "TLS",
+      "risk": "hybrid",
+      "confidence": "high",
+      "snippet": "ssl_ecdh_curve X25519MLKEM768:X25519;",
+      "message": "TLS key exchange offers a post-quantum hybrid group (X25519MLKEM768). Clients that support it get quantum-resistant key exchange.",
+      "replacement": "TLS 1.3 with a hybrid ML-KEM group where supported",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-088",
+      "findingId": "eeb3980b1d8f",
+      "priority": "P4",
+      "score": 5,
+      "factors": [
+        {
+          "label": "Already uses hybrid post-quantum key exchange: verify and keep",
+          "points": 5
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/ssh/sshd_config.d/10-pq.conf",
+      "line": 1,
+      "detector": "config/ssh",
+      "ruleId": "ssh.KexAlgorithms",
+      "what": "SSH",
+      "risk": "hybrid",
+      "confidence": "high",
+      "snippet": "KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256",
+      "message": "SSH key exchange offers a post-quantum hybrid group (mlkem768x25519-sha256, sntrup761x25519-sha512@openssh.com). Clients that support it get quantum-resistant key exchange.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-089",
+      "findingId": "f4d6e1aed55d",
+      "priority": "P4",
+      "score": 5,
+      "factors": [
+        {
+          "label": "Already uses hybrid post-quantum key exchange: verify and keep",
+          "points": 5
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/vpn/swanctl.conf",
+      "line": 3,
+      "detector": "config/ipsec",
+      "ruleId": "ipsec.proposals",
+      "what": "IKE",
+      "risk": "hybrid",
+      "confidence": "high",
+      "snippet": "proposals = aes256-sha384-x25519-ke1_mlkem768",
+      "message": "IPsec/IKE key exchange offers a post-quantum hybrid group (ke1_mlkem768). Clients that support it get quantum-resistant key exchange.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-090",
+      "findingId": "791032d5fb72",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 8,
+      "detector": "contract",
+      "ruleId": "contract.pqc-commitment",
+      "what": "ML-DSA in keystone-hsm-support.docx §4.2",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "4.2 Vendor will provide firmware supporting ML-DSA (FIPS 204) within six (6) months of the module's FIPS 140-3 validation.",
+      "message": "Clause 4.2 commits Keystone HSM Systems Inc. (fictional) to ML-DSA.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the commitment is being delivered"
+      },
+      "owner": {
+        "owner": "Riley Chen",
+        "source": "metadata",
+        "confidence": "medium",
+        "evidence": [
+          {
+            "source": "metadata",
+            "owner": "Riley Chen",
+            "detail": "contracts/keystone-hsm-support.docx clause 11.1: notices to our side, \"Attention: Riley Chen, Head of Cryptographic Services\""
+          },
+          {
+            "source": "metadata",
+            "owner": "Acme Bank Procurement (demo)",
+            "detail": "contracts/keystone-hsm-support.docx document properties: author \"Acme Bank Procurement (demo)\""
+          }
+        ]
+      },
+      "refIds": [
+        "nist-cmvp-140-2",
+        "nist-fips-186-4",
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-091",
+      "findingId": "9e9c08a7aefc",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/terraform/kms.tf",
+      "line": 10,
+      "detector": "config/terraform",
+      "ruleId": "kms.key_spec",
+      "what": "AES-256-GCM",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "key_spec = \"SYMMETRIC_DEFAULT\"",
+      "message": "Cloud KMS key (SYMMETRIC_DEFAULT).",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-092",
+      "findingId": "a25706feaf53",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/terraform/kms.tf",
+      "line": 15,
+      "detector": "config/terraform",
+      "ruleId": "kms.key_spec",
+      "what": "ML-DSA-65",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "key_spec  = \"ML_DSA_65\"",
+      "message": "Cloud KMS key (ML_DSA_65).",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/cloud",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/cloud",
+            "detail": ".github/CODEOWNERS line 11: \"*.tf\" -> @acme-bank-demo/cloud"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-093",
+      "findingId": "0332570dc060",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/vpn/client.ovpn",
+      "line": 5,
+      "detector": "config/openvpn",
+      "ruleId": "openvpn.auth",
+      "what": "HMAC-SHA-1",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "auth SHA1",
+      "message": "OpenVPN packet authentication.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/network",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/network",
+            "detail": ".github/CODEOWNERS line 10: \"/infra/vpn/\" -> @acme-bank-demo/network"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-094",
+      "findingId": "6acfc8483227",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "reporting/Crypto.cs",
+      "line": 14,
+      "detector": "code/csharp",
+      "ruleId": "cs.pqc",
+      "what": "ML-KEM-768",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "public static MLKem NextGen() => MLKem.GenerateKey(MLKemAlgorithm.MLKem768);",
+      "message": "ML-KEM-768 in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-095",
+      "findingId": "119133f5af32",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 38,
+      "detector": "code/java",
+      "ruleId": "java.cipher",
+      "what": "AES-GCM",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return Cipher.getInstance(\"AES/GCM/NoPadding\");",
+      "message": "AES-GCM in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-096",
+      "findingId": "505f54d43983",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 46,
+      "detector": "code/java",
+      "ruleId": "java.digest",
+      "what": "SHA-256",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return MessageDigest.getInstance(\"SHA-256\").digest(data);",
+      "message": "SHA-256 in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/ledger",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/ledger",
+            "detail": ".github/CODEOWNERS line 6: \"/services/ledger/\" -> @acme-bank-demo/ledger"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-097",
+      "findingId": "a51b1705b340",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "services/payments/app.py",
+      "line": 24,
+      "detector": "code/python",
+      "ruleId": "py.hashes",
+      "what": "SHA-256",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return key.sign(data, ec.ECDSA(hashes.SHA256()))",
+      "message": "SHA-256 in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-098",
+      "findingId": "65aefee34c04",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "services/payments/app.py",
+      "line": 37,
+      "detector": "code/python",
+      "ruleId": "py.hashlib",
+      "what": "SHA-256",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return hashlib.sha256(data).hexdigest()",
+      "message": "SHA-256 in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-099",
+      "findingId": "2d4dc36e0aeb",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "services/payments/app.py",
+      "line": 41,
+      "detector": "code/python",
+      "ruleId": "py.hmac",
+      "what": "HMAC-SHA-1",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return hmac.new(secret, body, hashlib.sha1).hexdigest()",
+      "message": "HMAC-SHA-1 in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/payments",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/payments",
+            "detail": ".github/CODEOWNERS line 5: \"/services/payments/\" -> @acme-bank-demo/payments"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-100",
+      "findingId": "d6ffefe03eca",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Post-quantum or quantum-resistant",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "web/src/auth.ts",
+      "line": 23,
+      "detector": "code/js",
+      "ruleId": "js.cipher",
+      "what": "AES-256-GCM",
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "snippet": "return createCipheriv(\"aes-256-gcm\", key, iv);",
+      "message": "AES-256-GCM in use.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/web",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/web",
+            "detail": ".github/CODEOWNERS line 7: \"/web/\" -> @acme-bank-demo/web"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-101",
+      "findingId": "e06aab674183",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Informational",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/nginx/pq-edge.conf",
+      "line": 4,
+      "detector": "config/nginx",
+      "ruleId": "nginx.ssl_protocols",
+      "what": "TLS 1.3",
+      "risk": "info",
+      "confidence": "high",
+      "snippet": "ssl_protocols TLSv1.3;",
+      "message": "Allows TLS 1.3.",
+      "replacement": "TLS 1.3 with a hybrid ML-KEM group where supported",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-102",
+      "findingId": "73a1e0875cae",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Informational",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 6,
+      "detector": "config/openssl",
+      "ruleId": "openssl.MinProtocol",
+      "what": "TLS 1.2",
+      "risk": "info",
+      "confidence": "high",
+      "snippet": "MinProtocol = TLSv1.2",
+      "message": "Allows TLS 1.2.",
+      "replacement": "TLS 1.3 with a hybrid ML-KEM group where supported",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 9: \"/infra/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-103",
+      "findingId": "c69acb50e40e",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Informational",
+          "points": 0
+        },
+        {
+          "label": "Medium detection confidence",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "k8s/db-secret.yaml",
+      "line": 12,
+      "detector": "config/kubernetes",
+      "ruleId": "k8s.secret",
+      "what": "credential",
+      "risk": "info",
+      "confidence": "medium",
+      "snippet": "kind: Secret",
+      "message": "Kubernetes Secret \"placeholder\" (Opaque) is defined with keys api-token but no literal values.",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": "@acme-bank-demo/sre",
+        "source": "codeowners",
+        "confidence": "high",
+        "evidence": [
+          {
+            "source": "codeowners",
+            "owner": "@acme-bank-demo/sre",
+            "detail": ".github/CODEOWNERS line 12: \"/k8s/\" -> @acme-bank-demo/sre"
+          }
+        ]
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    },
+    {
+      "id": "Q-104",
+      "findingId": "99a9c6acc7f4",
+      "priority": "P4",
+      "score": 0,
+      "factors": [
+        {
+          "label": "Informational",
+          "points": 0
+        }
+      ],
+      "wave": 3,
+      "waveName": "Wave 3: monitor and verify",
+      "file": "reporting/Crypto.cs",
+      "line": 13,
+      "detector": "code/csharp",
+      "ruleId": "cs.tls",
+      "what": "TLS 1.2",
+      "risk": "info",
+      "confidence": "high",
+      "snippet": "public static SslProtocols Protocols = SslProtocols.Tls12;",
+      "message": "TLS 1.2 in use.",
+      "replacement": "TLS 1.3 with a hybrid ML-KEM group where supported",
+      "effort": {
+        "size": "S",
+        "days": [
+          0,
+          0.5
+        ],
+        "basis": "Confirm the configuration and keep it"
+      },
+      "owner": {
+        "owner": null,
+        "source": "none",
+        "confidence": "low",
+        "evidence": []
+      },
+      "refIds": [
+        "pci-dss-12.3.3",
+        "dora-rts-2024-1774",
+        "g7-ceg-quantum-2024"
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "file": "contracts/scanned-addendum.pdf",
+      "message": "No text layer on 1 page(s): this looks like a scanned image. OCR is not supported, so this document was not analysed."
+    }
+  ],
+  "contracts": {
+    "scanned": 5,
+    "withFindings": 3
+  },
+  "summary": {
+    "total": 89,
+    "byPriority": {
+      "P1": 22,
+      "P2": 22,
+      "P3": 40,
+      "P4": 5
+    },
+    "byWave": {
+      "Wave 0: fix now (exposed secrets, broken crypto)": 33,
+      "Wave 4: contracts (amend, or renegotiate at renewal)": 17,
+      "Wave 2: signatures and certificates": 16,
+      "Wave 1: key exchange and encryption (harvest-now-decrypt-later)": 18,
+      "Wave 3: monitor and verify": 5
+    },
+    "effortDays": [
+      114,
+      331.5
+    ],
+    "unowned": 11,
+    "ai": {
+      "used": false
+    }
+  }
+}

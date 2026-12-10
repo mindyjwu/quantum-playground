@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { analyzeWithAi, type AiRunResult } from "./ai/analyze.js";
-import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.js";
-import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.js";
-import { BRAND } from "./brand.js";
-import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.js";
-import { toCbom } from "./output/cbom.js";
-import { cisoHtml, cisoMarkdown } from "./output/ciso.js";
-import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.js";
-import { OwnerResolver } from "./owners.js";
-import { buildPlan } from "./plan.js";
-import { scan, summarize } from "./scan.js";
-import { SECTOR_IDS, sectorProfile } from "./sectors.js";
-import type { Risk } from "./types.js";
+import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
+import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
+import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
+import { BRAND } from "./brand.ts";
+import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
+import { toCbom } from "./output/cbom.ts";
+import { cisoHtml, cisoMarkdown } from "./output/ciso.ts";
+import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.ts";
+import { OwnerResolver } from "./owners.ts";
+import { buildPlan } from "./plan.ts";
+import { scan, summarize } from "./scan.ts";
+import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
+import type { Risk } from "./types.ts";
 
 const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso"] as const;
 
