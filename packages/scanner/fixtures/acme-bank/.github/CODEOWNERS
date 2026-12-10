@@ -1,0 +1,12 @@
+# Fictional owners for the QSafe demo. These teams and people do not exist.
+# Last matching rule wins. reporting/, certs/ and deploy/ are deliberately not covered,
+# so QSafe falls back to git history for them (see ../acme-bank.history.json).
+
+/services/payments/    @acme-bank-demo/payments
+/services/ledger/      @acme-bank-demo/ledger
+/web/                  @acme-bank-demo/web
+/gateway/              @acme-bank-demo/api-gateway
+/infra/                @acme-bank-demo/sre
+/infra/vpn/            @acme-bank-demo/network
+*.tf                   @acme-bank-demo/cloud
+/k8s/                  @acme-bank-demo/sre

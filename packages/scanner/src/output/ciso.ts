@@ -1,0 +1,85 @@
+// One-page summary for a CISO or board: where we stand, what to do in the next 90 days, what it costs, what
+// the deadlines are and how sure we are of each citation. Markdown and print-ready HTML.
+import { BRAND } from "../brand.js";
+import type { Plan } from "../plan.js";
+import { actionable, BASE_CSS, esc, RISK_TEXT } from "./plan-formats.js";
+
+const days = (d: [number, number]) => (d[0] === d[1] ? `${d[0]}` : `${d[0]}–${d[1]}`);
+
+export interface CisoFacts {
+  headline: string;
+  counts: { label: string; value: number }[];
+  top: { id: string; priority: string; what: string; where: string; why: string }[];
+  next90: string[];
+  deadlines: { date: string; label: string; citation: string; status: string }[];
+  caveats: string[];
+}
+
+export function cisoFacts(p: Plan): CisoFacts {
+  const a = actionable(p);
+  const n = (r: string) => a.filter((i) => i.risk === r).length;
+  const secrets = n("secret-exposed"), weak = n("classically-weak"), qv = n("quantum-vulnerable");
+  const owners = new Set(a.map((i) => i.owner.owner).filter(Boolean)).size;
+  const w0 = a.filter((i) => i.wave === 0), w1 = a.filter((i) => i.wave === 1);
+  const headline = secrets || weak
+    ? `${secrets + weak} issues are a risk today (exposed secrets or broken or weak cryptography) and should be fixed first; ${qv} more need a post-quantum migration.`
+    : `No exposed secrets or weak cryptography were found; ${qv} uses of quantum-vulnerable cryptography need a planned migration.`;
+  const next90: string[] = [];
+  if (secrets) next90.push(`Rotate and remove ${secrets} exposed secret${secrets > 1 ? "s" : ""} from the repository and its history (days, not weeks).`);
+  if (weak) {
+    const w = w0.filter((i) => i.risk === "classically-weak");
+    const examples = [...new Set(w.map((i) => i.what.replace(/^Certificate .*$/, "weak certificates").split(" (")[0]))].slice(0, 4).join(", ");
+    next90.push(`Retire ${weak} broken or weak uses (${examples}${new Set(w.map((i) => i.what)).size > 4 ? ", …" : ""}): ${days(w.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]))} engineer-days.`);
+  }
+  if (w1.length) next90.push(`Start Wave 1: turn on hybrid post-quantum key exchange for ${w1.filter((i) => i.detector.startsWith("config/")).length} network configurations, where the server, library and clients support it, to stop harvest-now-decrypt-later exposure.`);
+  next90.push(`Confirm owners: ${p.summary.unowned ? `${p.summary.unowned} items have no owner yet; ` : ""}${owners} owners named, each with evidence to check.`);
+  next90.push(`Keep this inventory current: run ${BRAND.name} in CI so new quantum-vulnerable code is caught at review time.`);
+  const deadlines = p.deadlines.map((d) => {
+    const r = p.refs.find((x) => x.id === d.refId);
+    return { date: d.date, label: d.label, citation: r?.citation ?? d.refId, status: r?.status ?? "unverified" };
+  });
+  const unverified = p.refs.filter((r) => r.status !== "verified");
+  const caveats = [
+    "Automated scan of code and configuration only: running systems, vendors and contracts are not covered yet.",
+    `Effort is a rough rule-based range (${days(p.summary.effortDays)} engineer-days in total), not a quote.`,
+    p.sector.shelfLifeBasis,
+    unverified.length ? `${unverified.length} sector reference${unverified.length > 1 ? "s" : ""} could not be verified at the source and ${unverified.length > 1 ? "are" : "is"} marked unverified; none of them raises a score.` : "All references used were verified at the source.",
+    p.summary.ai.used ? `AI (${p.summary.ai.provider}, ${p.summary.ai.model}) reviewed ${p.summary.ai.sent ?? 0} finding patterns and flagged ${p.summary.ai.flaggedFalsePositive ?? 0} as likely false positives; priorities are not changed by AI.` : "No AI was used for this report.",
+  ];
+  return {
+    headline,
+    counts: [{ label: "Exposed secrets", value: secrets }, { label: "Weak today", value: weak }, { label: "Quantum-vulnerable", value: qv }, { label: "P1 items", value: p.summary.byPriority.P1 }],
+    top: a.slice(0, 5).map((i) => ({ id: i.id, priority: i.priority, what: i.what, where: `${i.file}:${i.line}`, why: RISK_TEXT[i.risk] })),
+    next90, deadlines, caveats,
+  };
+}
+
+export function cisoMarkdown(p: Plan): string {
+  const f = cisoFacts(p);
+  return [
+    `# Post-quantum readiness: ${p.root}`, "",
+    `${p.sector.name} · ${p.generatedAt.slice(0, 10)} · ${BRAND.name} ${p.tool.version}`, "",
+    `**${f.headline}**`, "",
+    f.counts.map((c) => `**${c.value}** ${c.label}`).join(" · "), "",
+    "## Top 5", "", ...f.top.map((t) => `- ${t.priority} ${t.id}: ${t.what} (${t.why}), \`${t.where}\``), "",
+    "## Next 90 days", "", ...f.next90.map((x, i) => `${i + 1}. ${x}`), "",
+    "## Deadlines", "", ...f.deadlines.map((d) => `- **${d.date}**: ${d.label} (${d.citation}, ${d.status})`), "",
+    "## How sure we are", "", ...f.caveats.map((c) => `- ${c}`), "",
+  ].join("\n");
+}
+
+export function cisoHtml(p: Plan): string {
+  const f = cisoFacts(p);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post-quantum readiness</title><style>${BASE_CSS}
+main{max-width:820px}h2{font-size:16px;margin:18px 0 6px}ol,ul{margin:4px 0}@page{size:A4;margin:14mm}@media print{main{padding:0}body{font-size:12px}}</style></head><body><main>
+<h1>Post-quantum readiness: ${esc(p.root)}</h1>
+<p class="muted small">${esc(p.sector.name)} · ${esc(p.generatedAt.slice(0, 10))} · ${esc(BRAND.name)} ${esc(p.tool.version)}</p>
+<p><b>${esc(f.headline)}</b></p>
+<div class="tiles">${f.counts.map((c) => `<div class="tile"><b>${c.value}</b>${esc(c.label)}</div>`).join("")}</div>
+<h2>Top 5</h2><ul class="small">${f.top.map((t) => `<li><span class="pill ${t.priority}">${t.priority}</span> ${esc(t.id)}: ${esc(t.what)} (${esc(t.why)}) <code>${esc(t.where)}</code></li>`).join("")}</ul>
+<h2>Next 90 days</h2><ol class="small">${f.next90.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+<h2>Deadlines</h2><ul class="small">${f.deadlines.map((d) => `<li><b>${esc(d.date)}</b>: ${esc(d.label)} <span class="${d.status}">(${esc(d.citation)}, ${esc(d.status)})</span></li>`).join("")}</ul>
+<h2>How sure we are</h2><ul class="small muted">${f.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+</main></body></html>`;
+}
