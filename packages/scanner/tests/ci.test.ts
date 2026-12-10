@@ -4,7 +4,7 @@ import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { BaselineError, compareToBaseline, fingerprints, readBaseline, toBaseline } from "../src/baseline.js";
+import { BaselineError, compareToBaseline, fingerprints, matchFindings, readBaseline, toBaseline } from "../src/baseline.js";
 import { main } from "../src/cli.js";
 import { ciSummaryMarkdown, mdCell, toSarif } from "../src/output/sarif.js";
 import { buildPlan } from "../src/plan.js";
@@ -85,6 +85,25 @@ describe("baseline", () => {
     expect(fingerprints([{ ...f(3, "a"), snippet: "h  =  hashlib.md5(x) " }]).get("a")).toBe(before.get("a"));
   });
 
+  it("an edited line pairs with its old finding if its risk did not get worse; more findings of a rule in a file are new", () => {
+    const e = (fingerprint: string, risk: string, ruleId = "ssh.HostKeyAlgorithms", file = "sshd_config") => ({ fingerprint, ruleId, file, risk });
+    // Same risk, text edited.
+    expect(matchFindings([e("a", "classically-weak")], [e("b", "classically-weak")])).toMatchObject({ fixed: [], added: [], edited: 1 });
+    // Improved part of the way (ssh-rsa dropped, still quantum-vulnerable).
+    expect(matchFindings([e("a", "classically-weak")], [e("b", "quantum-vulnerable")])).toMatchObject({ fixed: [], added: [], edited: 1 });
+    // Made worse: new, and the old one counts as fixed.
+    const worse = matchFindings([e("a", "quantum-vulnerable")], [e("b", "classically-weak")]);
+    expect([worse.fixed.length, worse.added.length, worse.edited]).toEqual([1, 1, 0]);
+    // One more finding of the same rule in the same file is new.
+    expect(matchFindings([e("a", "classically-weak")], [e("a", "classically-weak"), e("c", "classically-weak")]).added).toHaveLength(1);
+    // Another file or rule never pairs.
+    expect(matchFindings([e("a", "classically-weak")], [e("b", "classically-weak", "ssh.Ciphers")]).added).toHaveLength(1);
+    expect(matchFindings([e("a", "classically-weak")], [e("b", "classically-weak", undefined, "other")]).added).toHaveLength(1);
+    // An untouched finding keeps its exact partner even when an edited one could also pair with it.
+    const m = matchFindings([e("a", "classically-weak"), e("x", "quantum-vulnerable")], [e("x", "quantum-vulnerable"), e("b", "quantum-vulnerable")]);
+    expect([m.fixed.map((f) => f.fingerprint), m.added.length, m.edited]).toEqual([[], 0, 1]);
+  });
+
   it("CI fails only on new findings: moved code passes, an added weak hash fails, a removed one counts as fixed", async () => {
     const err = quiet();
     const repo = copyFixture();
@@ -127,7 +146,9 @@ describe("baseline", () => {
     const fromBaseline = readBaseline(a.read("qsafe-baseline.json"));
     expect(readBaseline(a.read("findings.json"))).toEqual(fromBaseline);
     const fromSarif = readBaseline(a.read("qsafe.sarif"));
-    expect([...fromSarif].every((x) => fromBaseline.has(x))).toBe(true);
+    const known = new Set(fromBaseline.map((e) => e.fingerprint));
+    expect(fromSarif.length).toBeGreaterThan(30);
+    expect(fromSarif.every((x) => known.has(x.fingerprint))).toBe(true);
     expect(() => readBaseline("nope")).toThrow(BaselineError);
     expect(() => readBaseline('{"hello":1}')).toThrow(/Not a QSafe baseline/);
     expect(() => readBaseline('{"qsafeBaseline":99,"entries":[]}')).toThrow(/newer QSafe/);
@@ -159,7 +180,7 @@ describe("CI summary", () => {
     expect(mdCell("a|b <script>@alice `x` [l](u)\nnext")).toBe("a\\|b \\<script\\>@​alice \\`x\\` \\[l\\](u) next");
     const r = scan(FX, { now: NOW });
     const plan = buildPlan({ result: r, sector: sectorProfile("bank"), owners: () => ({ owner: undefined, source: "none", confidence: "low", evidence: [] }) as any, now: NOW });
-    const base = compareToBaseline(r.findings, new Set(toBaseline(r.findings).entries.map((e) => e.fingerprint)));
+    const base = compareToBaseline(r.findings, toBaseline(r.findings).entries);
     const md = ciSummaryMarkdown(plan, { baseline: base, failOn: "classically-weak", failing: 0 });
     expect(md).toMatch(/✅ \*\*Gate passed:\*\* no new findings/);
     expect(md).toMatch(/No new findings since the baseline/);

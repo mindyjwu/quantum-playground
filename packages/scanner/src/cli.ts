@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
 import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
-import { compareToBaseline, fingerprints, readBaseline, toBaseline, type BaselineComparison } from "./baseline.ts";
+import { compareToBaseline, fingerprints, readBaseline, toBaseline, type BaselineComparison, type BaselineEntry } from "./baseline.ts";
 import { BRAND } from "./brand.ts";
 import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
 import { toCbom } from "./output/cbom.ts";
@@ -13,7 +13,9 @@ import { cisoHtml, cisoMarkdown } from "./output/ciso.ts";
 import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.ts";
 import { ciSummaryMarkdown, toSarif } from "./output/sarif.ts";
 import { OwnerResolver } from "./owners.ts";
-import { buildPlan } from "./plan.ts";
+import { buildPlan, type Plan } from "./plan.ts";
+import { compareSnapshots, type PlanSnapshot } from "./progress.ts";
+import { progressHeadline, progressHtml, progressMarkdown } from "./output/progress-formats.ts";
 import { scan, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
 import type { Risk } from "./types.ts";
@@ -24,6 +26,10 @@ const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptograp
 
 Usage:
   ${BRAND.cli} scan <path> [options]
+  ${BRAND.cli} compare <report> <report> [<report>...] [--out <dir>]
+                         Track migration progress across scans. Each <report> is a report folder (or its
+                         plan.json) from an earlier scan; they are put in date order and the oldest is the
+                         baseline. Writes progress.json, progress.md and progress.html (default: ./${BRAND.cli}-progress)
 
 Options:
   --out <dir>            Where to write reports (default: ./${BRAND.cli}-report)
@@ -64,7 +70,7 @@ export function parseArgs(argv: string[]) {
   const o = {
     cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
     includeVendor: false, quiet: false, help: false, error: "",
-    contracts: undefined as string | undefined, baseline: undefined as string | undefined,
+    contracts: undefined as string | undefined, baseline: undefined as string | undefined, more: [] as string[], outSet: false,
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
@@ -74,7 +80,7 @@ export function parseArgs(argv: string[]) {
   while (rest.length) {
     const a = rest.shift()!;
     if (a === "-h" || a === "--help") o.help = true;
-    else if (a === "--out") o.out = val(a);
+    else if (a === "--out") { o.out = val(a); o.outSet = true; }
     else if (a === "--format") o.formats = val(a).split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--fail-on") { const v = val(a) as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
     else if (a === "--sector") { const v = val(a); if (v === "general" || v === "generic") o.sector = undefined; else if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of general, ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
@@ -95,6 +101,7 @@ export function parseArgs(argv: string[]) {
     else if (a.startsWith("-")) o.error = `Unknown option ${a}`;
     else if (!o.cmd) o.cmd = a;
     else if (!o.path) o.path = a;
+    else if (o.cmd === "compare") o.more.push(a);
     else o.error = `Unexpected argument ${a}`;
   }
   for (const f of o.formats) if (!(FORMATS as readonly string[]).includes(f)) o.error = `Unknown format ${f} (${FORMATS.join(", ")})`;
@@ -122,11 +129,12 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   const o = parseArgs(argv);
   if (o.help || (!o.cmd && !o.error)) { console.log(HELP); return o.help ? 0 : 2; }
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
+  if (o.cmd === "compare") return compare(o);
   if (o.cmd !== "scan") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
   if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
   if (o.contracts !== undefined && !existsSync(o.contracts)) { console.error(`error: contracts path not found: ${o.contracts}`); return 2; }
-  let known: Set<string> | undefined;
+  let known: BaselineEntry[] | undefined;
   if (o.baseline !== undefined) {
     if (!existsSync(o.baseline)) { console.error(`error: baseline not found: ${o.baseline}`); return 2; }
     try { known = readBaseline(readFileSync(o.baseline, "utf8")); }
@@ -214,7 +222,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
-  if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known, ${base.fixedCount} fixed or moved since.`);
+  if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known${base.editedCount ? ` (${base.editedCount} on edited lines)` : ""}, ${base.fixedCount} fixed or moved since.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);
 
   if (o.failOn) {
@@ -226,6 +234,32 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     }
     if (!o.quiet) console.log(`${BRAND.name} gate passed: no ${base ? "new " : ""}findings at ${o.failOn} or worse.`);
   }
+  return 0;
+}
+
+/** qsafe compare: progress across two or more earlier scans. */
+function compare(o: ReturnType<typeof parseArgs>): number {
+  const inputs = [o.path, ...o.more].filter(Boolean);
+  if (inputs.length < 2) { console.error(`error: compare needs at least two reports (folders with plan.json, or plan.json files)\n\n${HELP}`); return 2; }
+  const snaps: PlanSnapshot[] = [];
+  for (const p of inputs) {
+    const file = existsSync(p) && statSync(p).isDirectory() ? join(p, "plan.json") : p;
+    if (!existsSync(file)) { console.error(`error: no plan.json at ${p}. Point compare at a ${BRAND.cli} report folder or its plan.json.`); return 2; }
+    let plan: Plan;
+    try { plan = JSON.parse(readFileSync(file, "utf8")); } catch { console.error(`error: ${file} is not valid JSON.`); return 2; }
+    if (!plan || !Array.isArray(plan.items) || typeof plan.generatedAt !== "string" || !plan.sector) { console.error(`error: ${file} is not a ${BRAND.name} plan.json.`); return 2; }
+    snaps.push({ plan });
+  }
+  const progress = compareSnapshots(snaps);
+  const out = resolve(o.outSet ? o.out : `./${BRAND.cli}-progress`);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "progress.json"), JSON.stringify(progress, null, 2));
+  writeFileSync(join(out, "progress.md"), progressMarkdown(progress));
+  writeFileSync(join(out, "progress.html"), progressHtml(progress));
+  for (const w of progress.warnings) console.error(c(33, `warning: ${w}`));
+  console.log(progressHeadline(progress));
+  if (!o.quiet) for (const b of progress.byWave.filter((x) => x.baseline || x.open)) console.log(`  ${b.key}: ${b.fixed}/${b.baseline} fixed (${b.percentFixed}%), ${b.added} new, ${b.open} open`);
+  console.log(`Reports: ${["progress.json", "progress.md", "progress.html"].map((f) => join(out, f)).join(", ")}`);
   return 0;
 }
 
