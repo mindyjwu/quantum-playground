@@ -1,0 +1,1589 @@
+{
+  "tool": {
+    "name": "QSafe",
+    "version": "0.1.0"
+  },
+  "snapshots": [
+    {
+      "label": "Dec 2026",
+      "date": "2026-12-10",
+      "sector": "bank",
+      "open": 84,
+      "byPriority": {
+        "P1": 22,
+        "P2": 22,
+        "P3": 40,
+        "P4": 0
+      },
+      "byWave": [
+        33,
+        18,
+        16,
+        0,
+        17
+      ],
+      "effortDays": [
+        114,
+        329
+      ]
+    },
+    {
+      "label": "Mar 2027",
+      "date": "2027-03-15",
+      "sector": "bank",
+      "open": 66,
+      "byPriority": {
+        "P1": 5,
+        "P2": 22,
+        "P3": 39,
+        "P4": 0
+      },
+      "byWave": [
+        17,
+        17,
+        15,
+        0,
+        17
+      ],
+      "effortDays": [
+        98.5,
+        289
+      ]
+    },
+    {
+      "label": "Jun 2027",
+      "date": "2027-06-15",
+      "sector": "bank",
+      "open": 59,
+      "byPriority": {
+        "P1": 3,
+        "P2": 17,
+        "P3": 39,
+        "P4": 0
+      },
+      "byWave": [
+        12,
+        15,
+        15,
+        0,
+        17
+      ],
+      "effortDays": [
+        93,
+        274
+      ]
+    }
+  ],
+  "from": "Dec 2026",
+  "to": "Jun 2027",
+  "fixed": [
+    {
+      "fingerprint": "818590de65b74b60391a45a7:0",
+      "id": "Q-001",
+      "ruleId": "secrets.private-key",
+      "file": "certs/api.acme-bank.example.key",
+      "line": 2,
+      "what": "RSA-2048",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "Unowned",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "311ccb578bdd5de397cca604:0",
+      "id": "Q-002",
+      "ruleId": "secrets.private-key",
+      "file": "deploy/keys/deploy_ed25519",
+      "line": 1,
+      "what": "Ed25519",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "Unowned",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "b572bf90de456c29004eccef:0",
+      "id": "Q-003",
+      "ruleId": "secrets.wireguard-key",
+      "file": "infra/vpn/wg0.conf",
+      "line": 5,
+      "what": "private key",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "60f4b4d5603e0ddf8718faf6:0",
+      "id": "Q-004",
+      "ruleId": "k8s.secret",
+      "file": "k8s/db-secret.yaml",
+      "line": 3,
+      "what": "credential",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "b0bf8451015925086ddb9f14:0",
+      "id": "Q-005",
+      "ruleId": "k8s.secret",
+      "file": "k8s/tls-secret.yaml",
+      "line": 3,
+      "what": "private key",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "33b07a79926c4b312f500116:0",
+      "id": "Q-006",
+      "ruleId": "secrets.aws-access-key-id",
+      "file": "services/payments/settings.py",
+      "line": 4,
+      "what": "credential",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "299664cda043d5c37422efbc:0",
+      "id": "Q-007",
+      "ruleId": "secrets.aws-secret-access-key",
+      "file": "services/payments/settings.py",
+      "line": 5,
+      "what": "secret key",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "6068dfd1d6bbe8982f04d035:0",
+      "id": "Q-008",
+      "ruleId": "secrets.connection-string-password",
+      "file": "services/payments/settings.py",
+      "line": 6,
+      "what": "password",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "0e312795a2429cfb1fad1cd8:0",
+      "id": "Q-010",
+      "ruleId": "nginx.ssl_protocols",
+      "file": "infra/nginx/nginx.conf",
+      "line": 6,
+      "what": "TLS 1.0, TLS 1.1, TLS 1.2",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "02836c41f72879013565c895:0",
+      "id": "Q-011",
+      "ruleId": "nginx.ssl_ciphers",
+      "file": "infra/nginx/nginx.conf",
+      "line": 7,
+      "what": "TLS",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "59b9b935adf3e9ce65c29f1e:0",
+      "id": "Q-012",
+      "ruleId": "openssl.default_bits",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 2,
+      "what": "RSA-1024",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "db0cbba37da8086354b73894:0",
+      "id": "Q-013",
+      "ruleId": "openssl.default_md",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 3,
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "863db58c9b61080c37de488d:0",
+      "id": "Q-014",
+      "ruleId": "ssh.KexAlgorithms",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "what": "SSH",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "539fa01b89e5c2f5248d44da:0",
+      "id": "Q-016",
+      "ruleId": "ssh.Ciphers",
+      "file": "infra/ssh/sshd_config",
+      "line": 6,
+      "what": "SSH",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "4b81db66803176a1cdb5c324:0",
+      "id": "Q-017",
+      "ruleId": "openvpn.cipher",
+      "file": "infra/vpn/client.ovpn",
+      "line": 4,
+      "what": "TLS",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "19faf6ea940eed76c2b6dbeb:0",
+      "id": "Q-018",
+      "ruleId": "openvpn.tls-version-min",
+      "file": "infra/vpn/client.ovpn",
+      "line": 6,
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "bd1c813b28b749e566e7c4f5:0",
+      "id": "Q-021",
+      "ruleId": "secrets.k8s-secret-value",
+      "file": "k8s/db-secret.yaml",
+      "line": 9,
+      "what": "credential",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "850efa050cd8aba9fbfed3e1:0",
+      "id": "Q-022",
+      "ruleId": "secrets.k8s-secret-value",
+      "file": "k8s/tls-secret.yaml",
+      "line": 10,
+      "what": "credential",
+      "risk": "secret-exposed",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "6b3d93daf86f7d286d938214:0",
+      "id": "Q-028",
+      "ruleId": "py.hashlib",
+      "file": "services/payments/app.py",
+      "line": 28,
+      "what": "MD5",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "517aef442718f22f47f537f8:0",
+      "id": "Q-034",
+      "ruleId": "apache.SSLProtocol",
+      "file": "infra/apache/ssl.conf",
+      "line": 3,
+      "what": "TLS 1.0, TLS 1.1, TLS 1.2, TLS 1.3",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "23446b97469486f278d6317d:0",
+      "id": "Q-038",
+      "ruleId": "k8s.secret.tls-cert",
+      "file": "k8s/tls-secret.yaml",
+      "line": 9,
+      "what": "Certificate O=Acme Bank (demo), CN=api.acme-bank.example (RSA-2048, RSA signature (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 2,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        5,
+        15
+      ]
+    },
+    {
+      "fingerprint": "e9e3f2fa8de1acc7ca99d0d1:0",
+      "id": "Q-040",
+      "ruleId": "apache.SSLCipherSuite",
+      "file": "infra/apache/ssl.conf",
+      "line": 4,
+      "what": "TLS",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "62243d5f85c57d85ee088e1e:0",
+      "id": "Q-041",
+      "ruleId": "nginx.ssl_ecdh_curve",
+      "file": "infra/nginx/nginx.conf",
+      "line": 8,
+      "what": "TLS",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "d3ac82c7774279f870f10cda:0",
+      "id": "Q-044",
+      "ruleId": "wireguard.handshake",
+      "file": "infra/vpn/wg0.conf",
+      "line": 2,
+      "what": "X25519",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "ff640c8a50ce782ca364ce21:0",
+      "id": "Q-060",
+      "ruleId": "ssh.HostKey",
+      "file": "infra/ssh/sshd_config",
+      "line": 2,
+      "what": "RSA",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    }
+  ],
+  "added": [],
+  "carried": [
+    {
+      "fingerprint": "0beda5d0b6b9d0ca568cbf27:0",
+      "id": "Q-001",
+      "ruleId": "go.tls.version",
+      "file": "gateway/main.go",
+      "line": 24,
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/api-gateway",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "f731dcc1b55409daf7846447:0",
+      "id": "Q-002",
+      "ruleId": "ipsec.ike",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 3,
+      "what": "IKE",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "fingerprint": "fd1eb0fa931492c916700ebd:0",
+      "id": "Q-003",
+      "ruleId": "js.tls.version",
+      "file": "web/src/auth.ts",
+      "line": 34,
+      "what": "TLS 1.0",
+      "risk": "classically-weak",
+      "priority": "P1",
+      "wave": 0,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "2c142e3898393ed9b868c297:0",
+      "id": "Q-004",
+      "ruleId": "x509.certificate",
+      "file": "certs/legacy-batch.crt",
+      "line": 1,
+      "what": "Certificate O=Acme Bank (demo), CN=legacy-batch.acme-bank.example (RSA-1024, RSA signature (SHA-1))",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "Unowned",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "a0b1baea395323b3a004385e:0",
+      "id": "Q-005",
+      "ruleId": "cs.hash",
+      "file": "reporting/Crypto.cs",
+      "line": 11,
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "Unowned",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "effbdb2ca4f29c90108696f6:0",
+      "id": "Q-006",
+      "ruleId": "java.kpg",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 15,
+      "what": "RSA-1024",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "0ce720bc93dd393356c24f8e:0",
+      "id": "Q-007",
+      "ruleId": "java.signature",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 27,
+      "what": "RSA signature (SHA-1)",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "d4f106d85ed8c6c5c5d93b84:0",
+      "id": "Q-008",
+      "ruleId": "java.cipher",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 34,
+      "what": "AES-ECB",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "485c846ae59d7bd151211cf7:0",
+      "id": "Q-009",
+      "ruleId": "js.hash",
+      "file": "web/src/auth.ts",
+      "line": 19,
+      "what": "SHA-1",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "bd32f15d203ef46ddd69368a:1",
+      "id": "Q-010",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "what": "3DES in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "bd32f15d203ef46ddd69368a:1",
+      "id": "Q-011",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "what": "RSA-1024 in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "b881511679ffba195316718f:0",
+      "id": "Q-012",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 7,
+      "what": "SHA-1 in harbor-file-exchange-2018.pdf §3.2",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "aca27c0a83da13d5d388f703:0",
+      "id": "Q-013",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 8,
+      "what": "DH-1024 in harbor-file-exchange-2018.pdf §3.3",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "70b59f3a5cfb6aa53a405351:0",
+      "id": "Q-014",
+      "ruleId": "aws.elb.ssl_policy",
+      "file": "infra/terraform/kms.tf",
+      "line": 40,
+      "what": "TLS",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "@acme-bank-demo/cloud",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "546ec19bc0bcf8106a725243:0",
+      "id": "Q-015",
+      "ruleId": "x509.certificate",
+      "file": "certs/api.acme-bank.example.pem",
+      "line": 1,
+      "what": "Certificate O=Acme Bank (demo), CN=api.acme-bank.example (RSA-2048, RSA signature (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 2,
+      "owner": "Unowned",
+      "effortDays": [
+        5,
+        15
+      ]
+    },
+    {
+      "fingerprint": "ce0f96543865f6dbd14c4d99:0",
+      "id": "Q-016",
+      "ruleId": "ssh.public-key",
+      "file": "infra/ssh/authorized_keys",
+      "line": 2,
+      "what": "Ed25519",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 2,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "a5fcbb3121067c792df6340d:0",
+      "id": "Q-017",
+      "ruleId": "cs.cipher",
+      "file": "reporting/Crypto.cs",
+      "line": 12,
+      "what": "3DES",
+      "risk": "classically-weak",
+      "priority": "P2",
+      "wave": 0,
+      "owner": "Unowned",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "3db49f69d82680e3a3cddf62:0",
+      "id": "Q-018",
+      "ruleId": "ssh.public-key",
+      "file": "infra/ssh/authorized_keys",
+      "line": 1,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "33623d1655747a92bf7ff00b:0",
+      "id": "Q-020",
+      "ruleId": "ipsec.esp",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 4,
+      "what": "IKE",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/network",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "94b498a8bcfa2e9ac4779a94:0",
+      "id": "Q-021",
+      "ruleId": "ssh.HostKey",
+      "file": "infra/ssh/sshd_config",
+      "line": 2,
+      "what": "Ed25519",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "1e74282706e4bb048f36aadd:0",
+      "id": "Q-022",
+      "ruleId": "x509.certificate",
+      "file": "certs/mobile-ec.crt",
+      "line": 1,
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "Unowned",
+      "effortDays": [
+        5,
+        15
+      ]
+    },
+    {
+      "fingerprint": "9a0a15a065dde9d7d90867e6:0",
+      "id": "Q-023",
+      "ruleId": "x509.certificate",
+      "file": "certs/mobile-ec.der",
+      "line": 1,
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "Unowned",
+      "effortDays": [
+        5,
+        15
+      ]
+    },
+    {
+      "fingerprint": "207587df3a9051cdb75d5e06:0",
+      "id": "Q-024",
+      "ruleId": "go.ecdsa.keygen",
+      "file": "gateway/main.go",
+      "line": 18,
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/api-gateway",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "016ccd7a5e9051f820f13bba:0",
+      "id": "Q-025",
+      "ruleId": "gcp.kms.algorithm",
+      "file": "infra/terraform/kms.tf",
+      "line": 33,
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/cloud",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "b5eea0348fd9da098c045944:0",
+      "id": "Q-026",
+      "ruleId": "k8s.cert-manager.privateKey",
+      "file": "k8s/certificate.yaml",
+      "line": 9,
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "fd8c52d52ab357feeaca69e5:0",
+      "id": "Q-027",
+      "ruleId": "cs.ecdsa",
+      "file": "reporting/Crypto.cs",
+      "line": 10,
+      "what": "ECDSA P-384",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "Unowned",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "86d44380e7972097c41ad7b4:0",
+      "id": "Q-028",
+      "ruleId": "x509.keystore.certificate",
+      "file": "services/ledger/src/main/resources/truststore.jks",
+      "line": 1,
+      "what": "Certificate O=Acme Bank (demo), CN=mobile.acme-bank.example (EC key P-256, ECDSA (SHA-256))",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        5,
+        15
+      ]
+    },
+    {
+      "fingerprint": "e69c155324a37040fa5cd7af:0",
+      "id": "Q-029",
+      "ruleId": "py.ecdsa",
+      "file": "services/payments/app.py",
+      "line": 24,
+      "what": "ECDSA (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "83c46b4abf142b24276d4df5:0",
+      "id": "Q-030",
+      "ruleId": "jwt.algorithm",
+      "file": "services/payments/app.py",
+      "line": 45,
+      "what": "RSA signature (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "4a4a8e04edcdbeccde9e1e38:0",
+      "id": "Q-031",
+      "ruleId": "js.sign",
+      "file": "web/src/auth.ts",
+      "line": 15,
+      "what": "RSA signature (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "2ffc94be2a5df42882a224f9:0",
+      "id": "Q-032",
+      "ruleId": "js.webcrypto",
+      "file": "web/src/auth.ts",
+      "line": 27,
+      "what": "ECDSA P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "6117effbcb7575c0df028a87:0",
+      "id": "Q-033",
+      "ruleId": "jwt.algorithm",
+      "file": "web/src/auth.ts",
+      "line": 31,
+      "what": "ECDSA P-256 (SHA-256)",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 2,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "e542bf3c97df55a48ef333c0:0",
+      "id": "Q-034",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "what": "RSA-2048 signature (SHA-256) in bluefin-payments-msa.docx §5.1",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "79350943b6e60b1ddee98861:0",
+      "id": "Q-035",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "what": "ECDSA P-384 in keystone-hsm-support.docx §4.1",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Riley Chen",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "6edb67f54b770029feebdf81:0",
+      "id": "Q-036",
+      "ruleId": "go.rsa.keygen",
+      "file": "gateway/main.go",
+      "line": 17,
+      "what": "RSA-3072",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/api-gateway",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "bafd22f6394e371c9050a7c2:0",
+      "id": "Q-037",
+      "ruleId": "kms.key_spec",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 6,
+      "what": "EC key P-384",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "fea035904388c3ac0653b4c3:0",
+      "id": "Q-038",
+      "ruleId": "acm.key_algorithm",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 12,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "9246885bb24a03cc100bf3b1:0",
+      "id": "Q-039",
+      "ruleId": "kms.key_spec",
+      "file": "infra/terraform/kms.tf",
+      "line": 4,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/cloud",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "1ea5efe7b5ff3307dc720cd7:0",
+      "id": "Q-040",
+      "ruleId": "tf.tls_private_key",
+      "file": "infra/terraform/kms.tf",
+      "line": 19,
+      "what": "RSA-4096",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/cloud",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "67a0d9a3adec5955b01c3415:0",
+      "id": "Q-041",
+      "ruleId": "azure.key_vault_key",
+      "file": "infra/terraform/kms.tf",
+      "line": 25,
+      "what": "EC key P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/cloud",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "2d2a079184799a40d7533593:0",
+      "id": "Q-042",
+      "ruleId": "cs.rsa",
+      "file": "reporting/Crypto.cs",
+      "line": 9,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "Unowned",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "c03ac74f18e731f3a40a32e5:0",
+      "id": "Q-043",
+      "ruleId": "java.kpg",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 21,
+      "what": "EC key P-384",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "5907489813fb5b64d7d102e5:0",
+      "id": "Q-044",
+      "ruleId": "java.keyagreement",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 42,
+      "what": "ECDH",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/ledger",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "8e8fcca9bb6613179c22bec3:0",
+      "id": "Q-045",
+      "ruleId": "py.rsa.keygen",
+      "file": "services/payments/app.py",
+      "line": 16,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "ed4c3c9ae9dbd7d8b6262265:0",
+      "id": "Q-046",
+      "ruleId": "py.ec.keygen",
+      "file": "services/payments/app.py",
+      "line": 20,
+      "what": "EC key P-256",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/payments",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "acee5dcb55e0957497bdc018:0",
+      "id": "Q-047",
+      "ruleId": "js.keygen",
+      "file": "web/src/auth.ts",
+      "line": 9,
+      "what": "RSA-2048",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 1,
+      "owner": "@acme-bank-demo/web",
+      "effortDays": [
+        3,
+        8
+      ]
+    },
+    {
+      "fingerprint": "2741510897d5b8dc4f827203:0",
+      "id": "Q-048",
+      "ruleId": "contract.algorithm-mandate",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 9,
+      "what": "ECDH in bluefin-payments-msa.docx §5.2",
+      "risk": "quantum-vulnerable",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "7dfafa8870d0858e25585eec:0",
+      "id": "Q-049",
+      "ruleId": "go.import",
+      "file": "gateway/main.go",
+      "line": 4,
+      "what": "DES",
+      "risk": "classically-weak",
+      "priority": "P3",
+      "wave": 0,
+      "owner": "@acme-bank-demo/api-gateway",
+      "effortDays": [
+        1,
+        3
+      ]
+    },
+    {
+      "fingerprint": "e92a71adae115e45dafac999:0",
+      "id": "Q-050",
+      "ruleId": "contract.no-crypto-agility",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "what": "No crypto-agility clause in bluefin-payments-msa.docx §5.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "b77056ac9b8d1fcd108bc1b2:0",
+      "id": "Q-051",
+      "ruleId": "contract.fips-140-2",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 11,
+      "what": "FIPS 140-2 requirement in bluefin-payments-msa.docx §5.4",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "d65bb6756396b561eefdde3c:0",
+      "id": "Q-052",
+      "ruleId": "contract.change-lock",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 12,
+      "what": "Algorithm change needs consent in bluefin-payments-msa.docx §5.5",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "93ba73357334312879989a4f:0",
+      "id": "Q-053",
+      "ruleId": "contract.long-key-lifetime",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 13,
+      "what": "Long key lifetime in bluefin-payments-msa.docx §5.6",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "24bdb317416f5e73be11584f:0",
+      "id": "Q-054",
+      "ruleId": "contract.term-past-2030",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 15,
+      "what": "Term runs past 2030 in bluefin-payments-msa.docx §9.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Jordan Blake",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "5553b58f0bb3906524ec777c:0",
+      "id": "Q-055",
+      "ruleId": "contract.term-past-2030",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 4,
+      "what": "Term runs past 2030 in harbor-file-exchange-2018.pdf §1.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "0e780ffa832b9daeec3ee200:0",
+      "id": "Q-056",
+      "ruleId": "contract.no-crypto-agility",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "what": "No crypto-agility clause in harbor-file-exchange-2018.pdf §3.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Casey Morgan",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "f97b8cb27d4ba00e686c5bbd:0",
+      "id": "Q-057",
+      "ruleId": "contract.term-past-2030",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 5,
+      "what": "Term runs past 2030 in keystone-hsm-support.docx §2.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Riley Chen",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "faa5b3b5902b4c5c78e7c6fa:0",
+      "id": "Q-058",
+      "ruleId": "contract.fips-186-4",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "what": "Withdrawn FIPS 186-4 cited in keystone-hsm-support.docx §4.1",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Riley Chen",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "64f6f53000efa6650ad9f199:0",
+      "id": "Q-059",
+      "ruleId": "contract.long-key-lifetime",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 9,
+      "what": "Long key lifetime in keystone-hsm-support.docx §4.3",
+      "risk": "contract-gap",
+      "priority": "P3",
+      "wave": 4,
+      "owner": "Riley Chen",
+      "effortDays": [
+        0.5,
+        2
+      ]
+    },
+    {
+      "fingerprint": "dd5747b7a332288d7721a95e:0",
+      "id": "Q-019",
+      "ruleId": "ssh.HostKeyAlgorithms",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "what": "SSH",
+      "risk": "quantum-vulnerable",
+      "priority": "P2",
+      "wave": 1,
+      "owner": "@acme-bank-demo/sre",
+      "effortDays": [
+        1,
+        3
+      ]
+    }
+  ],
+  "lastPeriod": {
+    "from": "Mar 2027",
+    "fixed": 7,
+    "added": 0
+  },
+  "percentFixed": 29.8,
+  "effortDone": [
+    21.5,
+    57
+  ],
+  "effortLeft": [
+    93,
+    274
+  ],
+  "byWave": [
+    {
+      "key": "Wave 0: fix now (exposed secrets, broken crypto)",
+      "baseline": 33,
+      "fixed": 20,
+      "added": 0,
+      "open": 12,
+      "percentFixed": 60.6
+    },
+    {
+      "key": "Wave 1: key exchange and encryption (harvest-now-decrypt-later)",
+      "baseline": 18,
+      "fixed": 4,
+      "added": 0,
+      "open": 15,
+      "percentFixed": 22.2
+    },
+    {
+      "key": "Wave 2: signatures and certificates",
+      "baseline": 16,
+      "fixed": 1,
+      "added": 0,
+      "open": 15,
+      "percentFixed": 6.3
+    },
+    {
+      "key": "Wave 3: monitor and verify",
+      "baseline": 0,
+      "fixed": 0,
+      "added": 0,
+      "open": 0,
+      "percentFixed": 0
+    },
+    {
+      "key": "Wave 4: contracts (amend, or renegotiate at renewal)",
+      "baseline": 17,
+      "fixed": 0,
+      "added": 0,
+      "open": 17,
+      "percentFixed": 0
+    }
+  ],
+  "byOwner": [
+    {
+      "key": "@acme-bank-demo/api-gateway",
+      "baseline": 4,
+      "fixed": 0,
+      "added": 0,
+      "open": 4,
+      "percentFixed": 0
+    },
+    {
+      "key": "@acme-bank-demo/cloud",
+      "baseline": 5,
+      "fixed": 0,
+      "added": 0,
+      "open": 5,
+      "percentFixed": 0
+    },
+    {
+      "key": "@acme-bank-demo/ledger",
+      "baseline": 6,
+      "fixed": 0,
+      "added": 0,
+      "open": 6,
+      "percentFixed": 0
+    },
+    {
+      "key": "@acme-bank-demo/network",
+      "baseline": 6,
+      "fixed": 4,
+      "added": 0,
+      "open": 2,
+      "percentFixed": 66.7
+    },
+    {
+      "key": "@acme-bank-demo/payments",
+      "baseline": 8,
+      "fixed": 4,
+      "added": 0,
+      "open": 4,
+      "percentFixed": 50
+    },
+    {
+      "key": "@acme-bank-demo/sre",
+      "baseline": 22,
+      "fixed": 15,
+      "added": 0,
+      "open": 7,
+      "percentFixed": 68.2
+    },
+    {
+      "key": "@acme-bank-demo/web",
+      "baseline": 6,
+      "fixed": 0,
+      "added": 0,
+      "open": 6,
+      "percentFixed": 0
+    },
+    {
+      "key": "Casey Morgan",
+      "baseline": 6,
+      "fixed": 0,
+      "added": 0,
+      "open": 6,
+      "percentFixed": 0
+    },
+    {
+      "key": "Jordan Blake",
+      "baseline": 7,
+      "fixed": 0,
+      "added": 0,
+      "open": 7,
+      "percentFixed": 0
+    },
+    {
+      "key": "Riley Chen",
+      "baseline": 4,
+      "fixed": 0,
+      "added": 0,
+      "open": 4,
+      "percentFixed": 0
+    },
+    {
+      "key": "Unowned",
+      "baseline": 10,
+      "fixed": 2,
+      "added": 0,
+      "open": 8,
+      "percentFixed": 20
+    }
+  ],
+  "warnings": [],
+  "story": [
+    {
+      "label": "Dec 2026",
+      "story": "First scan: the baseline."
+    },
+    {
+      "label": "Mar 2027",
+      "story": "Wave 0: committed keys and passwords removed and rotated (the VPN key now lives on the host), SSH bastion and OpenSSL defaults hardened, legacy VPN profile retired. A new export job added one SHA-1 use."
+    },
+    {
+      "label": "Jun 2027",
+      "story": "Wave 1 started: public site on TLS 1.3 with hybrid ML-KEM key exchange, the old Apache front end retired, MD5 and SHA-1 removed from payments, including the new export job."
+    }
+  ]
+}

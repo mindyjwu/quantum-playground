@@ -12,6 +12,8 @@ export { buildPlan, WAVES, whatOf, type Plan, type PlanItem } from "./plan.ts";
 export { planCsv, planHtml, planMarkdown, RISK_TEXT, actionable } from "./output/plan-formats.ts";
 export { cisoFacts, cisoHtml, cisoMarkdown } from "./output/ciso.ts";
 export { toCbom } from "./output/cbom.ts";
+export { compareSnapshots, needsAction, type Progress, type ProgressItem, type PlanSnapshot } from "./progress.ts";
+export { burndownSvg, progressHeadline, progressHtml, progressMarkdown } from "./output/progress-formats.ts";
 export { sectorProfile, SECTOR_IDS, SECTORS, type SectorId } from "./sectors.ts";
 export { redact } from "./redact.ts";
 export type { Finding, ScanResult, Risk } from "./types.ts";

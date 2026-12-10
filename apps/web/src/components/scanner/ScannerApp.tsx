@@ -5,6 +5,7 @@ import {
   type BrowserFile, type Plan, type ScanResult,
 } from "@qsafe/browser";
 import PlanView, { type Download } from "./PlanView";
+import ProgressView from "./ProgressView";
 
 const DEMO = "/qsafe-demo";
 const DEMO_DOWNLOADS: Download[] = [
@@ -25,7 +26,7 @@ export const SAMPLES: { label: string; path: string; text: string }[] = [
 const NO_OWNER = () => ({ owner: null, source: "none" as const, confidence: "low" as const, evidence: [] });
 
 export default function ScannerApp() {
-  const [tab, setTab] = useState<"demo" | "own">("demo");
+  const [tab, setTab] = useState<"demo" | "progress" | "own">("demo");
   const [demo, setDemo] = useState<Plan | null>(null);
   const [demoError, setDemoError] = useState("");
   const [sector, setSector] = useState<string>("generic");
@@ -71,12 +72,14 @@ export default function ScannerApp() {
     { label: "CSV", name: "migration-plan.csv", make: () => ({ body: planCsv(plan), type: "text/csv" }) },
     { label: "Markdown", name: "migration-plan.md", make: () => ({ body: planMarkdown(plan), type: "text/markdown" }) },
     { label: "CBOM (CycloneDX)", name: "cbom.cdx.json", make: () => ({ body: JSON.stringify(toCbom(result), null, 2), type: "application/json" }) },
+    { label: "plan.json (to compare later)", name: "plan.json", make: () => ({ body: JSON.stringify(plan, null, 2), type: "application/json" }) },
   ] : [];
 
   return (
     <div className="mt-6">
       <div role="tablist" aria-label="Scanner mode" className="flex flex-wrap gap-2">
         <button role="tab" className="btn" aria-selected={tab === "demo"} aria-pressed={tab === "demo"} onClick={() => setTab("demo")}>Demo: Acme Bank (fictional)</button>
+        <button role="tab" className="btn" aria-selected={tab === "progress"} aria-pressed={tab === "progress"} onClick={() => setTab("progress")}>Demo: progress over time</button>
         <button role="tab" className="btn" aria-selected={tab === "own"} aria-pressed={tab === "own"} onClick={() => setTab("own")}>Scan your own code</button>
       </div>
 
@@ -91,6 +94,10 @@ export default function ScannerApp() {
           {!demo && !demoError && <p className="mt-4 text-muted">Loading the demo report…</p>}
           {demo && <PlanView plan={demo} downloads={DEMO_DOWNLOADS} title="Demo report" />}
         </div>
+      )}
+
+      {tab === "progress" && (
+        <div role="tabpanel" className="fade-in"><ProgressView /></div>
       )}
 
       {tab === "own" && (
