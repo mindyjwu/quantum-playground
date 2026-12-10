@@ -84,4 +84,4 @@ jobs:
           test "$BASE_GATE" = off
           test "$PASS_GATE" = passed && test "$PASS_NEW" = 0
           test "$FAIL_OUTCOME" = failure && test "$FAIL_GATE" = failed && test "$FAIL_NEW" = 1
-          node -e 'const s=require(process.env.SARIF); const n=s.runs[0].results.filter(r=>r.baselineState==="new"); if(n.length!==1||n[0].ruleId!=="py.hashlib") process.exit(1); console.log("new SARIF result:", n[0].locations[0].physicalLocation.artifactLocation.uri)'
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.env.SARIF, "utf8")); const n=s.runs[0].results.filter(r=>r.baselineState==="new"); if(n.length!==1||n[0].ruleId!=="py.hashlib") process.exit(1); console.log("new SARIF result:", n[0].locations[0].physicalLocation.artifactLocation.uri)'
