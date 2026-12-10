@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
 import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
+import { compareToBaseline, fingerprints, readBaseline, toBaseline, type BaselineComparison } from "./baseline.ts";
 import { BRAND } from "./brand.ts";
 import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
 import { toCbom } from "./output/cbom.ts";
 import { cisoHtml, cisoMarkdown } from "./output/ciso.ts";
 import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.ts";
+import { ciSummaryMarkdown, toSarif } from "./output/sarif.ts";
 import { OwnerResolver } from "./owners.ts";
 import { buildPlan } from "./plan.ts";
 import { scan, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
 import type { Risk } from "./types.ts";
 
-const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso"] as const;
+const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline"] as const;
 
 const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptography and exposed secrets, and plan the migration.
 
@@ -26,13 +28,15 @@ Usage:
 Options:
   --out <dir>            Where to write reports (default: ./${BRAND.cli}-report)
   --format <list>        Comma-separated: ${FORMATS.join(", ")} (default: all)
-  --sector <name>        Risk profile and references: ${SECTOR_IDS.join(" | ")} (default: general)
+  --sector <name>        Risk profile and references: general | ${SECTOR_IDS.join(" | ")} (default: general)
   --shelf-life <years>   How long your data stays sensitive (overrides the sector's assumption)
   --contracts <path>     Also review contracts (folder or file: .docx, .pdf, .txt, .md) for clauses that
                          require quantum-vulnerable or weak cryptography or would slow the migration
   --no-git               Do not use git blame/log for owner assignment (CODEOWNERS is still used)
   --fail-on <risk>       Exit with code 1 if any finding is at least this severe:
                          secret-exposed | classically-weak | quantum-vulnerable
+  --baseline <file>      Known findings from an earlier scan (qsafe-baseline.json, findings.json or qsafe.sarif).
+                         --fail-on then counts only NEW findings, and SARIF marks each result new or unchanged
   --include-vendor       Also scan vendor/ and third_party/ directories
   --quiet                Only print the summary line
   -h, --help             Show this help
@@ -60,7 +64,7 @@ export function parseArgs(argv: string[]) {
   const o = {
     cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
     includeVendor: false, quiet: false, help: false, error: "",
-    contracts: undefined as string | undefined,
+    contracts: undefined as string | undefined, baseline: undefined as string | undefined,
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
@@ -73,9 +77,10 @@ export function parseArgs(argv: string[]) {
     else if (a === "--out") o.out = val(a);
     else if (a === "--format") o.formats = val(a).split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--fail-on") { const v = val(a) as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
-    else if (a === "--sector") { const v = val(a); if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
+    else if (a === "--sector") { const v = val(a); if (v === "general" || v === "generic") o.sector = undefined; else if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of general, ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
     else if (a === "--shelf-life") { const v = Number(val(a)); if (!Number.isFinite(v) || v < 0 || v > 100) o.error = "--shelf-life must be a number of years between 0 and 100"; else o.shelfLife = v; }
     else if (a === "--contracts") o.contracts = val(a);
+    else if (a === "--baseline") o.baseline = val(a);
     else if (a === "--no-git") o.git = false;
     else if (a === "--include-vendor") o.includeVendor = true;
     else if (a === "--quiet") o.quiet = true;
@@ -121,6 +126,12 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
   if (o.contracts !== undefined && !existsSync(o.contracts)) { console.error(`error: contracts path not found: ${o.contracts}`); return 2; }
+  let known: Set<string> | undefined;
+  if (o.baseline !== undefined) {
+    if (!existsSync(o.baseline)) { console.error(`error: baseline not found: ${o.baseline}`); return 2; }
+    try { known = readBaseline(readFileSync(o.baseline, "utf8")); }
+    catch (e) { console.error(`error: ${o.baseline}: ${(e as Error).message}`); return 2; }
+  }
 
   const code = scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
   let contracts: ContractScan | undefined;
@@ -170,6 +181,25 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.formats.includes("html")) write("migration-plan.html", planHtml(plan));
   if (o.formats.includes("ciso")) { write("ciso-summary.md", cisoMarkdown(plan)); write("ciso-summary.html", cisoHtml(plan)); }
 
+  const fps = fingerprints(r.findings);
+  const base: BaselineComparison | undefined = known ? compareToBaseline(r.findings, known) : undefined;
+  const gate = o.failOn ? SEVERITY.indexOf(o.failOn) : -1;
+  const failing = r.findings.filter((f) => { const i = SEVERITY.indexOf(f.risk); return gate >= 0 && i >= 0 && i <= gate && base?.state.get(f.id) !== "unchanged"; });
+  if (o.formats.includes("sarif")) {
+    // Paths in SARIF are relative to the repository root, which in CI is the working directory.
+    const rel = relative(process.cwd(), resolve(o.path)).replace(/\\/g, "/");
+    write("qsafe.sarif", JSON.stringify(toSarif(plan, { fingerprints: fps, baseline: base, uriPrefix: rel.startsWith("..") || isAbsolute(rel) ? "" : rel }), null, 2));
+  }
+  if (o.formats.includes("summary")) {
+    write("ci-summary.md", ciSummaryMarkdown(plan, { baseline: base, failOn: o.failOn, failing: failing.length }));
+    const needAction = r.findings.filter((f) => !["quantum-safe", "info", "hybrid"].includes(f.risk));
+    write("ci-result.json", JSON.stringify({
+      findings: needAction.length, newFindings: base ? needAction.filter((f) => base.state.get(f.id) === "new").length : needAction.length,
+      fixedSinceBaseline: base?.fixedCount ?? null, failOn: o.failOn ?? null, failing: failing.length, gate: o.failOn ? (failing.length ? "failed" : "passed") : "off",
+    }, null, 2));
+  }
+  if (o.formats.includes("baseline")) write("qsafe-baseline.json", JSON.stringify(toBaseline(r.findings, deps.now), null, 2));
+
   if (!o.quiet) {
     for (const i of plan.items.filter((x) => x.risk !== "info" && x.risk !== "quantum-safe")) {
       console.log(`${RISK_LABEL[i.risk]} ${c(1, i.priority)} ${c(1, `${i.file}:${i.line}`)}  ${i.what}`);
@@ -184,11 +214,17 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
+  if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known, ${base.fixedCount} fixed or moved since.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);
 
   if (o.failOn) {
-    const limit = SEVERITY.indexOf(o.failOn);
-    if (r.findings.some((f) => { const i = SEVERITY.indexOf(f.risk); return i >= 0 && i <= limit; })) return 1;
+    if (failing.length) {
+      console.error(c(31, `${BRAND.name} gate failed: ${failing.length} ${base ? "new " : ""}finding${failing.length === 1 ? "" : "s"} at ${o.failOn} or worse.`));
+      for (const f of failing.slice(0, 10)) console.error(`  ${f.file}:${f.line}  ${f.risk}  ${f.ruleId}`);
+      if (failing.length > 10) console.error(`  … and ${failing.length - 10} more (see the reports).`);
+      return 1;
+    }
+    if (!o.quiet) console.log(`${BRAND.name} gate passed: no ${base ? "new " : ""}findings at ${o.failOn} or worse.`);
   }
   return 0;
 }

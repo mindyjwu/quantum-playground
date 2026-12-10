@@ -18,7 +18,7 @@ export async function buildWebDemo(): Promise<Map<string, string>> {
   const log = console.log, err = console.error;
   console.log = () => {}; console.error = () => {};
   try {
-    const code = await main(["scan", join(FIXTURES, "acme-bank"), "--sector", "bank", "--no-git", "--contracts", join(FIXTURES, "contracts"), "--out", out, "--quiet"], { now: DEMO_DATE });
+    const code = await main(["scan", join(FIXTURES, "acme-bank"), "--sector", "bank", "--no-git", "--contracts", join(FIXTURES, "contracts"), "--out", out, "--quiet", "--format", "json,cbom,csv,md,html,ciso"], { now: DEMO_DATE });
     if (code !== 0) throw new Error(`scan exited with ${code}`);
   } finally { console.log = log; console.error = err; }
   const files = new Map<string, string>();

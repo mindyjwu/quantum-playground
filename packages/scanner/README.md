@@ -37,11 +37,12 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 |---|---|
 | `--out <dir>` | Report folder (default `./qsafe-report`) |
 | `--format <list>` | Any of `json, cbom, csv, md, html, ciso` (default: all). See [Reports](#reports) |
-| `--sector <name>` | `bank`, `healthcare` or `federal`: changes scoring, deadlines and references (default: general) |
+| `--sector <name>` | `general`, `bank`, `healthcare` or `federal`: changes scoring, deadlines and references (default: general) |
 | `--shelf-life <years>` | How long your data stays sensitive; overrides the sector's assumption |
 | `--contracts <path>` | Also review contracts in this folder or file (`.docx`, `.pdf`, `.txt`, `.md`). See [Contracts](#contracts) |
 | `--no-git` | Don't use git blame/log for owners (CODEOWNERS is still used) |
 | `--fail-on <risk>` | Exit code 1 if any finding is at least `secret-exposed`, `classically-weak` or `quantum-vulnerable`, for CI |
+| `--baseline <file>` | Known findings from an earlier scan. `--fail-on` then counts only new ones. See [CI and GitHub code scanning](#ci-and-github-code-scanning) |
 | `--include-vendor` | Also scan `vendor/` and `third_party/` |
 | `--ai` | Optional AI review. See [AI review](#ai-review-optional) |
 | `--ai-dry-run` | Write the exact AI requests to `ai-requests.json` and send nothing |
@@ -90,6 +91,68 @@ The overall risk is the worse of the two. Every finding also gets a plain-langua
 | `migration-plan.md` | Pull requests and wikis |
 | `migration-plan.html` | One self-contained page: no scripts, no external fonts or images, light and dark mode |
 | `ciso-summary.md` / `.html` | One page: headline, top 5, next 90 days, deadlines, and how sure we are |
+| `qsafe.sarif` | SARIF 2.1.0 for GitHub code scanning and other tools. Actionable code findings only: no snippets, owners, AI notes or contract findings |
+| `qsafe-baseline.json` | Today's findings as fingerprints (no code), to commit and pass to `--baseline` |
+| `ci-summary.md` / `ci-result.json` | Short Markdown summary for a CI run page, and the counts and gate result as JSON |
+
+## CI and GitHub code scanning
+
+Turning on a scanner in a large codebase usually fails hundreds of builds on day one, so the gate gets switched off.
+QSafe avoids that with a **baseline**: record what is there today, then fail only on findings that are **new**.
+Legacy findings stay visible in the plan and in code scanning; they just don't block merges.
+
+**GitHub Action** (this repository's `action.yml`):
+
+```yaml
+# .github/workflows/qsafe.yml
+name: QSafe
+on: [pull_request, push]
+permissions:
+  contents: read
+  security-events: write   # to upload SARIF to code scanning
+jobs:
+  qsafe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mindyjwu/quantum-playground@main   # pin a release tag or commit SHA in production
+        with:
+          sector: bank
+          fail-on: classically-weak
+          baseline: .qsafe/qsafe-baseline.json
+```
+
+The action builds QSafe and scans the folder you give it. It then:
+- uploads `qsafe.sarif` to code scanning, so findings appear in the Security tab and on pull requests
+- writes the summary to the run page
+- uploads the full report as an artifact
+- fails the job only if `fail-on` is hit by a finding that isn't in the baseline
+
+Its inputs are `path`, `sector`, `fail-on` (default `secret-exposed`), `baseline`, `contracts`, `upload-sarif`, `category`, `upload-report` and `report-name`. Its outputs are `findings`, `new-findings`, `gate`, `sarif-file` and `report-dir`.
+
+Inputs reach the shell only as environment variables, so a crafted input can't run commands. A test enforces this.
+
+**Baselines:**
+- To create one, run a scan once and commit `qsafe-baseline.json`, for example under `.qsafe/`.
+- To accept new findings later, regenerate the file and commit it. The diff shows exactly which entries were added.
+- A finding's fingerprint is the rule, the file and the line's text with whitespace normalised. The line number is not part of it, so moving code doesn't create new findings. Identical lines in one file are counted separately.
+- Editing a flagged line, or moving it to another file, makes it new. Its old entry counts as "fixed or moved".
+- A previous `findings.json` or `qsafe.sarif` also works as a baseline.
+
+**SARIF levels:**
+
+| Risk | SARIF level | GitHub severity |
+|---|---|---|
+| Exposed secret | error | critical (9.0) |
+| Weak today | error | high (7.5) |
+| Quantum-vulnerable | warning | medium (6.0) |
+| Quantum-weakened | note | low (3.0) |
+
+Hybrid and quantum-safe findings are good news and are left out of SARIF.
+
+**Notes:**
+- Code scanning is free for public repositories. Private repositories need GitHub Code Security (Advanced Security), or set `upload-sarif: false` and use the summary and artifact.
+- Contract findings never go into SARIF. If you pass `contracts`, the run summary and report artifact name the document and clause number but don't quote clause text. Anyone who can read the workflow runs can see them.
 
 ## Risk score, waves and sectors
 
@@ -367,7 +430,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 ## Tests
 
-`npm test` runs 221 tests:
+`npm test` runs 232 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -381,6 +444,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - contract extraction (DOCX, two PDF producers, a scanned PDF, broken files, a zip bomb), clause rules on held-out sentences, owners from notices clauses, and contract text kept away from the AI and the CBOM
 - CBOM validation against the official CycloneDX 1.7 JSON schema (`schema/`, downloaded from cyclonedx.org)
 - CLI exit codes
+- CI integration: SARIF validated against the official OASIS SARIF 2.1.0 schema (`schema/sarif-schema-2.1.0.json`, from the OASIS spec repository); baselines that survive moved code, fail on exactly the new finding, and count removed ones; no snippets, secrets, people or contract text in SARIF or the baseline; Markdown escaping in the run summary; and the Action never pastes inputs into shell scripts
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 
 ## Fixture data

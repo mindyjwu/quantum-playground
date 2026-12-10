@@ -114,7 +114,7 @@ describe("CLI", () => {
     quiet();
     const out = mkdtempSync(join(tmpdir(), "qsafe-cli-"));
     expect(await main(["scan", FX, "--out", out, "--quiet", "--no-git"])).toBe(0);
-    expect(readdirSync(out).sort()).toEqual(["cbom.cdx.json", "ciso-summary.html", "ciso-summary.md", "findings.json", "migration-plan.csv", "migration-plan.html", "migration-plan.md", "plan.json"]);
+    expect(readdirSync(out).sort()).toEqual(["cbom.cdx.json", "ci-result.json", "ci-summary.md", "ciso-summary.html", "ciso-summary.md", "findings.json", "migration-plan.csv", "migration-plan.html", "migration-plan.md", "plan.json", "qsafe-baseline.json", "qsafe.sarif"]);
     const out2 = mkdtempSync(join(tmpdir(), "qsafe-cli-"));
     expect(await main(["scan", FX, "--out", out2, "--quiet", "--format", "json,cbom", "--no-git"])).toBe(0);
     expect(readdirSync(out2).sort()).toEqual(["cbom.cdx.json", "findings.json", "plan.json"]);
