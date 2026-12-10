@@ -1,0 +1,121 @@
+name: QSafe post-quantum crypto scan
+description: Find quantum-vulnerable and weak cryptography and exposed secrets, gate merges on new findings, and send results to GitHub code scanning.
+author: Quantum Playground
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Folder to scan, relative to the repository root.
+    default: "."
+  sector:
+    description: "Risk profile: general, bank, healthcare or federal."
+    default: general
+  fail-on:
+    description: "Fail the job if a finding is at least this severe: secret-exposed, classically-weak or quantum-vulnerable. Empty means never fail. With a baseline, only NEW findings count."
+    default: secret-exposed
+  baseline:
+    description: "Known findings to ignore for fail-on, from an earlier scan: qsafe-baseline.json (recommended, commit it), findings.json or qsafe.sarif."
+    default: ""
+  contracts:
+    description: Optional folder of contracts (.docx, .pdf, .txt, .md) to review. Contract findings go in the migration plan, never into SARIF.
+    default: ""
+  upload-sarif:
+    description: "Upload results to GitHub code scanning (needs permission security-events: write; private repositories need GitHub Advanced Security / Code Security)."
+    default: "true"
+  category:
+    description: Code scanning category, to keep results from several scans apart.
+    default: qsafe
+  upload-report:
+    description: Upload the full report (migration plan, CBOM, CISO summary) as a workflow artifact.
+    default: "true"
+  report-name:
+    description: Name of the report artifact.
+    default: qsafe-report
+
+outputs:
+  findings:
+    description: Number of findings that need action.
+    value: ${{ steps.scan.outputs.findings }}
+  new-findings:
+    description: Number of findings not in the baseline (equals findings when there is no baseline).
+    value: ${{ steps.scan.outputs.new-findings }}
+  gate:
+    description: '"passed", "failed" or "off".'
+    value: ${{ steps.scan.outputs.gate }}
+  sarif-file:
+    description: Path of the SARIF file.
+    value: ${{ steps.scan.outputs.sarif-file }}
+  report-dir:
+    description: Folder with every report.
+    value: ${{ steps.scan.outputs.report-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install and build QSafe
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci -w packages/scanner --ignore-scripts --no-audit --no-fund --loglevel=error
+        npm run build -w packages/scanner --silent
+
+    - name: Scan
+      id: scan
+      shell: bash
+      # Inputs reach the script only as environment variables, never pasted into it, so a crafted input cannot run commands.
+      env:
+        QSAFE_CLI: ${{ github.action_path }}/packages/scanner/dist/cli.js
+        IN_PATH: ${{ inputs.path }}
+        IN_SECTOR: ${{ inputs.sector }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_BASELINE: ${{ inputs.baseline }}
+        IN_CONTRACTS: ${{ inputs.contracts }}
+      run: |
+        OUT=$(mktemp -d "$RUNNER_TEMP/qsafe-report-XXXXXX")
+        export OUT
+        args=(scan "$IN_PATH" --out "$OUT" --sector "$IN_SECTOR" --quiet)
+        [ -n "$IN_FAIL_ON" ] && args+=(--fail-on "$IN_FAIL_ON")
+        [ -n "$IN_BASELINE" ] && args+=(--baseline "$IN_BASELINE")
+        [ -n "$IN_CONTRACTS" ] && args+=(--contracts "$IN_CONTRACTS")
+        set +e
+        node "$QSAFE_CLI" "${args[@]}"
+        code=$?
+        set -e
+        if [ "$code" -gt 1 ]; then echo "::error::QSafe could not run (exit $code). See the log above."; exit "$code"; fi
+        node -e 'const r = require(process.env.OUT + "/ci-result.json"); console.log(`findings=${r.findings}\nnew-findings=${r.newFindings}`)' >> "$GITHUB_OUTPUT"
+        if [ -z "$IN_FAIL_ON" ]; then gate=off; elif [ "$code" -eq 1 ]; then gate=failed; else gate=passed; fi
+        {
+          echo "gate=$gate"
+          echo "sarif-file=$OUT/qsafe.sarif"
+          echo "report-dir=$OUT"
+        } >> "$GITHUB_OUTPUT"
+        cat "$OUT/ci-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload to code scanning
+      if: ${{ inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ inputs.category }}
+
+    - name: Upload report
+      if: ${{ always() && inputs.upload-report == 'true' && steps.scan.outputs.report-dir != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.report-name }}
+        path: ${{ steps.scan.outputs.report-dir }}
+
+    - name: Gate
+      if: ${{ steps.scan.outputs.gate == 'failed' }}
+      shell: bash
+      env:
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error::QSafe found new findings at $IN_FAIL_ON or worse. See the job summary, or add them to the baseline if they are accepted."
+        exit 1

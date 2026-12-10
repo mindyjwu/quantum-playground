@@ -35,3 +35,53 @@ jobs:
           name: qsafe-demo-report
           path: qsafe-report/
       - run: npm run build -w apps/web
+
+  # Runs this repository's GitHub Action (action.yml) the way a customer would, on the demo fixture.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record a baseline of the demo fixture
+        id: base
+        uses: ./
+        with:
+          path: packages/scanner/fixtures/acme-bank
+          fail-on: ""
+          upload-sarif: "false"
+          upload-report: "false"
+      - name: Gate on new findings only (expected to pass)
+        id: pass
+        uses: ./
+        with:
+          path: packages/scanner/fixtures/acme-bank
+          fail-on: classically-weak
+          baseline: ${{ steps.base.outputs.report-dir }}/qsafe-baseline.json
+          upload-sarif: "false"
+          report-name: qsafe-action-report
+      - name: Add a weak hash to the fixture
+        run: printf '\ndigest = hashlib.md5(payload).hexdigest()\n' >> packages/scanner/fixtures/acme-bank/services/payments/app.py
+      - name: Gate again (expected to fail on exactly one new finding)
+        id: fail
+        continue-on-error: true
+        uses: ./
+        with:
+          path: packages/scanner/fixtures/acme-bank
+          fail-on: classically-weak
+          baseline: ${{ steps.base.outputs.report-dir }}/qsafe-baseline.json
+          upload-sarif: "false"
+          upload-report: "false"
+      - name: Check the action's outputs
+        env:
+          BASE_GATE: ${{ steps.base.outputs.gate }}
+          PASS_GATE: ${{ steps.pass.outputs.gate }}
+          PASS_NEW: ${{ steps.pass.outputs.new-findings }}
+          FAIL_OUTCOME: ${{ steps.fail.outcome }}
+          FAIL_GATE: ${{ steps.fail.outputs.gate }}
+          FAIL_NEW: ${{ steps.fail.outputs.new-findings }}
+          SARIF: ${{ steps.fail.outputs.sarif-file }}
+        run: |
+          echo "base=$BASE_GATE pass=$PASS_GATE/$PASS_NEW fail=$FAIL_OUTCOME/$FAIL_GATE/$FAIL_NEW"
+          test "$BASE_GATE" = off
+          test "$PASS_GATE" = passed && test "$PASS_NEW" = 0
+          test "$FAIL_OUTCOME" = failure && test "$FAIL_GATE" = failed && test "$FAIL_NEW" = 1
+          node -e 'const s=require(process.env.SARIF); const n=s.runs[0].results.filter(r=>r.baselineState==="new"); if(n.length!==1||n[0].ruleId!=="py.hashlib") process.exit(1); console.log("new SARIF result:", n[0].locations[0].physicalLocation.artifactLocation.uri)'
