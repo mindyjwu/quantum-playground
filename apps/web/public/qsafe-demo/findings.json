@@ -1,0 +1,2358 @@
+{
+  "tool": {
+    "name": "QSafe",
+    "version": "0.1.0"
+  },
+  "root": "acme-bank",
+  "startedAt": "2026-12-10T12:00:00.000Z",
+  "filesScanned": 32,
+  "filesSkipped": 0,
+  "findings": [
+    {
+      "id": "32a89f621d65",
+      "ruleId": "secrets.private-key",
+      "detector": "secrets",
+      "file": "certs/api.acme-bank.example.key",
+      "line": 2,
+      "snippet": "«redacted:private-key»",
+      "asset": "related-crypto-material",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "material": {
+        "type": "private-key",
+        "size": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "A RSA-2048 private key is committed in this file. Anyone with read access to the repository has it: rotate it and move it to a secrets manager. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement"
+    },
+    {
+      "id": "4e1af0e0dada",
+      "ruleId": "secrets.private-key",
+      "detector": "secrets",
+      "file": "deploy/keys/deploy_ed25519",
+      "line": 1,
+      "snippet": "«redacted:private-key»",
+      "asset": "related-crypto-material",
+      "algorithm": {
+        "name": "Ed25519",
+        "base": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "keySize": 255
+      },
+      "material": {
+        "type": "private-key",
+        "size": 255
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "A Ed25519 private key is committed in this file. Anyone with read access to the repository has it: rotate it and move it to a secrets manager. EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement"
+    },
+    {
+      "id": "496430f6d27e",
+      "ruleId": "secrets.wireguard-key",
+      "detector": "secrets",
+      "file": "infra/vpn/wg0.conf",
+      "line": 5,
+      "snippet": "PrivateKey = «redacted:wireguard-key»",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "private-key"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "WireGuard key committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "9099f28f1783",
+      "ruleId": "k8s.secret",
+      "detector": "config/kubernetes",
+      "file": "k8s/db-secret.yaml",
+      "line": 3,
+      "snippet": "kind: Secret",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "credential"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "Kubernetes Secret \"ledger-db\" (Opaque) is committed with values for: username, password. Base64 is not encryption; anyone with repository access can read them.",
+      "replacement": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values"
+    },
+    {
+      "id": "e3b6d81fc2c3",
+      "ruleId": "secrets.k8s-secret-value",
+      "detector": "secrets",
+      "file": "k8s/db-secret.yaml",
+      "line": 9,
+      "snippet": "password: «redacted:password-assignment»",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "credential"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "medium",
+      "message": "Kubernetes secret value committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "f26f50bdc8ac",
+      "ruleId": "k8s.secret",
+      "detector": "config/kubernetes",
+      "file": "k8s/tls-secret.yaml",
+      "line": 3,
+      "snippet": "kind: Secret",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "private-key"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "Kubernetes Secret \"api-tls\" (kubernetes.io/tls) is committed with values for: tls.crt, tls.key. Base64 is not encryption; anyone with repository access can read them.",
+      "replacement": "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values"
+    },
+    {
+      "id": "7629c24a93b6",
+      "ruleId": "secrets.k8s-secret-value",
+      "detector": "secrets",
+      "file": "k8s/tls-secret.yaml",
+      "line": 10,
+      "snippet": "tls.key: «redacted:k8s-secret-value»",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "credential"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "medium",
+      "message": "Kubernetes secret value committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "b830c4d79423",
+      "ruleId": "secrets.aws-access-key-id",
+      "detector": "secrets",
+      "file": "services/payments/settings.py",
+      "line": 4,
+      "snippet": "AWS_ACCESS_KEY_ID = \"«redacted:aws-access-key-id»\"",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "credential"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "AWS access key ID committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "0cbba55f1b01",
+      "ruleId": "secrets.aws-secret-access-key",
+      "detector": "secrets",
+      "file": "services/payments/settings.py",
+      "line": 5,
+      "snippet": "aws_secret_access_key = \"«redacted:aws-secret-access-key»\"",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "secret-key"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "AWS secret access key committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "5b56c0cc9d6a",
+      "ruleId": "secrets.connection-string-password",
+      "detector": "secrets",
+      "file": "services/payments/settings.py",
+      "line": 6,
+      "snippet": "DATABASE_URL = \"postgres://ledger_app:«redacted:connection-string-password»@db.internal:5432/ledger\"",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "password"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "secret-exposed",
+      "confidence": "high",
+      "message": "Password in a connection string committed in plain text. Rotate it and load it from a secrets manager. It is masked in this report and never sent to any AI model.",
+      "replacement": "Rotate, then load from a secrets manager or environment variable"
+    },
+    {
+      "id": "08d4b4690018",
+      "ruleId": "x509.certificate",
+      "detector": "x509",
+      "file": "certs/legacy-batch.crt",
+      "line": 1,
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "RSA-1024",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 1024
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+        "serial": "6B4FEDF91EFA41AA486EE26F49A2BEBCFBF19834",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2027-12-09T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "RSA signature (SHA-1)",
+          "base": "RSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "RSA-1024",
+          "base": "RSA",
+          "primitive": "pke",
+          "keySize": 1024
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Certificate \"legacy-batch.acme-bank.example\" uses a RSA-1024 key, signed with RSA signature (SHA-1), valid until 2027-12-09. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "89242107ba7d",
+      "ruleId": "go.import",
+      "detector": "code/go",
+      "file": "gateway/main.go",
+      "line": 4,
+      "snippet": "\"crypto/des\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "DES",
+        "base": "DES",
+        "primitive": "block-cipher",
+        "keySize": 56
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "low",
+      "message": "Package imported; no direct call matched in this file. DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM"
+    },
+    {
+      "id": "41f76a6c8b9d",
+      "ruleId": "go.tls.version",
+      "detector": "code/go",
+      "file": "gateway/main.go",
+      "line": 24,
+      "snippet": "MinVersion:       tls.VersionTLS10,",
+      "asset": "protocol",
+      "algorithm": {
+        "name": "TLS 1.0",
+        "base": "TLS1.0",
+        "primitive": "other"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3."
+    },
+    {
+      "id": "90a2bf7b3378",
+      "ruleId": "apache.SSLProtocol",
+      "detector": "config/apache",
+      "file": "infra/apache/ssl.conf",
+      "line": 3,
+      "snippet": "SSLProtocol all -SSLv3",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "versions": [
+          "TLS 1.0",
+          "TLS 1.1",
+          "TLS 1.2",
+          "TLS 1.3"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "message": "Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only"
+    },
+    {
+      "id": "a3795697021b",
+      "ruleId": "nginx.ssl_protocols",
+      "detector": "config/nginx",
+      "file": "infra/nginx/nginx.conf",
+      "line": 6,
+      "snippet": "ssl_protocols TLSv1 TLSv1.1 TLSv1.2;",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "versions": [
+          "TLS 1.0",
+          "TLS 1.1",
+          "TLS 1.2"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only"
+    },
+    {
+      "id": "1d6e1085a453",
+      "ruleId": "nginx.ssl_ciphers",
+      "detector": "config/nginx",
+      "file": "infra/nginx/nginx.conf",
+      "line": 7,
+      "snippet": "ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "cipherSuites": [
+          "ECDHE-RSA-AES256-GCM-SHA384",
+          "DES-CBC3-SHA"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "TLS 1.2 cipher list (2 entries). Its key exchange (ECDHE, DHE or RSA) is broken by Shor's algorithm; TLS 1.2 has no post-quantum option. Includes static-RSA key exchange (DES-CBC3-SHA), which also lacks forward secrecy. Weak today: DES-CBC3-SHA.",
+      "replacement": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites"
+    },
+    {
+      "id": "7b2df887e296",
+      "ruleId": "openssl.default_bits",
+      "detector": "config/openssl",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 2,
+      "snippet": "default_bits = 1024",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-1024",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 1024
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Default RSA size for keys created with `openssl req`. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "6c680bebf6f1",
+      "ruleId": "openssl.default_md",
+      "detector": "config/openssl",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 3,
+      "snippet": "default_md = sha1",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-1",
+        "base": "SHA-1",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Default hash for certificate requests and signatures. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3"
+    },
+    {
+      "id": "ee852d8e5dfa",
+      "ruleId": "ssh.KexAlgorithms",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "snippet": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ssh",
+        "groups": [
+          "curve25519-sha256",
+          "diffie-hellman-group14-sha1"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "SSH key exchange uses only classical groups (curve25519-sha256, diffie-hellman-group14-sha1), which Shor's algorithm breaks. Recorded sessions could be decrypted later. diffie-hellman-group14-sha1 is already weak today. SHA-1 based or 1024-bit groups are weak today.",
+      "replacement": "Add mlkem768x25519-sha256 (OpenSSH 9.9+) first in KexAlgorithms"
+    },
+    {
+      "id": "2829eacd25f6",
+      "ruleId": "ssh.HostKeyAlgorithms",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config",
+      "line": 5,
+      "snippet": "HostKeyAlgorithms ssh-ed25519,ssh-rsa",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ssh",
+        "cipherSuites": [
+          "ssh-ed25519",
+          "ssh-rsa"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "SSH signature algorithms (ssh-ed25519, ssh-rsa): RSA, ECDSA and Ed25519 are all broken by Shor's algorithm. ssh-rsa uses SHA-1 or DSA and is weak today.",
+      "replacement": "No post-quantum SSH signatures are standardized yet; drop ssh-rsa/ssh-dss now and track OpenSSH releases"
+    },
+    {
+      "id": "ea852c0dbd6e",
+      "ruleId": "ssh.Ciphers",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config",
+      "line": 6,
+      "snippet": "Ciphers aes256-gcm@openssh.com,3des-cbc",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ssh",
+        "cipherSuites": [
+          "aes256-gcm@openssh.com",
+          "3des-cbc"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "SSH ciphers include weak options: 3des-cbc.",
+      "replacement": "chacha20-poly1305@openssh.com, aes256-gcm@openssh.com"
+    },
+    {
+      "id": "7786c0bf998e",
+      "ruleId": "aws.elb.ssl_policy",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 40,
+      "snippet": "ssl_policy = \"ELBSecurityPolicy-2016-08\"",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "cipherSuites": [
+          "ELBSecurityPolicy-2016-08"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "message": "Load balancer policy ELBSecurityPolicy-2016-08 still allows TLS 1.0/1.1. Its key exchange is also quantum-vulnerable.",
+      "replacement": "An AWS TLS 1.3 policy with post-quantum hybrid key exchange, where available in your region"
+    },
+    {
+      "id": "35acd2d3b5e0",
+      "ruleId": "openvpn.cipher",
+      "detector": "config/openvpn",
+      "file": "infra/vpn/client.ovpn",
+      "line": 4,
+      "snippet": "cipher BF-CBC",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "cipherSuites": [
+          "BF-CBC"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "OpenVPN data cipher BF-CBC is weak today (64-bit block, Sweet32).",
+      "replacement": "AES-256-GCM"
+    },
+    {
+      "id": "e34b8d77af4d",
+      "ruleId": "openvpn.tls-version-min",
+      "detector": "config/openvpn",
+      "file": "infra/vpn/client.ovpn",
+      "line": 6,
+      "snippet": "tls-version-min 1.0",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "versions": [
+          "TLS 1.0"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Allows TLS 1.0, which is deprecated and weak today. This is separate from quantum risk.",
+      "replacement": "TLS 1.2 and 1.3 only"
+    },
+    {
+      "id": "3e65e7d22a84",
+      "ruleId": "ipsec.ike",
+      "detector": "config/ipsec",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 3,
+      "snippet": "ike=aes256-sha256-modp1024!",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ike",
+        "groups": [
+          "modp1024"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "IPsec/IKE key exchange uses only classical groups (modp1024), which Shor's algorithm breaks. Recorded sessions could be decrypted later. modp1024 is already weak today.",
+      "replacement": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6"
+    },
+    {
+      "id": "aeabb568c538",
+      "ruleId": "cs.hash",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 11,
+      "snippet": "public static byte[] LegacyChecksum(byte[] data) => SHA1.HashData(data);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-1",
+        "base": "SHA-1",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "SHA-1 in use. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3"
+    },
+    {
+      "id": "ed356a036c86",
+      "ruleId": "cs.cipher",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 12,
+      "snippet": "public static SymmetricAlgorithm ArchiveCipher() => TripleDES.Create();",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "3DES",
+        "base": "3DES",
+        "primitive": "block-cipher",
+        "keySize": 168
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "medium",
+      "message": "3DES in use. 3DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM"
+    },
+    {
+      "id": "763ae2635a1d",
+      "ruleId": "java.kpg",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 15,
+      "snippet": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"RSA\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-1024",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 1024
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "RSA-1024 in use. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "f0130b1bddec",
+      "ruleId": "java.signature",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 27,
+      "snippet": "Signature s = Signature.getInstance(\"SHA1withRSA\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA signature (SHA-1)",
+        "base": "RSA",
+        "primitive": "signature",
+        "padding": "pkcs1v15"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "RSA signature (SHA-1) in use. RSA is broken by Shor's algorithm on a large quantum computer. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "e3d76f036acd",
+      "ruleId": "java.cipher",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 34,
+      "snippet": "return Cipher.getInstance(\"AES\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "AES-ECB",
+        "base": "AES",
+        "primitive": "block-cipher",
+        "mode": "ecb"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "AES-ECB in use. ECB mode leaks patterns in the data.",
+      "replacement": "AES-256-GCM"
+    },
+    {
+      "id": "eede76c65cd3",
+      "ruleId": "py.hashlib",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 28,
+      "snippet": "return hashlib.md5(data).hexdigest()",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "MD5",
+        "base": "MD5",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "MD5 in use. MD5 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3"
+    },
+    {
+      "id": "92b64fa4a5b9",
+      "ruleId": "js.hash",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 19,
+      "snippet": "return createHash(\"sha1\").update(body).digest(\"hex\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-1",
+        "base": "SHA-1",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "SHA-1 in use. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3"
+    },
+    {
+      "id": "61170219ea56",
+      "ruleId": "js.tls.version",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 34,
+      "snippet": "export const legacyAgent = new https.Agent({ minVersion: \"TLSv1\" });",
+      "asset": "protocol",
+      "algorithm": {
+        "name": "TLS 1.0",
+        "base": "TLS1.0",
+        "primitive": "other"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3."
+    },
+    {
+      "id": "2dce6f67142b",
+      "ruleId": "x509.certificate",
+      "detector": "x509",
+      "file": "certs/api.acme-bank.example.pem",
+      "line": 1,
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=api.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=api.acme-bank.example",
+        "serial": "459AF61990A3757B508ED38942951A314C9AC871",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2037-11-21T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "RSA signature (SHA-256)",
+          "base": "RSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "RSA-2048",
+          "base": "RSA",
+          "primitive": "pke",
+          "keySize": 2048
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Certificate \"api.acme-bank.example\" uses a RSA-2048 key, signed with RSA signature (SHA-256), valid until 2037-11-21. RSA is broken by Shor's algorithm on a large quantum computer. It stays valid after 2030, when NIST deprecates quantum-vulnerable algorithms.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "48d3742b0750",
+      "ruleId": "x509.certificate",
+      "detector": "x509",
+      "file": "certs/mobile-ec.crt",
+      "line": 1,
+      "snippet": "-----BEGIN CERTIFICATE-----",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "EC key P-256",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "serial": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2028-01-10T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "ECDSA (SHA-256)",
+          "base": "ECDSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "EC key P-256",
+          "base": "EC",
+          "primitive": "pke",
+          "curve": "nist/P-256",
+          "keySize": 256
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Certificate \"mobile.acme-bank.example\" uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "00491bad01df",
+      "ruleId": "x509.certificate",
+      "detector": "x509",
+      "file": "certs/mobile-ec.der",
+      "line": 1,
+      "snippet": "(DER certificate)",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "EC key P-256",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "serial": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2028-01-10T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "ECDSA (SHA-256)",
+          "base": "ECDSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "EC key P-256",
+          "base": "EC",
+          "primitive": "pke",
+          "curve": "nist/P-256",
+          "keySize": 256
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Certificate \"mobile.acme-bank.example\" uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "b25651957c8a",
+      "ruleId": "go.rsa.keygen",
+      "detector": "code/go",
+      "file": "gateway/main.go",
+      "line": 17,
+      "snippet": "r, _ := rsa.GenerateKey(rand.Reader, 3072)",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-3072",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 3072
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA-3072 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "c5d650ccd6c2",
+      "ruleId": "go.ecdsa.keygen",
+      "detector": "code/go",
+      "file": "gateway/main.go",
+      "line": 18,
+      "snippet": "e, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-256",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDSA P-256 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "11040d9fadb4",
+      "ruleId": "apache.SSLCipherSuite",
+      "detector": "config/apache",
+      "file": "infra/apache/ssl.conf",
+      "line": 4,
+      "snippet": "SSLCipherSuite HIGH:!aNULL:!MD5",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "cipherSuites": [
+          "HIGH"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "TLS 1.2 cipher list (1 entry). Its key exchange (ECDHE, DHE or RSA) is broken by Shor's algorithm; TLS 1.2 has no post-quantum option.",
+      "replacement": "Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites"
+    },
+    {
+      "id": "4c81a7242aff",
+      "ruleId": "kms.key_spec",
+      "detector": "config/cloudformation",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 6,
+      "snippet": "KeySpec: ECC_NIST_P384",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "EC key P-384",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-384",
+        "keySize": 384
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Cloud KMS key (ECC_NIST_P384). Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "b430215588fe",
+      "ruleId": "acm.key_algorithm",
+      "detector": "config/cloudformation",
+      "file": "infra/cloudformation/kms.yaml",
+      "line": 12,
+      "snippet": "KeyAlgorithm: RSA_2048",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Managed certificate key (RSA_2048). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "b5ea19fdf57c",
+      "ruleId": "nginx.ssl_ecdh_curve",
+      "detector": "config/nginx",
+      "file": "infra/nginx/nginx.conf",
+      "line": 8,
+      "snippet": "ssl_ecdh_curve X25519:prime256v1;",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "groups": [
+          "X25519",
+          "prime256v1"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "TLS key exchange uses only classical groups (X25519, prime256v1), which Shor's algorithm breaks. Recorded sessions could be decrypted later.",
+      "replacement": "Put X25519MLKEM768 first in the groups list (needs OpenSSL 3.5+ or BoringSSL)"
+    },
+    {
+      "id": "44aad9f7bd23",
+      "ruleId": "ssh.public-key",
+      "detector": "config/ssh",
+      "file": "infra/ssh/authorized_keys",
+      "line": 1,
+      "snippet": "ssh-rsa AAAAB3NzaC1y… ops@acme-bank.example",
+      "asset": "related-crypto-material",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "material": {
+        "type": "public-key",
+        "size": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA-2048 public key (authorized login key). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "7722a105c242",
+      "ruleId": "ssh.public-key",
+      "detector": "config/ssh",
+      "file": "infra/ssh/authorized_keys",
+      "line": 2,
+      "snippet": "ssh-ed25519 AAAAC3NzaC1l… deploy@acme-bank.example",
+      "asset": "related-crypto-material",
+      "algorithm": {
+        "name": "Ed25519",
+        "base": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "keySize": 255
+      },
+      "material": {
+        "type": "public-key",
+        "size": 255
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Ed25519 public key (authorized login key). EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "2f179af55cb6",
+      "ruleId": "ssh.HostKey",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config",
+      "line": 2,
+      "snippet": "HostKey /etc/ssh/ssh_host_rsa_key",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA",
+        "base": "RSA",
+        "primitive": "pke"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "medium",
+      "message": "SSH host key (ssh_host_rsa_key). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "7b0f6d5a3aa2",
+      "ruleId": "ssh.HostKey",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config",
+      "line": 3,
+      "snippet": "HostKey /etc/ssh/ssh_host_ed25519_key",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "Ed25519",
+        "base": "EdDSA",
+        "primitive": "signature",
+        "curve": "other/Ed25519",
+        "keySize": 255
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "medium",
+      "message": "SSH host key (ssh_host_ed25519_key). EdDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "8236b00f7108",
+      "ruleId": "kms.key_spec",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 4,
+      "snippet": "customer_master_key_spec = \"RSA_2048\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Cloud KMS key (RSA_2048). RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "899dec8f0d4d",
+      "ruleId": "tf.tls_private_key",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 19,
+      "snippet": "algorithm = \"RSA\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-4096",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 4096
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Terraform generates this private key, and stores it unencrypted in the Terraform state file. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "f40df5384802",
+      "ruleId": "azure.key_vault_key",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 25,
+      "snippet": "key_type = \"EC\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "EC key P-256",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Azure Key Vault key (EC). Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "14e4577b2982",
+      "ruleId": "gcp.kms.algorithm",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 33,
+      "snippet": "algorithm = \"EC_SIGN_P256_SHA256\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-256",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Google Cloud KMS key (EC_SIGN_P256_SHA256). ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "0dcc376fb553",
+      "ruleId": "ipsec.esp",
+      "detector": "config/ipsec",
+      "file": "infra/vpn/ipsec.conf",
+      "line": 4,
+      "snippet": "esp=aes128gcm16-ecp256",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ike",
+        "groups": [
+          "ecp256"
+        ]
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "IPsec/IKE key exchange uses only classical groups (ecp256), which Shor's algorithm breaks. Recorded sessions could be decrypted later.",
+      "replacement": "Add an ML-KEM additional key exchange (RFC 9370), e.g. ke1_mlkem768 in strongSwan 6"
+    },
+    {
+      "id": "f0ae94ca1708",
+      "ruleId": "wireguard.handshake",
+      "detector": "config/wireguard",
+      "file": "infra/vpn/wg0.conf",
+      "line": 2,
+      "snippet": "[Interface]",
+      "asset": "protocol",
+      "protocol": {
+        "type": "other",
+        "groups": [
+          "X25519"
+        ]
+      },
+      "algorithm": {
+        "name": "X25519",
+        "base": "ECDH",
+        "primitive": "key-agree",
+        "curve": "other/Curve25519",
+        "keySize": 255
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "WireGuard handshake uses X25519, which Shor's algorithm breaks. Recorded tunnels could be decrypted later.",
+      "replacement": "Add a PresharedKey per peer (distributed out of band) for post-quantum protection"
+    },
+    {
+      "id": "61ae92d0a8aa",
+      "ruleId": "k8s.cert-manager.privateKey",
+      "detector": "config/kubernetes",
+      "file": "k8s/certificate.yaml",
+      "line": 9,
+      "snippet": "algorithm: ECDSA",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-256",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "cert-manager Certificate \"payments-api\" issues ECDSA P-256 keys. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "850c66b623b6",
+      "ruleId": "k8s.secret.tls-cert",
+      "detector": "config/kubernetes",
+      "file": "k8s/tls-secret.yaml",
+      "line": 9,
+      "snippet": "tls.crt: «base64 certificate»",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=api.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=api.acme-bank.example",
+        "serial": "459AF61990A3757B508ED38942951A314C9AC871",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2037-11-21T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "RSA signature (SHA-256)",
+          "base": "RSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "RSA-2048",
+          "base": "RSA",
+          "primitive": "pke",
+          "keySize": 2048
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Certificate \"api.acme-bank.example\" (Kubernetes Secret \"api-tls\") uses a RSA-2048 key, signed with RSA signature (SHA-256), valid until 2037-11-21. RSA is broken by Shor's algorithm on a large quantum computer. It stays valid after 2030, when NIST deprecates quantum-vulnerable algorithms.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "e486b709d75b",
+      "ruleId": "cs.rsa",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 9,
+      "snippet": "public static RSA SigningKey() => RSA.Create(2048);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "befc6b931698",
+      "ruleId": "cs.ecdsa",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 10,
+      "snippet": "public static ECDsa ExportKey() => ECDsa.Create(ECCurve.NamedCurves.nistP384);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-384",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-384",
+        "keySize": 384
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDSA P-384 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "f094090018de",
+      "ruleId": "java.kpg",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 21,
+      "snippet": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"EC\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "EC key P-384",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-384",
+        "keySize": 384
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "EC key P-384 in use. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "34fc2ee42036",
+      "ruleId": "java.keyagreement",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 42,
+      "snippet": "return KeyAgreement.getInstance(\"ECDH\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDH",
+        "base": "ECDH",
+        "primitive": "key-agree"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDH in use. ECDH is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition"
+    },
+    {
+      "id": "76d5e53a03f1",
+      "ruleId": "x509.keystore.certificate",
+      "detector": "x509",
+      "file": "services/ledger/src/main/resources/truststore.jks",
+      "line": 1,
+      "snippet": "keystore entry \"mobile-ec\"",
+      "asset": "certificate",
+      "algorithm": {
+        "name": "EC key P-256",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "cert": {
+        "subject": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "issuer": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+        "serial": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+        "notBefore": "2026-12-09T21:52:02.000Z",
+        "notAfter": "2028-01-10T21:52:02.000Z",
+        "signatureAlgorithm": {
+          "name": "ECDSA (SHA-256)",
+          "base": "ECDSA",
+          "primitive": "signature"
+        },
+        "publicKey": {
+          "name": "EC key P-256",
+          "base": "EC",
+          "primitive": "pke",
+          "curve": "nist/P-256",
+          "keySize": 256
+        },
+        "selfSigned": true
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Certificate \"mobile.acme-bank.example\" (keystore alias \"mobile-ec\") uses a EC key P-256 key, signed with ECDSA (SHA-256), valid until 2028-01-10. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; plan shorter lifetimes meanwhile"
+    },
+    {
+      "id": "5fc41990e078",
+      "ruleId": "py.rsa.keygen",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 16,
+      "snippet": "return rsa.generate_private_key(public_exponent=65537, key_size=2048)",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "b6b189104eba",
+      "ruleId": "py.ec.keygen",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 20,
+      "snippet": "return ec.generate_private_key(ec.SECP256R1())",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "EC key P-256",
+        "base": "EC",
+        "primitive": "pke",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "EC key P-256 in use. Elliptic-curve cryptography is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "9d8bac529f8c",
+      "ruleId": "py.ecdsa",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 24,
+      "snippet": "return key.sign(data, ec.ECDSA(hashes.SHA256()))",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA (SHA-256)",
+        "base": "ECDSA",
+        "primitive": "signature"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDSA (SHA-256) in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "37f60f0719a9",
+      "ruleId": "jwt.algorithm",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 45,
+      "snippet": "return jwt.encode(claims, private_key, algorithm=\"RS256\")",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA signature (SHA-256)",
+        "base": "RSA",
+        "primitive": "signature",
+        "padding": "pkcs1v15"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA signature (SHA-256) in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "4b10bc70b566",
+      "ruleId": "js.keygen",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 9,
+      "snippet": "return generateKeyPairSync(\"rsa\", {",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA-2048 in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing"
+    },
+    {
+      "id": "707b1d97ddc4",
+      "ruleId": "js.sign",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 15,
+      "snippet": "return createSign(\"RSA-SHA256\").update(body).sign(key, \"base64\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA signature (SHA-256)",
+        "base": "RSA",
+        "primitive": "signature"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "RSA signature (SHA-256) in use. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "cd62a31ca8af",
+      "ruleId": "js.webcrypto",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 27,
+      "snippet": "return webcrypto.subtle.generateKey({ name: \"ECDSA\", namedCurve: \"P-256\" }, true, [\"sign\", \"verify\"]);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-256",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDSA P-256 in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "e84a8ef296cf",
+      "ruleId": "jwt.algorithm",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 31,
+      "snippet": "return jwt.sign(claims, key, { algorithm: \"ES256\" });",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-256 (SHA-256)",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-256",
+        "keySize": 256
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "ECDSA P-256 (SHA-256) in use. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)"
+    },
+    {
+      "id": "4572ab3a3ef2",
+      "ruleId": "go.tls.hybrid",
+      "detector": "code/go",
+      "file": "gateway/main.go",
+      "line": 25,
+      "snippet": "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "X25519MLKEM768",
+        "base": "ML-KEM",
+        "primitive": "kem"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "hybrid",
+      "confidence": "high",
+      "message": "X25519MLKEM768 in use."
+    },
+    {
+      "id": "a27b344bd789",
+      "ruleId": "nginx.ssl_ecdh_curve",
+      "detector": "config/nginx",
+      "file": "infra/nginx/pq-edge.conf",
+      "line": 5,
+      "snippet": "ssl_ecdh_curve X25519MLKEM768:X25519;",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "groups": [
+          "X25519MLKEM768",
+          "X25519"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "hybrid",
+      "confidence": "high",
+      "message": "TLS key exchange offers a post-quantum hybrid group (X25519MLKEM768). Clients that support it get quantum-resistant key exchange."
+    },
+    {
+      "id": "eeb3980b1d8f",
+      "ruleId": "ssh.KexAlgorithms",
+      "detector": "config/ssh",
+      "file": "infra/ssh/sshd_config.d/10-pq.conf",
+      "line": 1,
+      "snippet": "KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ssh",
+        "groups": [
+          "mlkem768x25519-sha256",
+          "sntrup761x25519-sha512@openssh.com",
+          "curve25519-sha256"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "hybrid",
+      "confidence": "high",
+      "message": "SSH key exchange offers a post-quantum hybrid group (mlkem768x25519-sha256, sntrup761x25519-sha512@openssh.com). Clients that support it get quantum-resistant key exchange."
+    },
+    {
+      "id": "f4d6e1aed55d",
+      "ruleId": "ipsec.proposals",
+      "detector": "config/ipsec",
+      "file": "infra/vpn/swanctl.conf",
+      "line": 3,
+      "snippet": "proposals = aes256-sha384-x25519-ke1_mlkem768",
+      "asset": "protocol",
+      "protocol": {
+        "type": "ike",
+        "groups": [
+          "x25519",
+          "ke1_mlkem768"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "hybrid",
+      "confidence": "high",
+      "message": "IPsec/IKE key exchange offers a post-quantum hybrid group (ke1_mlkem768). Clients that support it get quantum-resistant key exchange."
+    },
+    {
+      "id": "9e9c08a7aefc",
+      "ruleId": "kms.key_spec",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 10,
+      "snippet": "key_spec = \"SYMMETRIC_DEFAULT\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "AES-256-GCM",
+        "base": "AES",
+        "primitive": "ae",
+        "keySize": 256,
+        "mode": "gcm"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "Cloud KMS key (SYMMETRIC_DEFAULT)."
+    },
+    {
+      "id": "a25706feaf53",
+      "ruleId": "kms.key_spec",
+      "detector": "config/terraform",
+      "file": "infra/terraform/kms.tf",
+      "line": 15,
+      "snippet": "key_spec  = \"ML_DSA_65\"",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ML-DSA-65",
+        "base": "ML-DSA",
+        "primitive": "signature"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "Cloud KMS key (ML_DSA_65)."
+    },
+    {
+      "id": "0332570dc060",
+      "ruleId": "openvpn.auth",
+      "detector": "config/openvpn",
+      "file": "infra/vpn/client.ovpn",
+      "line": 5,
+      "snippet": "auth SHA1",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "HMAC-SHA-1",
+        "base": "HMAC",
+        "primitive": "mac"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "OpenVPN packet authentication."
+    },
+    {
+      "id": "6acfc8483227",
+      "ruleId": "cs.pqc",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 14,
+      "snippet": "public static MLKem NextGen() => MLKem.GenerateKey(MLKemAlgorithm.MLKem768);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ML-KEM-768",
+        "base": "ML-KEM",
+        "primitive": "kem"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "ML-KEM-768 in use."
+    },
+    {
+      "id": "119133f5af32",
+      "ruleId": "java.cipher",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 38,
+      "snippet": "return Cipher.getInstance(\"AES/GCM/NoPadding\");",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "AES-GCM",
+        "base": "AES",
+        "primitive": "ae",
+        "mode": "gcm"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "AES-GCM in use."
+    },
+    {
+      "id": "505f54d43983",
+      "ruleId": "java.digest",
+      "detector": "code/java",
+      "file": "services/ledger/src/main/java/com/acme/ledger/Signer.java",
+      "line": 46,
+      "snippet": "return MessageDigest.getInstance(\"SHA-256\").digest(data);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-256",
+        "base": "SHA-2",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "SHA-256 in use."
+    },
+    {
+      "id": "a51b1705b340",
+      "ruleId": "py.hashes",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 24,
+      "snippet": "return key.sign(data, ec.ECDSA(hashes.SHA256()))",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-256",
+        "base": "SHA-2",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "SHA-256 in use."
+    },
+    {
+      "id": "65aefee34c04",
+      "ruleId": "py.hashlib",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 37,
+      "snippet": "return hashlib.sha256(data).hexdigest()",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-256",
+        "base": "SHA-2",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "SHA-256 in use."
+    },
+    {
+      "id": "2d4dc36e0aeb",
+      "ruleId": "py.hmac",
+      "detector": "code/python",
+      "file": "services/payments/app.py",
+      "line": 41,
+      "snippet": "return hmac.new(secret, body, hashlib.sha1).hexdigest()",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "HMAC-SHA-1",
+        "base": "HMAC",
+        "primitive": "mac"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "HMAC-SHA-1 in use."
+    },
+    {
+      "id": "d6ffefe03eca",
+      "ruleId": "js.cipher",
+      "detector": "code/js",
+      "file": "web/src/auth.ts",
+      "line": 23,
+      "snippet": "return createCipheriv(\"aes-256-gcm\", key, iv);",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "AES-256-GCM",
+        "base": "AES",
+        "primitive": "ae",
+        "keySize": 256,
+        "mode": "gcm"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "AES-256-GCM in use."
+    },
+    {
+      "id": "e06aab674183",
+      "ruleId": "nginx.ssl_protocols",
+      "detector": "config/nginx",
+      "file": "infra/nginx/pq-edge.conf",
+      "line": 4,
+      "snippet": "ssl_protocols TLSv1.3;",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "versions": [
+          "TLS 1.3"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "info",
+      "confidence": "high",
+      "message": "Allows TLS 1.3."
+    },
+    {
+      "id": "73a1e0875cae",
+      "ruleId": "openssl.MinProtocol",
+      "detector": "config/openssl",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 6,
+      "snippet": "MinProtocol = TLSv1.2",
+      "asset": "protocol",
+      "protocol": {
+        "type": "tls",
+        "versions": [
+          "TLS 1.2"
+        ]
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "info",
+      "confidence": "high",
+      "message": "Allows TLS 1.2."
+    },
+    {
+      "id": "c69acb50e40e",
+      "ruleId": "k8s.secret",
+      "detector": "config/kubernetes",
+      "file": "k8s/db-secret.yaml",
+      "line": 12,
+      "snippet": "kind: Secret",
+      "asset": "related-crypto-material",
+      "material": {
+        "type": "credential"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "info",
+      "confidence": "medium",
+      "message": "Kubernetes Secret \"placeholder\" (Opaque) is defined with keys api-token but no literal values."
+    },
+    {
+      "id": "99a9c6acc7f4",
+      "ruleId": "cs.tls",
+      "detector": "code/csharp",
+      "file": "reporting/Crypto.cs",
+      "line": 13,
+      "snippet": "public static SslProtocols Protocols = SslProtocols.Tls12;",
+      "asset": "protocol",
+      "algorithm": {
+        "name": "TLS 1.2",
+        "base": "TLS1.2",
+        "primitive": "other"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "info",
+      "confidence": "high",
+      "message": "TLS 1.2 in use."
+    },
+    {
+      "id": "a64562651776",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "3DES",
+        "base": "3DES",
+        "primitive": "block-cipher",
+        "keySize": 168
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Clause 3.1 requires 3DES (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. 3DES is weak on ordinary computers (small key or block size, or known biases).",
+      "replacement": "AES-256-GCM",
+      "contract": {
+        "page": 1,
+        "clause": "3.1",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "a64562651776",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-1024",
+        "base": "RSA",
+        "primitive": "pke",
+        "keySize": 1024
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Clause 3.1 requires RSA-1024 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing",
+      "contract": {
+        "page": 1,
+        "clause": "3.1",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "b79c39b2c471",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 7,
+      "snippet": "3.2 File integrity shall be verified with SHA-1 checksums.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "SHA-1",
+        "base": "SHA-1",
+        "primitive": "hash"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Clause 3.2 requires SHA-1 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. SHA-1 has practical collision attacks on ordinary computers.",
+      "replacement": "SHA-256 or SHA-3",
+      "contract": {
+        "page": 1,
+        "clause": "3.2",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "6fb75c87963a",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 8,
+      "snippet": "3.3 The SFTP server shall support the diffie-hellman-group1-sha1 key exchange for compatibility with the Partner's systems.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "DH-1024",
+        "base": "FFDH",
+        "primitive": "key-agree",
+        "keySize": 1024
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "risk": "classically-weak",
+      "confidence": "high",
+      "message": "Clause 3.3 requires DH-1024 (with Harbor File Exchange LLC (fictional)), so changing it needs the other party. Diffie-Hellman is broken by Shor's algorithm on a large quantum computer. Diffie-Hellman groups under 2048 bits are already too weak today.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition",
+      "contract": {
+        "page": 1,
+        "clause": "3.3",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "56b74ec05cb6",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "snippet": "5.1 Settlement Files exchanged under this Agreement shall be signed using RSA-2048 with SHA-256 and verified by the receiving party before processing.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "RSA-2048 signature (SHA-256)",
+        "base": "RSA",
+        "primitive": "signature",
+        "keySize": 2048
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Clause 5.1 requires RSA-2048 signature (SHA-256) (with Bluefin Payments Ltd. (fictional)), so changing it needs the other party. RSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "contract": {
+        "page": 1,
+        "clause": "5.1",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "ba1152b6d623",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 9,
+      "snippet": "5.2 All connections to the Provider API must use TLS 1.2 or higher with ECDHE key exchange.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDH",
+        "base": "ECDH",
+        "primitive": "key-agree"
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Clause 5.2 requires ECDH (with Bluefin Payments Ltd. (fictional)), so changing it needs the other party. ECDH is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-KEM-768, or a hybrid such as X25519MLKEM768 during the transition",
+      "contract": {
+        "page": 1,
+        "clause": "5.2",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "1088355b0fde",
+      "ruleId": "contract.algorithm-mandate",
+      "detector": "contract",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "snippet": "4.1 Firmware updates shall be signed with ECDSA P-384 in accordance with FIPS 186-4.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ECDSA P-384",
+        "base": "ECDSA",
+        "primitive": "signature",
+        "curve": "nist/P-384",
+        "keySize": 384
+      },
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "risk": "quantum-vulnerable",
+      "confidence": "high",
+      "message": "Clause 4.1 requires ECDSA P-384 (with Keystone HSM Systems Inc. (fictional)), so changing it needs the other party. ECDSA is broken by Shor's algorithm on a large quantum computer.",
+      "replacement": "ML-DSA-65 (or SLH-DSA for long-lived roots of trust)",
+      "contract": {
+        "page": 1,
+        "clause": "4.1",
+        "counterparty": "Keystone HSM Systems Inc. (fictional)",
+        "kind": "algorithm-mandate"
+      }
+    },
+    {
+      "id": "a8adbfafa463",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 8,
+      "snippet": "5.1 Settlement Files exchanged under this Agreement shall be signed using RSA-2048 with SHA-256 and verified by the receiving party before processing.",
+      "contract": {
+        "page": 1,
+        "clause": "5.1",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "no-crypto-agility"
+      },
+      "ruleId": "contract.no-crypto-agility",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "This contract requires quantum-vulnerable or weak algorithms and has no crypto-agility or post-quantum clause, so a migration depends on renegotiation.",
+      "replacement": "Add a crypto-agility clause: either party may require a move to NIST post-quantum algorithms (FIPS 203/204/205) within a set period."
+    },
+    {
+      "id": "f2cfa61f6b8b",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 11,
+      "snippet": "5.4 The Provider shall store all signing keys in hardware security modules validated to FIPS 140-2 Level 3.",
+      "contract": {
+        "page": 1,
+        "clause": "5.4",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "fips-140-2"
+      },
+      "ruleId": "contract.fips-140-2",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "Clause 5.4 requires FIPS 140-2 validated modules. NIST's CMVP says FIPS 140-2 modules can be used for new systems only until September 21, 2026; after that the certificates move to the Historical List and remain usable for existing systems only.",
+      "replacement": "Require FIPS 140-3 validated modules, with a roadmap to modules that implement FIPS 203/204/205."
+    },
+    {
+      "id": "513461eefdf3",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 12,
+      "snippet": "5.5 Neither party shall modify the cryptographic algorithms, key lengths or protocols specified in this Section 5 without the prior written consent of the other party.",
+      "contract": {
+        "page": 1,
+        "clause": "5.5",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "change-lock"
+      },
+      "ruleId": "contract.change-lock",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "Clause 5.5 forbids changing algorithms, key lengths or protocols without the other party's written consent, so every post-quantum change needs an amendment.",
+      "replacement": "Add an exception allowing either party to move to NIST-approved post-quantum or hybrid algorithms on notice."
+    },
+    {
+      "id": "dc5d8194e01b",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 13,
+      "snippet": "5.6 Signing certificates issued under this Agreement shall have a validity period of five (5) years.",
+      "contract": {
+        "page": 1,
+        "clause": "5.6",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "long-key-lifetime"
+      },
+      "ruleId": "contract.long-key-lifetime",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "Clause 5.6 sets a 5-year lifetime for keys or certificates, while this contract requires quantum-vulnerable algorithms. Keys issued near the end of 2030 would stay in use well past NIST's 2030 deprecation date.",
+      "replacement": "Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time."
+    },
+    {
+      "id": "2a8ced968987",
+      "detector": "contract",
+      "file": "contracts/bluefin-payments-msa.docx",
+      "line": 15,
+      "snippet": "9.1 This Agreement commences on the Effective Date and continues for an initial term of seven (7) years, and thereafter automatically renews for successive one (1) year periods unless either party gives notice of non-renewal.",
+      "contract": {
+        "page": 1,
+        "clause": "9.1",
+        "counterparty": "Bluefin Payments Ltd. (fictional)",
+        "kind": "term-past-2030"
+      },
+      "ruleId": "contract.term-past-2030",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "The agreement runs until 2032-01-15 and then renews automatically, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires RSA-2048 signature (SHA-256), ECDH.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal."
+    },
+    {
+      "id": "570a8d763e87",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 4,
+      "snippet": "1.1 This Agreement is effective from June 1, 2018 and renews automatically for successive one (1) year terms unless either party gives ninety (90) days written notice.",
+      "contract": {
+        "page": 1,
+        "clause": "1.1",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "term-past-2030"
+      },
+      "ruleId": "contract.term-past-2030",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "The agreement renews automatically with no end date, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires 3DES, RSA-1024, SHA-1, DH-1024.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal."
+    },
+    {
+      "id": "85afbaaf0041",
+      "detector": "contract",
+      "file": "contracts/harbor-file-exchange-2018.pdf",
+      "line": 6,
+      "snippet": "3.1 Files shall be encrypted using Triple DES (3DES) in CBC mode with PGP keys of at least 1024 bits.",
+      "contract": {
+        "page": 1,
+        "clause": "3.1",
+        "counterparty": "Harbor File Exchange LLC (fictional)",
+        "kind": "no-crypto-agility"
+      },
+      "ruleId": "contract.no-crypto-agility",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "This contract requires quantum-vulnerable or weak algorithms and has no crypto-agility or post-quantum clause, so a migration depends on renegotiation.",
+      "replacement": "Add a crypto-agility clause: either party may require a move to NIST post-quantum algorithms (FIPS 203/204/205) within a set period."
+    },
+    {
+      "id": "e4bc87eaea9e",
+      "detector": "contract",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 5,
+      "snippet": "2.1 This Agreement is effective from July 1, 2024 and remains in force through December 31, 2034.",
+      "contract": {
+        "page": 1,
+        "clause": "2.1",
+        "counterparty": "Keystone HSM Systems Inc. (fictional)",
+        "kind": "term-past-2030"
+      },
+      "ruleId": "contract.term-past-2030",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "The agreement runs until 2034-12-31, past NIST's planned deprecation of quantum-vulnerable algorithms after 2030 (NIST IR 8547), while it requires ECDSA P-384.",
+      "replacement": "Add post-quantum migration milestones before the end of 2030, or renegotiate the security schedule at the next renewal."
+    },
+    {
+      "id": "e984ad43ac9d",
+      "detector": "contract",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 7,
+      "snippet": "4.1 Firmware updates shall be signed with ECDSA P-384 in accordance with FIPS 186-4.",
+      "contract": {
+        "page": 1,
+        "clause": "4.1",
+        "counterparty": "Keystone HSM Systems Inc. (fictional)",
+        "kind": "fips-186-4"
+      },
+      "ruleId": "contract.fips-186-4",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "Clause 4.1 cites FIPS 186-4 (or older), which NIST withdrew on February 3, 2024 and replaced with FIPS 186-5.",
+      "replacement": "Cite FIPS 186-5 for classical signatures and FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for post-quantum signatures."
+    },
+    {
+      "id": "9018dfd2ebae",
+      "detector": "contract",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 9,
+      "snippet": "4.3 Firmware signing keys shall be rotated every five (5) years during a witnessed key ceremony.",
+      "contract": {
+        "page": 1,
+        "clause": "4.3",
+        "counterparty": "Keystone HSM Systems Inc. (fictional)",
+        "kind": "long-key-lifetime"
+      },
+      "ruleId": "contract.long-key-lifetime",
+      "asset": "related-crypto-material",
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "contract-gap",
+      "confidence": "high",
+      "message": "Clause 4.3 sets a 5-year lifetime for keys or certificates, while this contract requires quantum-vulnerable algorithms. Keys issued near the end of 2030 would stay in use well past NIST's 2030 deprecation date.",
+      "replacement": "Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time."
+    },
+    {
+      "id": "7041de0b7b06",
+      "ruleId": "contract.pqc-commitment",
+      "detector": "contract",
+      "file": "contracts/cirrus-hosting-dpa.pdf",
+      "line": 8,
+      "snippet": "6.2 Data in transit shall be protected with TLS 1.3. Provider shall enable hybrid post-quantum key exchange (X25519MLKEM768) on all customer-facing endpoints where the client supports it.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "X25519MLKEM768",
+        "base": "ML-KEM",
+        "primitive": "kem"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "hybrid",
+      "confidence": "high",
+      "message": "Clause 6.2 commits Cirrus Hosting Inc. (fictional) to X25519MLKEM768.",
+      "contract": {
+        "page": 1,
+        "clause": "6.2",
+        "counterparty": "Cirrus Hosting Inc. (fictional)",
+        "kind": "pqc-commitment"
+      }
+    },
+    {
+      "id": "791032d5fb72",
+      "ruleId": "contract.pqc-commitment",
+      "detector": "contract",
+      "file": "contracts/keystone-hsm-support.docx",
+      "line": 8,
+      "snippet": "4.2 Vendor will provide firmware supporting ML-DSA (FIPS 204) within six (6) months of the module's FIPS 140-3 validation.",
+      "asset": "algorithm",
+      "algorithm": {
+        "name": "ML-DSA",
+        "base": "ML-DSA",
+        "primitive": "signature"
+      },
+      "quantumVulnerable": false,
+      "classicallyWeak": false,
+      "risk": "quantum-safe",
+      "confidence": "high",
+      "message": "Clause 4.2 commits Keystone HSM Systems Inc. (fictional) to ML-DSA.",
+      "contract": {
+        "page": 1,
+        "clause": "4.2",
+        "counterparty": "Keystone HSM Systems Inc. (fictional)",
+        "kind": "pqc-commitment"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "file": "contracts/scanned-addendum.pdf",
+      "message": "No text layer on 1 page(s): this looks like a scanned image. OCR is not supported, so this document was not analysed."
+    }
+  ],
+  "contractsScanned": 5
+}

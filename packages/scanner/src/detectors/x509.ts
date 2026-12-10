@@ -1,8 +1,9 @@
-import { X509Certificate, createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
-import { A, algoFinding, assess, curve, riskOf } from "../catalog.js";
-import { snippet } from "../redact.js";
-import type { Algo, CertInfo, Finding } from "../types.js";
-import { TEST_PATH } from "./secrets.js";
+import { X509Certificate, type KeyObject } from "node:crypto";
+import { A, algoFinding, assess, curve, riskOf } from "../catalog.ts";
+import { snippet } from "../redact.ts";
+import type { Algo, CertInfo, Finding } from "../types.ts";
+import { scanKeyText } from "./keys.ts";
+import { TEST_PATH } from "./secrets.ts";
 
 type F = Omit<Finding, "id">;
 
@@ -101,50 +102,6 @@ export function certFinding(der: Buffer, file: string, line: number, shownLine: 
   };
 }
 
-function materialFinding(kind: "private-key" | "public-key", algo: Algo, file: string, line: number, shownLine: string, extra = ""): F {
-  const a = assess(algo);
-  const priv = kind === "private-key";
-  return {
-    ruleId: priv ? "secrets.private-key" : "x509.public-key", detector: priv ? "secrets" : "x509", file, line, snippet: snippet(shownLine),
-    asset: "related-crypto-material", algorithm: algo, material: { type: kind, size: algo.keySize },
-    quantumVulnerable: a.quantumVulnerable, classicallyWeak: a.classicallyWeak,
-    risk: riskOf({ ...a, secret: priv }), confidence: priv && TEST_PATH.test(file) ? "low" : "high",
-    message: priv
-      ? `A ${algo.name} private key is committed in this file${extra}. ${TEST_PATH.test(file) ? "It is in a test or example path, so it is probably a test key; confirm it isn't used anywhere real." : "Anyone with read access to the repository has it: rotate it and move it to a secrets manager."} ${a.reasons.join(" ")}`.trim()
-      : `${algo.name} public key${extra}. ${a.reasons.join(" ")}`.trim(),
-    replacement: priv ? "Rotate the key, store it in a secrets manager, then plan its post-quantum replacement" : a.replacement,
-  };
-}
-
-// ---------- OpenSSH key formats ----------
-function sshString(buf: Buffer, off: number) { const n = buf.readUInt32BE(off); return { v: buf.subarray(off + 4, off + 4 + n), next: off + 4 + n }; }
-export function sshPublicKeyAlgo(blob: Buffer): Algo {
-  const t = sshString(blob, 0);
-  const type = t.v.toString();
-  if (type === "ssh-rsa") {
-    const e = sshString(blob, t.next);
-    const n = sshString(blob, e.next).v;
-    const bits = (n.length - (n[0] === 0 ? 1 : 0)) * 8;
-    return A.rsa(Math.round(bits / 256) * 256 || bits);
-  }
-  if (type === "ssh-dss") return A.dsa(1024);
-  if (type.startsWith("ecdsa-sha2-")) return A.ecdsa(curve(type.slice(11)));
-  if (type === "ssh-ed25519") return A.ed25519();
-  if (type === "ssh-ed448") return A.ed448();
-  return A.other(type, "signature");
-}
-function opensshPrivateAlgo(der: Buffer): { algo: Algo; encrypted: boolean } | null {
-  const magic = "openssh-key-v1\0";
-  if (der.subarray(0, magic.length).toString("latin1") !== magic) return null;
-  let off = magic.length;
-  const cipher = sshString(der, off); off = cipher.next;
-  const kdf = sshString(der, off); off = kdf.next;
-  off = sshString(der, off).next; // kdf options
-  off += 4; // number of keys
-  const pub = sshString(der, off).v;
-  return { algo: sshPublicKeyAlgo(pub), encrypted: cipher.v.toString() !== "none" };
-}
-
 // ---------- Java keystores (JKS / JCEKS): certificates are stored unencrypted ----------
 export function parseJks(buf: Buffer): { certs: { alias: string; der: Buffer }[]; privateKeys: string[]; secretKeys: string[] } | null {
   const magic = buf.readUInt32BE(0);
@@ -193,45 +150,23 @@ export function scanKeysAndCerts(file: string, bytes: Buffer, text: string | nul
     return out;
   }
 
+  // Certificates need node:crypto; keys are parsed by keys.ts, which the browser build shares.
   const lineOf = (idx: number) => text.slice(0, idx).split("\n").length;
   for (const m of text.matchAll(PEM)) {
-    const label = m[1];
+    if (m[1] !== "CERTIFICATE" && m[1] !== "TRUSTED CERTIFICATE") continue;
     const line = lineOf(m.index!);
-    const der = Buffer.from(m[2].replace(/^[\w-]+:.*$/gm, "").replace(/\s+/g, ""), "base64");
-    const sl = shown[line - 1] ?? `-----BEGIN ${label}-----`;
-    if (label === "CERTIFICATE" || label === "TRUSTED CERTIFICATE") {
-      const f = certFinding(der, file, line, sl);
-      if (f) out.push(f);
-    } else if (/PRIVATE KEY$/.test(label)) {
-      let algo: Algo = A.other("Private key", "unknown");
-      let extra = "";
-      if (label === "OPENSSH PRIVATE KEY") {
-        const o = opensshPrivateAlgo(der);
-        if (o) { algo = o.algo; extra = o.encrypted ? " (passphrase-protected)" : ""; }
-      } else if (label === "ENCRYPTED PRIVATE KEY" || /Proc-Type:.*ENCRYPTED/.test(m[2])) {
-        extra = " (passphrase-protected; algorithm not visible)";
-      } else {
-        try { algo = keyAlgo(createPrivateKey({ key: m[0], format: "pem" })); } catch { /* unknown format */ }
-      }
-      out.push(materialFinding("private-key", algo, file, line, sl, extra));
-    } else if (label === "PUBLIC KEY" || label === "RSA PUBLIC KEY") {
-      try { out.push(materialFinding("public-key", keyAlgo(createPublicKey({ key: m[0], format: "pem" })), file, line, sl)); } catch { /* skip */ }
-    }
+    const f = certFinding(Buffer.from(m[2].replace(/^[\w-]+:.*$/gm, "").replace(/\s+/g, ""), "base64"), file, line, shown[line - 1] ?? `-----BEGIN ${m[1]}-----`);
+    if (f) out.push(f);
   }
-
-  // OpenSSH public keys: authorized_keys, known_hosts, *.pub
-  if (/(^|\/)(authorized_keys2?|known_hosts)$|\.pub$/.test(lower)) {
-    text.split("\n").forEach((l, i) => {
-      const m = l.match(/(?:^|\s)(ssh-rsa|ssh-dss|ssh-ed25519|ssh-ed448|ecdsa-sha2-nistp(?:256|384|521))\s+([A-Za-z0-9+/]{40,}={0,3})/);
-      if (!m) return;
-      try {
-        const algo = sshPublicKeyAlgo(Buffer.from(m[2], "base64"));
-        const host = /known_hosts$/.test(lower) ? " (host key)" : /authorized_keys/.test(lower) ? " (authorized login key)" : "";
-        out.push({ ...materialFinding("public-key", algo, file, i + 1, l.replace(m[2], m[2].slice(0, 12) + "…"), host), ruleId: "ssh.public-key", detector: "config/ssh" });
-      } catch { /* malformed */ }
-    });
-  }
+  out.push(...scanKeyText(file, text, redacted ?? text));
   return out;
 }
 
 export { algoFinding };
+
+/** Node-only: certificate inside a Kubernetes TLS Secret's base64 `tls.crt`. Registered as hooks.k8sCert by scan.ts. */
+export function k8sCertFromBase64(v: string, file: string, line: number, shown: string, where: string): F | null {
+  const pem = Buffer.from(v, "base64").toString("utf8");
+  const der = pem.match(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/)?.[1];
+  return der ? certFinding(Buffer.from(der.replace(/\s+/g, ""), "base64"), file, line, shown, where) : null;
+}

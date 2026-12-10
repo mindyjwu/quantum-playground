@@ -1,12 +1,12 @@
 // Migration plan: one item per finding, with score, wave, effort, owner and the references that apply.
 // Deterministic by default. If an AI provider ran (see ai/analyze.ts), its explanation, effort and verdict are added
 // next to the rule-based ones and marked as AI output; the risk score and priority never come from the AI.
-import { BRAND } from "./brand.js";
-import { RISK_ORDER } from "./catalog.js";
-import type { OwnerAssignment } from "./owners.js";
-import { scoreFinding, type Factor, type Priority } from "./risk.js";
-import type { RegRef, SectorProfile } from "./sectors.js";
-import type { Finding, ScanResult } from "./types.js";
+import { BRAND } from "./brand.ts";
+import { RISK_ORDER } from "./catalog.ts";
+import type { OwnerAssignment } from "./owners.ts";
+import { scoreFinding, type Factor, type Priority } from "./risk.ts";
+import type { RegRef, SectorProfile } from "./sectors.ts";
+import type { Finding, ScanResult } from "./types.ts";
 
 export type Size = "S" | "M" | "L" | "XL";
 export interface Effort { size: Size; days: [number, number]; basis: string }
@@ -135,7 +135,7 @@ export function buildPlan(p: PlanInput): Plan {
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
     refs: p.sector.refs, deadlines: p.sector.deadlines, items,
     warnings: p.result.warnings ?? [],
-    contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract").map((i) => i.file)).size },
+    contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract" && i.risk !== "hybrid").map((i) => i.file)).size },
     summary: {
       total: actionable.length, byPriority, byWave, effortDays: [round(effortDays[0]), round(effortDays[1])],
       unowned: actionable.filter((i) => !i.owner.owner).length, ai: p.aiMeta ?? { used: false },

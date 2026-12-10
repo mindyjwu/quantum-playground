@@ -1,6 +1,6 @@
-import { createHash, randomUUID } from "node:crypto";
-import { BRAND } from "../brand.js";
-import type { Algo, Finding, ScanResult } from "../types.js";
+import { sha256Hex } from "../hash.ts";
+import { BRAND } from "../brand.ts";
+import type { Algo, Finding, ScanResult } from "../types.ts";
 
 /** CycloneDX 1.7 Cryptographic Bill of Materials. Validated against the official schema in tests. */
 export const CBOM_SPEC = "1.7";
@@ -83,7 +83,7 @@ export function toCbom(r: ScanResult, opts: { serial?: string } = {}) {
       c.evidence.occurrences.push(occurrence(f));
       if (!c.properties.length) c.properties = props(f);
     } else if (f.asset === "certificate" && f.cert) {
-      const ref = `crypto/certificate/${createHash("sha256").update(f.cert.subject + f.cert.serial).digest("hex").slice(0, 12)}`;
+      const ref = `crypto/certificate/${sha256Hex(f.cert.subject + f.cert.serial).slice(0, 12)}`;
       const existing = components.get(ref);
       if (existing) { existing.evidence.occurrences.push(occurrence(f)); continue; }
       const keyRef = algoRef(f.cert.publicKey);
@@ -125,7 +125,7 @@ export function toCbom(r: ScanResult, opts: { serial?: string } = {}) {
   }
   return {
     $schema: "http://cyclonedx.org/schema/bom-1.7.schema.json",
-    bomFormat: "CycloneDX", specVersion: CBOM_SPEC, serialNumber: `urn:uuid:${opts.serial ?? randomUUID()}`, version: 1,
+    bomFormat: "CycloneDX", specVersion: CBOM_SPEC, serialNumber: `urn:uuid:${opts.serial ?? globalThis.crypto.randomUUID()}`, version: 1,
     metadata: {
       timestamp: r.startedAt,
       tools: { components: [{ type: "application", name: BRAND.name, version: BRAND.version }] },

@@ -1,35 +1,24 @@
 import { resolve } from "node:path";
-import { BRAND } from "./brand.js";
-import { RISK_ORDER, findingId } from "./catalog.js";
-import { langOf, scanCode } from "./detectors/code.js";
-import { scanConfig } from "./detectors/config.js";
-import { scanSecrets } from "./detectors/secrets.js";
-import { scanKeysAndCerts } from "./detectors/x509.js";
-import { redactKeepLines } from "./redact.js";
-import type { Finding, ScanResult } from "./types.js";
-import { walk } from "./walk.js";
+import { BRAND } from "./brand.ts";
+import { sortFindings } from "./catalog.ts";
+import { scanTextCore } from "./scan-core.ts";
+import { hooks } from "./detectors/hooks.ts";
+import { k8sCertFromBase64, scanKeysAndCerts } from "./detectors/x509.ts";
+import { redactKeepLines } from "./redact.ts";
+import type { Finding, ScanResult } from "./types.ts";
+import { walk } from "./walk.ts";
+
+hooks.k8sCert ??= k8sCertFromBase64;
 
 export interface ScanOptions { includeVendor?: boolean; now?: Date }
 
 /** Scan one file's contents. Exposed for tests and for the web demo, which has no filesystem. */
 export function scanText(file: string, bytes: Buffer, text: string | null): Finding[] {
   const redacted = text === null ? null : redactKeepLines(text);
-  const raw: Omit<Finding, "id">[] = [];
-  raw.push(...scanKeysAndCerts(file, bytes, text, redacted));
-  if (text !== null && redacted !== null) {
-    if (langOf(file)) raw.push(...scanCode(file, text, redacted));
-    else raw.push(...scanConfig(file, text, redacted));
-    raw.push(...scanSecrets(file, text, redacted));
-  }
-  // A secret already reported by a more specific detector (k8s Secret, keystore) on the same line is not repeated.
-  const specific = new Set(raw.filter((f) => f.risk === "secret-exposed" && f.detector !== "secrets").map((f) => f.line));
-  const kept = raw.filter((f) => !(f.detector === "secrets" && f.ruleId === "secrets.k8s-secret-value" && specific.has(f.line)));
-  return kept.map((f) => ({ id: findingId(f), ...f }));
+  return scanTextCore(file, text, scanKeysAndCerts(file, bytes, text, redacted), redacted);
 }
 
-export function sortFindings(fs: Finding[]): Finding[] {
-  return [...fs].sort((a, b) => RISK_ORDER.indexOf(a.risk) - RISK_ORDER.indexOf(b.risk) || a.file.localeCompare(b.file) || a.line - b.line || a.ruleId.localeCompare(b.ruleId));
-}
+export { sortFindings };
 
 export function scan(root: string, opts: ScanOptions = {}): ScanResult {
   const abs = resolve(root);

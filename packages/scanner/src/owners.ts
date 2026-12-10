@@ -112,7 +112,8 @@ export class OwnerResolver {
   private blameCache = new Map<string, Map<number, BlameLine> | null>();
   private logCache = new Map<string, OwnerEvidence | null>();
 
-  constructor(private root: string, opts: { git?: boolean } = {}) {
+  private root: string;
+  constructor(root: string, opts: { git?: boolean } = {}) {
     this.root = resolve(root);
     for (const p of CODEOWNERS_PLACES) {
       const f = join(this.root, p);

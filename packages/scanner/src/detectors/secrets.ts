@@ -1,7 +1,7 @@
-import { findSecrets } from "../redact.js";
-import { snippet } from "../redact.js";
-import type { Finding } from "../types.js";
-import { langOf } from "./code.js";
+import { findSecrets } from "../redact.ts";
+import { snippet } from "../redact.ts";
+import type { Finding } from "../types.ts";
+import { langOf } from "./code.ts";
 
 /** Test, example and fixture folders usually hold deliberate test data. Still reported, at low confidence. */
 export const TEST_PATH = /(^|\/)(tests?|spec|specs|__tests__|testdata|test-data|fixtures?|examples?|samples?)(\/|$)|[._-](test|spec)\.[a-z]+$/i;

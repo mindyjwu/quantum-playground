@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { scanContracts } from "./contracts/index.js";
-import { scan } from "./scan.js";
-import type { Finding } from "./types.js";
+import { scanContracts } from "./contracts/index.ts";
+import { scan } from "./scan.ts";
+import type { Finding } from "./types.ts";
 
 export interface Expected { file: string; line: number; ruleId: string; risk?: string; algorithm?: string }
 export interface Score { tp: number; fp: number; fn: number; precision: number; recall: number }

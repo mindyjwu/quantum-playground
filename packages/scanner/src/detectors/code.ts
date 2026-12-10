@@ -1,7 +1,7 @@
-import { A, algoFinding, curve, normHash } from "../catalog.js";
-import { snippet } from "../redact.js";
-import type { Algo, Confidence, Finding } from "../types.js";
-import { stripComments } from "./strip.js";
+import { A, algoFinding, curve, normHash } from "../catalog.ts";
+import { snippet } from "../redact.ts";
+import type { Algo, Confidence, Finding } from "../types.ts";
+import { stripComments } from "./strip.ts";
 
 export type Lang = "python" | "java" | "js" | "go" | "csharp";
 

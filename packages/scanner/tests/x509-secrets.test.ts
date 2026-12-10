@@ -2,7 +2,8 @@ import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { certSignatureOid, parseJks, sshPublicKeyAlgo } from "../src/detectors/x509.js";
+import { certSignatureOid, parseJks } from "../src/detectors/x509.js";
+import { sshPublicKeyAlgo } from "../src/detectors/keys.js";
 import { findSecrets, redact, redactKeepLines, snippet } from "../src/redact.js";
 import { scanText } from "../src/scan.js";
 

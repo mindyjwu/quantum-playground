@@ -4,11 +4,11 @@
 // What is sent: rule id, file path, line, algorithm name, risk label and the one-line snippet, all already
 // redacted, then checked again by guarded(). Never sent: secret findings, owner names, emails, git history,
 // whole files.
-import { redact } from "../redact.js";
-import type { AiNote, Effort, Size } from "../plan.js";
-import { whatOf } from "../plan.js";
-import type { Finding } from "../types.js";
-import { assertNoSecrets, guarded, type JsonRequest, type LlmProvider } from "./provider.js";
+import { redact } from "../redact.ts";
+import type { AiNote, Effort, Size } from "../plan.ts";
+import { whatOf } from "../plan.ts";
+import type { Finding } from "../types.ts";
+import { assertNoSecrets, guarded, type JsonRequest, type LlmProvider } from "./provider.ts";
 
 export const SYSTEM_PROMPT = `You review findings from QSafe, a deterministic scanner that finds quantum-vulnerable and weak cryptography in source code and configuration.
 

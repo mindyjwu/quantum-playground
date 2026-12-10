@@ -1,5 +1,5 @@
-import type { Algo, Confidence, Finding, Primitive, Risk } from "./types.js";
-import { createHash } from "node:crypto";
+import type { Algo, Confidence, Finding, Primitive, Risk } from "./types.ts";
+import { sha256Hex } from "./hash.ts";
 
 /** Map common curve spellings to CycloneDX ellipticCurvesEnum values. */
 const CURVES: Record<string, string> = {
@@ -119,4 +119,8 @@ export function algoFinding(p: { ruleId: string; detector: string; file: string;
 }
 
 export const findingId = (f: Pick<Finding, "ruleId" | "file" | "line" | "snippet">) =>
-  createHash("sha256").update(`${f.ruleId}|${f.file}|${f.line}|${f.snippet.trim()}`).digest("hex").slice(0, 12);
+  sha256Hex(`${f.ruleId}|${f.file}|${f.line}|${f.snippet.trim()}`).slice(0, 12);
+
+export function sortFindings(fs: Finding[]): Finding[] {
+  return [...fs].sort((a, b) => RISK_ORDER.indexOf(a.risk) - RISK_ORDER.indexOf(b.risk) || a.file.localeCompare(b.file) || a.line - b.line || a.ruleId.localeCompare(b.ruleId));
+}

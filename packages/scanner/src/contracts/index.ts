@@ -1,14 +1,14 @@
 // Contract scanning entry point: find documents, extract text, run clause rules, and name an owner for each one.
 import { lstatSync, readdirSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
-import { sortFindings } from "../scan.js";
-import type { OwnerAssignment, OwnerEvidence } from "../owners.js";
-import type { Finding } from "../types.js";
-import { CONTRACT_EXT, extractContract, type ContractDoc } from "./extract.js";
-import { contractContext, scanContract, type ContractContext } from "./rules.js";
+import { sortFindings } from "../scan.ts";
+import type { OwnerAssignment, OwnerEvidence } from "../owners.ts";
+import type { Finding } from "../types.ts";
+import { CONTRACT_EXT, extractContract, type ContractDoc } from "./extract.ts";
+import { contractContext, scanContract, type ContractContext } from "./rules.ts";
 
-export { CONTRACT_EXT, extractContract, type ContractDoc } from "./extract.js";
-export { contractContext, scanContract, mentions, CONTRACT_HORIZON, type ContractContext } from "./rules.js";
+export { CONTRACT_EXT, extractContract, type ContractDoc } from "./extract.ts";
+export { contractContext, scanContract, mentions, CONTRACT_HORIZON, type ContractContext } from "./rules.ts";
 
 const MAX_DOCS = 2000;
 const SKIP_DIRS = new Set([".git", "node_modules"]);

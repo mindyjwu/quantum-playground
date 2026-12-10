@@ -20,7 +20,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "eval": "npm run build --silent && node dist/eval.js"
+    "eval": "npm run build --silent && node dist/eval.js",
+    "web-demo": "node --experimental-strip-types --no-warnings scripts/web-demo.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
@@ -32,5 +33,15 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
     "pdfjs-dist": "^6.5.438"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    }
   }
 }

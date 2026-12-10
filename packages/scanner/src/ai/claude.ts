@@ -1,6 +1,6 @@
 // Claude provider, using the official Anthropic SDK. Loaded only when --ai is used, so the scanner itself keeps
 // zero runtime dependencies. Credentials come from the environment (ANTHROPIC_API_KEY) or an `ant auth login` profile.
-import type { JsonRequest, LlmProvider } from "./provider.js";
+import type { JsonRequest, LlmProvider } from "./provider.ts";
 
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
 
