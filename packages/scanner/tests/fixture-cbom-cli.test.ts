@@ -96,11 +96,12 @@ describe("CycloneDX CBOM", () => {
 
 describe("CLI", () => {
   const quiet = () => { vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); };
-  it("parses arguments and rejects features from later milestones with a clear message", () => {
+  it("parses arguments and rejects bad values with a clear message", () => {
     expect(parseArgs(["scan", "./repo", "--format", "cbom"])).toMatchObject({ cmd: "scan", path: "./repo", formats: ["cbom"] });
     expect(parseArgs(["scan", ".", "--sector", "bank"])).toMatchObject({ sector: "bank", error: "" });
     expect(parseArgs(["scan", ".", "--sector", "casino"]).error).toMatch(/bank, healthcare, federal/);
-    expect(parseArgs(["scan", ".", "--provider", "ollama"]).error).toMatch(/M7/);
+    expect(parseArgs(["scan", ".", "--provider", "ollama"])).toMatchObject({ provider: "ollama", error: "" });
+    expect(parseArgs(["scan", ".", "--provider", "gpt"]).error).toMatch(/--provider must be one of claude, ollama/);
     expect(parseArgs(["scan", ".", "--ai-dry-run"])).toMatchObject({ ai: true, aiDryRun: true });
     expect(parseArgs(["scan", ".", "--shelf-life", "-3"]).error).toMatch(/shelf-life/);
     expect(parseArgs(["scan", ".", "--out"]).error).toMatch(/needs a value/);

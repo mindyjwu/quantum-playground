@@ -21,7 +21,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "eval": "npm run build --silent && node dist/eval.js",
-    "web-demo": "node --experimental-strip-types --no-warnings scripts/web-demo.ts"
+    "web-demo": "node --experimental-strip-types --no-warnings scripts/web-demo.ts",
+    "ollama-sim": "node --experimental-strip-types --no-warnings scripts/ollama-sim.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

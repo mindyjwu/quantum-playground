@@ -24,6 +24,12 @@ jobs:
         run: npm run eval -w packages/scanner
       - name: Scan the demo fixture (report is uploaded below)
         run: npm run qsafe -- scan packages/scanner/fixtures/acme-bank --sector bank --no-git --contracts packages/scanner/fixtures/contracts --out qsafe-report --quiet
+      - name: AI review with the simulated local model (Ollama API, loopback only, no internet)
+        run: |
+          npm run ollama-sim -w packages/scanner &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:11435/api/tags > /dev/null && break; sleep 1; done
+          npm run qsafe -- scan packages/scanner/fixtures/acme-bank --no-git --contracts packages/scanner/fixtures/contracts --out qsafe-report-local-ai --quiet --ai --provider ollama --ollama-host http://127.0.0.1:11435 --model qsafe-simulated
+          node -e 'const a=require("./qsafe-report-local-ai/plan.json").summary.ai; console.log(a); if(!a.used||a.provider!=="ollama") process.exit(1)'
       - uses: actions/upload-artifact@v4
         with:
           name: qsafe-demo-report
