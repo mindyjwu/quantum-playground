@@ -39,6 +39,40 @@ jobs:
           path: qsafe-report/
       - run: npm run build -w apps/web
 
+  # Builds the single-file release and the container image, and runs both the way a pilot would.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run bundle -w packages/scanner
+      - name: The single file runs with nothing installed, and matches the source build
+        run: |
+          mkdir -p "$RUNNER_TEMP/iso" && cp packages/scanner/release/qsafe.mjs "$RUNNER_TEMP/iso/"
+          (cd "$RUNNER_TEMP/iso" && node qsafe.mjs --version)
+          ARGS="packages/scanner/fixtures/acme-bank --sector bank --no-git --contracts packages/scanner/fixtures/contracts --quiet"
+          node "$RUNNER_TEMP/iso/qsafe.mjs" scan $ARGS --out "$RUNNER_TEMP/bundle"
+          npm run qsafe -- scan $ARGS --out "$RUNNER_TEMP/source"
+          node -e 'const [a,b]=process.argv.slice(1).map(d=>JSON.parse(require("fs").readFileSync(d+"/findings.json","utf8")).findings); if(JSON.stringify(a)!==JSON.stringify(b)){console.error("bundle and source findings differ");process.exit(1)} console.log(a.length+" findings, identical")' "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/source"
+          (cd "$RUNNER_TEMP/iso" && node qsafe.mjs eval-ai --dry-run --out "$RUNNER_TEMP/ev")
+      - name: The single file runs on Node.js 20 (code scanning; PDF contracts need 22.13+)
+        run: docker run --rm -v "$PWD:/w:ro" -w /w node:20-slim node packages/scanner/release/qsafe.mjs scan packages/scanner/fixtures/acme-bank --no-git --out /tmp/out --quiet
+      - name: Build the container image
+        run: docker build -t qsafe:ci packages/scanner
+      - name: The image holds the release file and scans with no network, as any user, with git owners
+        run: |
+          test "$(docker run --rm --entrypoint sha256sum qsafe:ci /opt/qsafe/qsafe.mjs | cut -d' ' -f1)" = "$(cut -d' ' -f1 packages/scanner/release/SHA256SUMS)"
+          mkdir -p "$RUNNER_TEMP/docker-out"
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/scan:ro" -v "$RUNNER_TEMP/docker-out:/out" qsafe:ci scan /scan/packages/scanner/fixtures/acme-bank --sector bank --out /out --quiet
+          node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); const n=p.items.filter(i=>i.owner.source==="git-blame").length; console.log(p.items.length+" items, "+n+" owned from git blame"); if(!n) process.exit(1)' "$RUNNER_TEMP/docker-out/plan.json"
+          # A read-only mount without --out gives a clear error, not a crash.
+          set +e; docker run --rm --network none -v "$PWD:/scan:ro" qsafe:ci scan /scan/packages/scanner/fixtures/acme-bank 2> err.txt; code=$?; set -e
+          cat err.txt; test "$code" = 2 && grep -q "can't write reports" err.txt
+
   # Runs this repository's GitHub Action (action.yml) the way a customer would, on the demo fixture.
   action:
     runs-on: ubuntu-latest

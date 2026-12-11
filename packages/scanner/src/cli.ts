@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { accessSync, constants as fsConstants, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { suggestFixes } from "./fix/fixes.ts";
@@ -9,7 +9,7 @@ import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
 import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
-import { evaluateProvider, loadVerdictSet, verdictReportMarkdown } from "./ai/verdict-eval.ts";
+import { evaluateProvider, loadVerdictSet, parseVerdictSet, verdictReportMarkdown } from "./ai/verdict-eval.ts";
 import { compareToBaseline, fingerprints, readBaseline, toBaseline, type BaselineComparison, type BaselineEntry } from "./baseline.ts";
 import { BRAND } from "./brand.ts";
 import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
@@ -70,6 +70,7 @@ Options:
   --include-vendor       Also scan vendor/ and third_party/ directories
   --quiet                Only print the summary line
   -h, --help             Show this help
+  -V, --version          Show the version
 
 AI review (optional, off by default):
   --ai                   Ask an AI model to review findings (explanations, steps, effort, false positives)
@@ -93,7 +94,7 @@ const SEVERITY: Risk[] = ["secret-exposed", "classically-weak", "quantum-vulnera
 export function parseArgs(argv: string[]) {
   const o = {
     cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
-    includeVendor: false, quiet: false, help: false, error: "",
+    includeVendor: false, quiet: false, help: false, version: false, error: "",
     contracts: undefined as string | undefined, baseline: undefined as string | undefined, more: [] as string[], outSet: false,
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true, fixes: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
@@ -106,6 +107,7 @@ export function parseArgs(argv: string[]) {
   while (rest.length) {
     const a = rest.shift()!;
     if (a === "-h" || a === "--help") o.help = true;
+    else if (a === "-V" || a === "--version") o.version = true;
     else if (a === "--out") { o.out = val(a); o.outSet = true; }
     else if (a === "--format") o.formats = val(a).split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--fail-on") { const v = val(a) as Risk; if (!SEVERITY.includes(v)) o.error = `--fail-on must be one of ${SEVERITY.join(", ")}`; else o.failOn = v; }
@@ -160,6 +162,7 @@ export function makeProvider(id: ProviderId, model: string | undefined, opts: Pr
 
 export async function main(argv: string[], deps: MainDeps = {}): Promise<number> {
   const o = parseArgs(argv);
+  if (o.version) { console.log(`${BRAND.name} ${BRAND.version}`); return 0; }
   if (o.help || (!o.cmd && !o.error)) { console.log(HELP); return o.help ? 0 : 2; }
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
   if (o.cmd === "compare") return compare(o);
@@ -174,6 +177,8 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   }
   if (probeOnly) { o.path = "."; o.git = false; }
   else if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
+  const outError = writableDir(resolve(o.out));
+  if (outError) { console.error(`error: ${outError}`); return 2; }
 
   if (o.contracts !== undefined && !existsSync(o.contracts)) { console.error(`error: contracts path not found: ${o.contracts}`); return 2; }
   let known: BaselineEntry[] | undefined;
@@ -342,7 +347,8 @@ function compare(o: ReturnType<typeof parseArgs>): number {
   }
   const progress = compareSnapshots(snaps);
   const out = resolve(o.outSet ? o.out : `./${BRAND.cli}-progress`);
-  mkdirSync(out, { recursive: true });
+  const outError = writableDir(out);
+  if (outError) { console.error(`error: ${outError}`); return 2; }
   writeFileSync(join(out, "progress.json"), JSON.stringify(progress, null, 2));
   writeFileSync(join(out, "progress.md"), progressMarkdown(progress));
   writeFileSync(join(out, "progress.html"), progressHtml(progress));
@@ -370,6 +376,16 @@ function readTargets(args: string[], fileOrList?: string): { targets: Target[] }
   return { targets: unique };
 }
 
+/** Create the report folder and check it can be written, before any work is done. Returns an error message, or undefined. */
+function writableDir(dir: string): string | undefined {
+  try { mkdirSync(dir, { recursive: true }); accessSync(dir, fsConstants.W_OK); return undefined; }
+  catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    const why = code === "EROFS" ? "the file system is read-only" : code === "EACCES" || code === "EPERM" ? "permission denied" : code === "ENOTDIR" || code === "EEXIST" ? "a file is in the way" : (e as Error).message;
+    return `can't write reports to ${dir}: ${why}. Choose a writable folder with --out <dir>. In Docker, mount one: -v "$PWD/qsafe-report:/out" and add --out /out.`;
+  }
+}
+
 const liveOwnerOf = (owner: string | undefined, file: string) => owner
   ? { owner, source: "metadata" as const, confidence: "high" as const, evidence: [{ source: "metadata" as const, owner, detail: `owner given for ${file} in the targets file` }] }
   : { owner: null, source: "none" as const, confidence: "low" as const, evidence: [] };
@@ -382,9 +398,11 @@ function gitPrefix(dir: string): string | undefined {
 /** qsafe eval-ai: score an AI reviewer against the hand-labelled verdicts. */
 async function evalAi(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promise<number> {
   if (o.path) { console.error(`error: eval-ai takes no path; use --cases <file> for your own labelled set\n\n${HELP}`); return 2; }
-  const casesFile = o.cases ?? fileURLToPath(new URL("../fixtures/ai-verdicts.json", import.meta.url));
+  // The single-file build carries the labelled set inline (scripts/bundle.mjs), since there is no fixtures folder.
+  const embedded = (globalThis as { __QSAFE_AI_VERDICTS__?: string }).__QSAFE_AI_VERDICTS__;
+  const casesFile = o.cases ?? (embedded === undefined ? fileURLToPath(new URL("../fixtures/ai-verdicts.json", import.meta.url)) : "built-in labelled set");
   let set;
-  try { set = loadVerdictSet(casesFile); } catch (e) { console.error(`error: can't read ${casesFile}: ${(e as Error).message}`); return 2; }
+  try { set = o.cases === undefined && embedded !== undefined ? parseVerdictSet(embedded) : loadVerdictSet(casesFile); } catch (e) { console.error(`error: can't read ${casesFile}: ${(e as Error).message}`); return 2; }
   const model = o.model ?? (o.provider === "ollama" ? DEFAULT_OLLAMA_MODEL : DEFAULT_CLAUDE_MODEL);
   let provider: LlmProvider;
   try {
@@ -395,7 +413,8 @@ async function evalAi(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promise<
   try { r = await evaluateProvider(set, provider, { batchSize: o.aiBatch ?? (o.provider === "ollama" ? 5 : 20), dryRun: o.dryRun }); }
   catch (e) { console.error(`error: ${(e as Error).message}`); return 2; }
   const out = resolve(o.outSet ? o.out : `./${BRAND.cli}-ai-eval`);
-  mkdirSync(out, { recursive: true });
+  const outError = writableDir(out);
+  if (outError) { console.error(`error: ${outError}`); return 2; }
   if (o.dryRun) {
     writeFileSync(join(out, "ai-eval-requests.json"), JSON.stringify({ provider: provider.id, model: provider.model, note: "Nothing was sent. These are the exact requests eval-ai would send.", requests: r.requests }, null, 2));
     console.log(`Dry run: ${r.requests.length} request(s) for ${set.cases.length} cases written to ${join(out, "ai-eval-requests.json")}. Nothing was sent.`);
@@ -415,5 +434,7 @@ async function evalAi(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promise<
   return 0;
 }
 
+// Run when started as `node dist/cli.js` or `tsx src/cli.ts`. The installed `qsafe` command and the single-file build
+// start from bin.ts instead, so a symlinked or renamed launcher still runs.
 const invoked = process.argv[1] && /cli\.(js|ts)$/.test(process.argv[1]);
 if (invoked) main(process.argv.slice(2)).then((code) => (process.exitCode = code));

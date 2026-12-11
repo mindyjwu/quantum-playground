@@ -1,0 +1,64 @@
+# Publishes a QSafe release when a tag like qsafe-v0.1.0 is pushed:
+# - a GitHub release with the single-file build (qsafe.mjs) and its SHA256SUMS
+# - the container image ghcr.io/<owner>/qsafe:<version> (and :latest), holding that same file
+# The tag must match the version in packages/scanner/package.json and src/brand.ts.
+name: Release QSafe
+
+on:
+  push:
+    tags: ["qsafe-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release
+      packages: write   # push the image to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: The tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          V=$(node -p 'require("./packages/scanner/package.json").version')
+          test "$TAG" = "qsafe-v$V" || { echo "tag $TAG does not match version $V"; exit 1; }
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -w packages/scanner
+      - run: npm run bundle -w packages/scanner
+      - name: Smoke test the single file
+        run: node packages/scanner/release/qsafe.mjs scan packages/scanner/fixtures/acme-bank --no-git --out "$RUNNER_TEMP/smoke" --quiet
+      - name: Build and push the image
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/qsafe
+          GH_ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          docker build -t "$IMAGE:$VERSION" -t "$IMAGE:latest" packages/scanner
+          docker run --rm --network none "$IMAGE:$VERSION" --version
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          QSafe $VERSION. Pilot guide: docs/pilot-guide.md
+
+          Single file (Node.js 20+; PDF contracts need 22.13+): download qsafe.mjs and check it against SHA256SUMS, then run node qsafe.mjs --help.
+
+          Container: docker pull $IMAGE:$VERSION (the image holds the same qsafe.mjs).
+          NOTES
+          gh release create "$TAG" packages/scanner/release/qsafe.mjs packages/scanner/release/SHA256SUMS --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

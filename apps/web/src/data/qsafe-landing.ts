@@ -68,7 +68,7 @@ export const FAQ: Faq[] = [
 
 export const PILOT_STEPS = [
   "A 30-minute call about your systems, sector and deadlines.",
-  "You run QSafe on one repository on your own machines. No code leaves your network.",
+  "You run QSafe on one repository on your own machines: one container or one file, switched off from the network if you like. No code leaves your network.",
   "We go through the plan together: what's real, what's noise, what's missing.",
   "You keep the report. Your feedback decides what gets built next.",
 ];
