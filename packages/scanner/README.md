@@ -31,6 +31,21 @@ can scan files you pick **inside your browser**. Nothing is uploaded. See [Web S
 
 ## Run it
 
+**Piloting QSafe?** Start with the [pilot guide](../../docs/pilot-guide.md): install, first scan and how to read the
+results, in 15 minutes.
+
+Three ways to run it, all the same scanner:
+
+| | Needs | Command |
+|---|---|---|
+| Container | Docker | `docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/scan:ro" -v "$PWD/qsafe-report:/out" ghcr.io/mindyjwu/qsafe:0.1.0 scan /scan --out /out` |
+| Single file | Node.js 20+ (22.13+ for PDF contracts) | `node qsafe.mjs scan .` (from the [releases page](https://github.com/mindyjwu/quantum-playground/releases), with `SHA256SUMS`) |
+| From source | Node.js 20+, npm | `npm install && npm run qsafe -- scan .` (below) |
+
+The single file (`npm run bundle` writes `release/qsafe.mjs`) carries the scanner, the Anthropic SDK, pdf.js and the
+labelled AI-evaluation set. It isn't minified. The image holds exactly that file, on `node:22-slim` with git (for
+owners from git blame), running as a non-root user. `--network none` shows nothing leaves the container.
+
 From the repository root:
 
 ```bash
@@ -701,7 +716,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 ## Tests
 
-`npm test` runs 409 tests:
+`npm test` runs 419 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -722,7 +737,15 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - CI integration: SARIF validated against the official OASIS SARIF 2.1.0 schema (`schema/sarif-schema-2.1.0.json`, from the OASIS spec repository); baselines that survive moved code, fail on exactly the new finding, and count removed ones; no snippets, secrets, people or contract text in SARIF or the baseline; Markdown escaping in the run summary; and the Action never pastes inputs into shell scripts
 - dependency readiness: every manifest and lockfile format above, including scoped, nested and malformed files; version comparison and constraint lower bounds in each ecosystem's syntax; every status; a lockfile beating its manifest; a package that needs another one at a minimum version (Paramiko and `cryptography`); the catalogue's sources and the facts we checked; purls; the reports and the CBOM; and lockfiles producing no findings
 - live probes (`tests/live.test.ts`): target parsing and the refusal of ranges, wildcards and CIDR blocks; the ClientHello bytes; a real hybrid ServerHello and a real OpenSSH 9.6p1 KEXINIT (recorded in `fixtures/live/`), including split records, HelloRetryRequest, alerts and non-TLS replies; local Node.js TLS servers configured as hybrid (where the local OpenSSL supports it), classical, TLS 1.2 only and legacy TLS 1.0; refused connections and timeouts; findings, risks and waves; remote text cleaned; and a CLI run with owners from a targets file, a valid CBOM, empty SARIF and the CISO caveat
+- packaging (`tests/package.test.ts`): one version everywhere, `--version`, the launcher run through a symlink (as npm installs it), the report folder checked before any work, and the single-file build run from a folder with no `node_modules`: the same findings as the source, PDF contracts, the built-in AI-evaluation set and a matching checksum; plus the Dockerfile's promises (pinned base, only the release file added, non-root) and the sample targets file. CI's `package` job also builds the image and runs it with no network, as another user, with git owners, and runs the single file on Node.js 20
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
+
+## Releasing
+
+Push a tag `qsafe-v<version>` matching `package.json` and `src/brand.ts` (a test keeps those two equal). The
+`Release QSafe` workflow tests, builds `qsafe.mjs`, publishes it with `SHA256SUMS` as a GitHub release, and pushes
+`ghcr.io/<owner>/qsafe:<version>` and `:latest`. A new GitHub package is private: make it public once in the
+package's settings so pilots can pull it.
 
 ## Fixture data
 

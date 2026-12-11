@@ -70,11 +70,27 @@ export function extractDocx(file: string, buf: Buffer): ContractDoc {
 }
 
 // ---------- PDF ----------
+/**
+ * pdf.js looks for an optional canvas package when it loads, to render pages, and prints warnings when it's absent.
+ * We only read text, so those exact warnings are noise; everything else pdf.js prints still gets through.
+ */
+async function quietCanvasWarnings<T>(load: () => Promise<T>): Promise<T> {
+  const warn = console.warn;
+  console.warn = (...a: unknown[]) => { if (!/^Warning: Cannot (load "@napi-rs\/canvas"|polyfill `(DOMMatrix|ImageData|Path2D)`)/.test(String(a[0]))) warn(...a); };
+  try { return await load(); } finally { console.warn = warn; }
+}
+
 interface TextItem { str: string; hasEOL?: boolean; transform?: number[] }
 
 export async function extractPdf(file: string, buf: Buffer): Promise<ContractDoc> {
   let pdfjs: typeof import("pdfjs-dist/legacy/build/pdf.mjs");
-  try { pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs"); }
+  try {
+    // Run pdf.js's worker in this thread. Loading it here (not by file path at run time) also lets the single-file
+    // build carry it.
+    const g = globalThis as { pdfjsWorker?: unknown };
+    g.pdfjsWorker ??= await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+    pdfjs = await quietCanvasWarnings(() => import("pdfjs-dist/legacy/build/pdf.mjs"));
+  }
   catch { throw new Error("PDF support needs the pdfjs-dist package (npm install pdfjs-dist) and Node.js 22.13+"); }
   const task = pdfjs.getDocument({ data: new Uint8Array(buf), disableFontFace: true, enableXfa: false, useSystemFonts: false, stopAtErrors: false, verbosity: 0 });
   const doc = await task.promise;
