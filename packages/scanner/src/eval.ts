@@ -46,13 +46,15 @@ function print(title: string, r: ReturnType<typeof evaluate>) {
   for (const m of r.riskMismatches) console.log(`RISK ${m.got.file}:${m.got.line} ${m.got.ruleId}: expected ${m.expected.risk}, got ${m.got.risk}`);
 }
 
-/** `npm run eval`: score the scanner against the acme-bank fixture and the synthetic contracts. */
+/** `npm run eval`: score the scanner against the acme-bank and polyglot fixtures and the synthetic contracts. */
 if (process.argv[1] && /eval\.(js|ts)$/.test(process.argv[1])) {
   const fixtures = join(new URL(".", import.meta.url).pathname, "..", "fixtures");
   const dir = process.argv[2] ?? join(fixtures, "acme-bank");
   const exp = JSON.parse(readFileSync(`${dir.replace(/\/$/, "")}.expected.json`, "utf8")) as { expected: Expected[] };
   print("Code and configuration (fixtures/acme-bank)", evaluate(scan(dir).findings, exp.expected));
   if (!process.argv[2]) {
+    const pexp = JSON.parse(readFileSync(join(fixtures, "polyglot.expected.json"), "utf8")) as { expected: Expected[] };
+    print("Rust, C/C++, PHP, Ruby and Helm (fixtures/polyglot)", evaluate(scan(join(fixtures, "polyglot")).findings, pexp.expected));
     const cexp = JSON.parse(readFileSync(join(fixtures, "contracts.expected.json"), "utf8")) as { expected: Expected[] };
     const c = await scanContracts(join(fixtures, "contracts"), { prefix: "" });
     print("Contracts (fixtures/contracts)", evaluate(c.findings, cexp.expected, { groupBy: (id) => id }));

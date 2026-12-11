@@ -5,6 +5,7 @@
 import { BRAND } from "./brand.ts";
 import { sortFindings } from "./catalog.ts";
 import { scanTextCore } from "./scan-core.ts";
+import { helmContext } from "./detectors/helm.ts";
 import type { ScanResult } from "./types.ts";
 
 export { BRAND } from "./brand.ts";
@@ -27,13 +28,14 @@ export interface BrowserFile { path: string; text: string; size?: number }
 export function scanFiles(files: BrowserFile[], opts: { root?: string; now?: Date } = {}): ScanResult {
   let scanned = 0, skipped = 0, total = 0;
   const findings = [];
+  const helmValues = helmContext(files.map((f) => ({ path: f.path.replace(/\\/g, "/").replace(/^\/+/, ""), text: f.text })));
   for (const f of files) {
     const path = f.path.replace(/\\/g, "/").replace(/^\/+/, "");
     const size = f.size ?? f.text.length;
     total += size;
     if (scanned >= BROWSER_LIMITS.maxFiles || size > BROWSER_LIMITS.maxFileBytes || total > BROWSER_LIMITS.maxTotalBytes || SKIP_DIR.test(path) || f.text.slice(0, 8192).includes("\0")) { skipped++; continue; }
     scanned++;
-    findings.push(...scanTextCore(path, f.text));
+    findings.push(...scanTextCore(path, f.text, undefined, undefined, { helmValues }));
   }
   return {
     tool: { name: BRAND.name, version: BRAND.version }, root: opts.root ?? "browser-scan",

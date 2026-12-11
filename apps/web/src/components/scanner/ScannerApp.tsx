@@ -20,6 +20,7 @@ const DEMO_DOWNLOADS: Download[] = [
 export const SAMPLES: { label: string; path: string; text: string }[] = [
   { label: "Python: RSA and MD5", path: "billing/sign.py", text: `from cryptography.hazmat.primitives.asymmetric import rsa\nimport hashlib\n\nkey = rsa.generate_private_key(public_exponent=65537, key_size=2048)\ndigest = hashlib.md5(payload).hexdigest()\n` },
   { label: "nginx: TLS settings", path: "deploy/nginx.conf", text: `server {\n  listen 443 ssl;\n  ssl_protocols TLSv1 TLSv1.2 TLSv1.3;\n  ssl_ecdh_curve X25519MLKEM768:X25519;\n  ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:DES-CBC3-SHA;\n}\n` },
+  { label: "Rust: RSA and SHA-1", path: "ledger/src/keys.rs", text: `use rsa::RsaPrivateKey;\nuse sha1::{Digest, Sha1};\n\npub fn new_key() -> RsaPrivateKey {\n    RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap()\n}\n\npub fn checksum(b: &[u8]) -> Vec<u8> {\n    Sha1::digest(b).to_vec()\n}\n` },
   { label: "Go: ECDH and AES", path: "svc/keys.go", text: `package svc\n\nimport (\n  "crypto/ecdh"\n  "crypto/rand"\n)\n\nfunc newKey() (*ecdh.PrivateKey, error) {\n  return ecdh.P256().GenerateKey(rand.Reader)\n}\n` },
 ];
 
@@ -142,7 +143,7 @@ export default function ScannerApp() {
               <h2 className="mt-5 font-semibold">3. Scan</h2>
               <button className="btn btn-primary mt-3" onClick={run} disabled={busy}>Scan in my browser</button>
               <p className="mt-3 text-xs text-muted">
-                In the browser: Python, Java, JS/TS, Go and C# code; nginx, Apache, OpenSSL, SSH, VPN, Kubernetes, Terraform and CloudFormation configs; secrets (masked).
+                In the browser: Python, Java, JS/TS, Go, C#, Rust, C/C++, PHP and Ruby code; nginx, Apache, OpenSSL, SSH, VPN, Kubernetes, Helm, Terraform and CloudFormation configs; secrets (masked).
                 Not in the browser: parsing certificates and keystores, git owners and contracts.
               </p>
             </div>

@@ -1,0 +1,221 @@
+{
+ "$comment": "Every finding QSafe should report on fixtures/polyglot (Rust, C/C++, PHP, Ruby, Helm), labelled by hand before the first scan and then checked line by line against it. Comments, block comments, =begin blocks, a PHP method named md5, a Rust lifetime before a // comment and a templated Secret value are deliberate negatives and must NOT appear here.",
+ "expected": [
+  {
+   "file": "charts/payments/templates/certificate.yaml",
+   "line": 10,
+   "ruleId": "k8s.cert-manager.privateKey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "charts/payments/templates/configmap.yaml",
+   "line": 9,
+   "ruleId": "ingress-nginx.ssl-ciphers",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "charts/payments/templates/secret.yaml",
+   "line": 2,
+   "ruleId": "k8s.secret",
+   "risk": "info"
+  },
+  {
+   "file": "charts/payments/values.yaml",
+   "line": 16,
+   "ruleId": "ingress-nginx.ssl-protocols",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "charts/payments/values.yaml",
+   "line": 20,
+   "ruleId": "ingress-nginx.ssl-ecdh-curve",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "hsm-bridge/hsm_client.c",
+   "line": 11,
+   "ruleId": "c.openssl.evp",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "hsm-bridge/hsm_client.c",
+   "line": 20,
+   "ruleId": "c.openssl.ec",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "hsm-bridge/hsm_client.c",
+   "line": 24,
+   "ruleId": "c.openssl.digest",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "hsm-bridge/hsm_client.c",
+   "line": 28,
+   "ruleId": "c.openssl.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "hsm-bridge/hsm_client.c",
+   "line": 32,
+   "ruleId": "c.openssl.evp",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "hsm-bridge/tls_server.cpp",
+   "line": 7,
+   "ruleId": "c.openssl.tls",
+   "risk": "info"
+  },
+  {
+   "file": "hsm-bridge/tls_server.cpp",
+   "line": 8,
+   "ruleId": "c.openssl.groups",
+   "risk": "hybrid"
+  },
+  {
+   "file": "hsm-bridge/tls_server.cpp",
+   "line": 13,
+   "ruleId": "c.sodium",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/main.rs",
+   "line": 4,
+   "ruleId": "rust.ecc",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/main.rs",
+   "line": 15,
+   "ruleId": "rust.rsa.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/main.rs",
+   "line": 19,
+   "ruleId": "rust.rsa.padding",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/main.rs",
+   "line": 28,
+   "ruleId": "rust.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ledger-rs/src/main.rs",
+   "line": 34,
+   "ruleId": "rust.hash",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "ledger-rs/src/tls.rs",
+   "line": 6,
+   "ruleId": "rust.tls.version",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ledger-rs/src/tls.rs",
+   "line": 12,
+   "ruleId": "rust.ring.agreement",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/tls.rs",
+   "line": 16,
+   "ruleId": "rust.ring.signature",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ledger-rs/src/tls.rs",
+   "line": 19,
+   "ruleId": "rust.mlkem",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "notifier/config/tls.rb",
+   "line": 3,
+   "ruleId": "rb.tls",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "notifier/config/tls.rb",
+   "line": 4,
+   "ruleId": "rb.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "notifier/lib/signer.rb",
+   "line": 13,
+   "ruleId": "rb.pkey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "notifier/lib/signer.rb",
+   "line": 17,
+   "ruleId": "rb.jwt",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "notifier/lib/signer.rb",
+   "line": 21,
+   "ruleId": "rb.digest",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "notifier/lib/signer.rb",
+   "line": 25,
+   "ruleId": "rb.hmac",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "notifier/lib/signer.rb",
+   "line": 29,
+   "ruleId": "rb.pkey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "portal/crypto.php",
+   "line": 9,
+   "ruleId": "php.openssl.pkey",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "portal/crypto.php",
+   "line": 16,
+   "ruleId": "php.openssl.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "portal/crypto.php",
+   "line": 20,
+   "ruleId": "php.jwt",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "portal/crypto.php",
+   "line": 24,
+   "ruleId": "php.tls",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "portal/login.php",
+   "line": 8,
+   "ruleId": "php.hash",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "portal/login.php",
+   "line": 12,
+   "ruleId": "php.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "portal/login.php",
+   "line": 16,
+   "ruleId": "php.hmac",
+   "risk": "quantum-safe"
+  }
+ ]
+}

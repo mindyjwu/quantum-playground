@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-partner
+data:
+  {{- with .Values.partner }}
+  PARTNER_URL: https://partner.example.test
+  {{- end }}
+  ssl-ciphers: {{ .Values.partner.cipherList | quote }}

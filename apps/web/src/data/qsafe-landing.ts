@@ -41,7 +41,7 @@ export function demoStats(): DemoStats {
 
 export type Step = { n: string; title: string; text: string; output: { label: string; href: string } };
 export const STEPS: Step[] = [
-  { n: "1", title: "Scan", text: "Code in five languages, TLS, SSH and VPN configs, certificates, keystores, cloud key settings, Kubernetes secrets and vendor contracts.", output: { label: "Cryptographic bill of materials (CycloneDX)", href: `${DEMO_DIR}/cbom.cdx.json` } },
+  { n: "1", title: "Scan", text: "Code in nine languages, TLS, SSH and VPN configs, certificates, keystores, cloud key settings, Kubernetes secrets and vendor contracts.", output: { label: "Cryptographic bill of materials (CycloneDX)", href: `${DEMO_DIR}/cbom.cdx.json` } },
   { n: "2", title: "Rank", text: "Each finding gets a risk score that shows every point: is it breakable by a quantum computer, is it weak today, and how long must the data stay secret.", output: { label: "Findings (JSON)", href: `${DEMO_DIR}/findings.json` } },
   { n: "3", title: "Assign", text: "An owner for every finding, from CODEOWNERS and git history, with the evidence shown, so nobody has to take it on trust.", output: { label: "Migration plan (spreadsheet)", href: `${DEMO_DIR}/migration-plan.csv` } },
   { n: "4", title: "Plan", text: "Findings grouped into waves: exposed secrets first, then key exchange (the harvest-now-decrypt-later risk), then signatures, then contracts at renewal.", output: { label: "One-page CISO summary", href: `${DEMO_DIR}/ciso-summary.html` } },
@@ -58,8 +58,8 @@ export const PROMISES: Promise_[] = [
 
 export type Faq = { q: string; a: string };
 export const FAQ: Faq[] = [
-  { q: "How accurate is it?", a: "On the fictional demo bank it finds all 85 hand-labelled findings with no false positives, and 19 of 19 on synthetic contracts. That is a regression gate, not proof: the fixtures and rules were written together. On a manual review of paramiko, all 25 library findings were real cryptography, and 5 overstated the risk. A pilot on your code is the real test." },
-  { q: "What doesn't it cover yet?", a: "Rust, C/C++, PHP and Ruby code, Helm templates, and binaries other than certificates and keystores. It reads lines, not data flow, so a hash used as a cache key looks like one used for a signature unless the code says otherwise." },
+  { q: "How accurate is it?", a: "On the fictional demo bank it finds all 85 hand-labelled findings with no false positives, all 36 on a second fixture in Rust, C/C++, PHP, Ruby and Helm, and 19 of 19 on synthetic contracts. That is a regression gate, not proof: the fixtures and rules were written together. On manual reviews of paramiko, php-jwt and ruby-jwt, every finding in library code was real cryptography; some overstated the risk, and the misses the reviews found are now covered. A pilot on your code is the real test." },
+  { q: "What doesn't it cover yet?", a: "Swift, Objective-C, Dart and Elixir code, Kustomize overlays, and binaries other than certificates and keystores. It reads lines, not data flow, so a hash used as a cache key looks like one used for a signature unless the code says otherwise." },
   { q: "Does it change my code?", a: "No. It reports, ranks and plans. Each finding names a replacement (for example ML-KEM-768 hybrid key exchange) and the optional AI review adds migration steps, but people make the changes." },
   { q: "Is it a product yet?", a: "It's a working prototype. It has been tested on fictional data and two public repositories, not yet inside a company. That is what the pilot is for." },
 ];

@@ -293,13 +293,28 @@ function scanK8s(file: string, lines: Line[], text: string): F[] {
         replacement: hasValues ? "Use Sealed Secrets, External Secrets or SOPS, and rotate the exposed values" : undefined,
       });
     } else if (k === "Certificate") {
-      const algL = doc.find((l) => /^\s+algorithm:\s*/.test(l.raw));
+      const algRaw = doc.find((l) => /^\s+algorithm:\s*/.test(l.raw));
+      const algL = algRaw && !/\{\{/.test(algRaw.raw) ? algRaw : undefined; // an unresolved Helm value tells us nothing
       const size = Number(doc.find((l) => /^\s+size:\s*\d+/.test(l.raw))?.raw.match(/(\d+)/)?.[1]) || undefined;
       const alg = algL?.raw.replace(/^\s*algorithm:\s*/, "").trim().replace(/["']/g, "") ?? "RSA";
       const a = /^ECDSA$/i.test(alg) ? A.ecdsa(size === 384 ? "nist/P-384" : size === 521 ? "nist/P-521" : "nist/P-256") : /^Ed25519$/i.test(alg) ? A.ed25519() : A.rsa(size ?? 2048);
       out.push(algoFinding({ ruleId: "k8s.cert-manager.privateKey", detector: "config/kubernetes", file, line: (algL ?? kind).n, snippet: snippet((algL ?? kind).shown), algo: a, confidence: algL ? "high" : "low",
-        message: `cert-manager Certificate "${name}" issues ${a.name} keys${algL ? "" : " (cert-manager's default, as no privateKey.algorithm is set)"}.` }));
+        message: `cert-manager Certificate "${name}" issues ${a.name} keys${algL ? "" : algRaw ? " (assumed: privateKey.algorithm comes from a Helm value we couldn't resolve, and RSA is cert-manager's default)" : " (cert-manager's default, as no privateKey.algorithm is set)"}.` }));
     }
+  }
+  return out;
+}
+
+// ---------------- ingress-nginx (ConfigMap keys, Ingress annotations, Helm values) ----------------
+function scanIngressNginx(file: string, lines: Line[]): F[] {
+  const out: F[] = [];
+  const D = "config/ingress-nginx";
+  for (const l of lines) {
+    const m = l.raw.replace(/\s+#.*$/, "").match(/^\s*["']?(?:nginx\.ingress\.kubernetes\.io\/)?(ssl-protocols|ssl-ciphers|ssl-ecdh-curve)["']?\s*:\s*["']?([^"'\n]+?)["']?\s*$/);
+    if (!m || /\{\{/.test(m[2])) continue;
+    if (m[1] === "ssl-protocols") out.push(tlsVersions("ingress-nginx.ssl-protocols", D, file, l, m[2].split(/\s+/).filter(Boolean)));
+    else if (m[1] === "ssl-ciphers") out.push(cipherString("ingress-nginx.ssl-ciphers", D, file, l, m[2]));
+    else out.push(groups("ingress-nginx.ssl-ecdh-curve", D, file, l, "tls", m[2].split(":").map((g) => g.trim()).filter(Boolean), "ingress-nginx TLS key exchange"));
   }
   return out;
 }
@@ -317,6 +332,7 @@ export function scanConfig(file: string, text: string, redacted: string): F[] {
   if (VPN_FILE.test(file)) out.push(...scanVpn(file, lines, text));
   if (/\.(tf|ya?ml|json|template)$/i.test(file)) out.push(...scanIac(file, lines, text));
   out.push(...scanK8s(file, lines, text));
+  if (/\.ya?ml$/i.test(file) && /ssl-(protocols|ciphers|ecdh-curve)/.test(text)) out.push(...scanIngressNginx(file, lines));
   return out;
 }
 

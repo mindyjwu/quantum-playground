@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { BRAND } from "./brand.ts";
 import { sortFindings } from "./catalog.ts";
-import { scanTextCore } from "./scan-core.ts";
+import { type ScanContext, scanTextCore } from "./scan-core.ts";
+import { helmContext } from "./detectors/helm.ts";
 import { hooks } from "./detectors/hooks.ts";
 import { k8sCertFromBase64, scanKeysAndCerts } from "./detectors/x509.ts";
 import { redactKeepLines } from "./redact.ts";
@@ -13,9 +14,9 @@ hooks.k8sCert ??= k8sCertFromBase64;
 export interface ScanOptions { includeVendor?: boolean; now?: Date }
 
 /** Scan one file's contents. Exposed for tests and for the web demo, which has no filesystem. */
-export function scanText(file: string, bytes: Buffer, text: string | null): Finding[] {
+export function scanText(file: string, bytes: Buffer, text: string | null, ctx: ScanContext = {}): Finding[] {
   const redacted = text === null ? null : redactKeepLines(text);
-  return scanTextCore(file, text, scanKeysAndCerts(file, bytes, text, redacted), redacted);
+  return scanTextCore(file, text, scanKeysAndCerts(file, bytes, text, redacted), redacted, ctx);
 }
 
 export { sortFindings };
@@ -24,10 +25,12 @@ export function scan(root: string, opts: ScanOptions = {}): ScanResult {
   const abs = resolve(root);
   let scanned = 0, skipped = 0;
   const findings: Finding[] = [];
-  for (const f of walk(abs, opts)) {
+  const files = [...walk(abs, opts)];
+  const ctx: ScanContext = { helmValues: helmContext(files.flatMap((f) => ("skipped" in f || f.text === null ? [] : [{ path: f.rel, text: f.text }]))) };
+  for (const f of files) {
     if ("skipped" in f) { skipped++; continue; }
     scanned++;
-    findings.push(...scanText(f.rel, f.bytes, f.text));
+    findings.push(...scanText(f.rel, f.bytes, f.text, ctx));
   }
   return {
     tool: { name: BRAND.name, version: BRAND.version }, root: abs.split(/[\\/]/).pop() ?? abs,
