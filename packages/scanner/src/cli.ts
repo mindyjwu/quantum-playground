@@ -21,7 +21,9 @@ import { OwnerResolver } from "./owners.ts";
 import { buildPlan, type Plan } from "./plan.ts";
 import { compareSnapshots, type PlanSnapshot } from "./progress.ts";
 import { progressHeadline, progressHtml, progressMarkdown } from "./output/progress-formats.ts";
-import { scan, summarize } from "./scan.ts";
+import { liveFindings } from "./live/findings.ts";
+import { MAX_TARGETS, parseTarget, parseTargetsFile, probeAll, targetUri, type Target } from "./live/probe.ts";
+import { scan, sortFindings, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
 import type { Risk } from "./types.ts";
 
@@ -33,6 +35,12 @@ Usage:
   ${BRAND.cli} scan <path> [options]
                          Also reads manifests and lockfiles (npm, PyPI, Cargo, Go, Maven/Gradle, RubyGems, Composer,
                          NuGet) to say whether your crypto libraries and runtimes can do post-quantum cryptography yet
+  ${BRAND.cli} probe <host[:port]>... [--targets <file>] [options]
+                         Check what live servers you own actually negotiate: TLS versions, whether they choose
+                         post-quantum hybrid key exchange (X25519MLKEM768) when offered, weak suites, and the
+                         certificate; for SSH (port 22 or ssh://host), the key exchange and host key algorithms.
+                         Writes the same reports as scan. A targets file has one host per line, optionally followed
+                         by an owner. Only the hosts you list are contacted; no ranges or port scans
   ${BRAND.cli} compare <report> <report> [<report>...] [--out <dir>]
                          Track migration progress across scans. Each <report> is a report folder (or its
                          plan.json) from an earlier scan; they are put in date order and the oldest is the
@@ -50,6 +58,9 @@ Options:
   --shelf-life <years>   How long your data stays sensitive (overrides the sector's assumption)
   --contracts <path>     Also review contracts (folder or file: .docx, .pdf, .txt, .md) for clauses that
                          require quantum-vulnerable or weak cryptography or would slow the migration
+  --probe <targets>      With scan: also probe live servers (a targets file, or a comma-separated list) and
+                         put the results in the same plan
+  --timeout <ms>         Per-connection timeout for probes (default 5000)
   --no-fixes             Don't suggest fixes (by default, mechanical fixes are written to fixes.patch; nothing is applied)
   --no-git               Do not use git blame/log for owner assignment (CODEOWNERS is still used)
   --fail-on <risk>       Exit with code 1 if any finding is at least this severe:
@@ -88,6 +99,7 @@ export function parseArgs(argv: string[]) {
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
     dryRun: false, maxDismissed: undefined as number | undefined, cases: undefined as string | undefined,
+    probe: undefined as string | undefined, targets: undefined as string | undefined, timeout: 5000,
   };
   const rest = [...argv];
   const val = (a: string) => { const v = rest.shift(); if (v === undefined || v.startsWith("--")) { o.error = `${a} needs a value`; return ""; } return v; };
@@ -100,6 +112,9 @@ export function parseArgs(argv: string[]) {
     else if (a === "--sector") { const v = val(a); if (v === "general" || v === "generic") o.sector = undefined; else if (!(SECTOR_IDS as string[]).includes(v)) o.error = `--sector must be one of general, ${SECTOR_IDS.join(", ")}`; else o.sector = v; }
     else if (a === "--shelf-life") { const v = Number(val(a)); if (!Number.isFinite(v) || v < 0 || v > 100) o.error = "--shelf-life must be a number of years between 0 and 100"; else o.shelfLife = v; }
     else if (a === "--contracts") o.contracts = val(a);
+    else if (a === "--probe") o.probe = val(a);
+    else if (a === "--targets") o.targets = val(a);
+    else if (a === "--timeout") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 100 || v > 60000) o.error = "--timeout must be a whole number of milliseconds from 100 to 60000"; else o.timeout = v; }
     else if (a === "--baseline") o.baseline = val(a);
     else if (a === "--no-git") o.git = false;
     else if (a === "--no-fixes") o.fixes = false;
@@ -119,7 +134,7 @@ export function parseArgs(argv: string[]) {
     else if (a.startsWith("-")) o.error = `Unknown option ${a}`;
     else if (!o.cmd) o.cmd = a;
     else if (!o.path) o.path = a;
-    else if (o.cmd === "compare") o.more.push(a);
+    else if (o.cmd === "compare" || o.cmd === "probe") o.more.push(a);
     else o.error = `Unexpected argument ${a}`;
   }
   for (const f of o.formats) if (!(FORMATS as readonly string[]).includes(f)) o.error = `Unknown format ${f} (${FORMATS.join(", ")})`;
@@ -149,8 +164,16 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
   if (o.cmd === "compare") return compare(o);
   if (o.cmd === "eval-ai") return evalAi(o, deps);
-  if (o.cmd !== "scan") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
-  if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
+  if (o.cmd !== "scan" && o.cmd !== "probe") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
+  const probeOnly = o.cmd === "probe";
+  let targets: Target[] = [];
+  if (probeOnly || o.probe) {
+    const t = readTargets(probeOnly ? [o.path, ...o.more].filter(Boolean) : [], probeOnly ? o.targets : o.probe);
+    if ("error" in t) { console.error(`error: ${t.error}`); return 2; }
+    targets = t.targets;
+  }
+  if (probeOnly) { o.path = "."; o.git = false; }
+  else if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
   if (o.contracts !== undefined && !existsSync(o.contracts)) { console.error(`error: contracts path not found: ${o.contracts}`); return 2; }
   let known: BaselineEntry[] | undefined;
@@ -160,16 +183,28 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     catch (e) { console.error(`error: ${o.baseline}: ${(e as Error).message}`); return 2; }
   }
 
-  const code = scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  const code = probeOnly
+    ? { tool: { name: BRAND.name, version: BRAND.version }, root: "live-servers", startedAt: (deps.now ?? new Date()).toISOString(), filesScanned: 0, filesSkipped: 0, findings: [] as ReturnType<typeof scan>["findings"], warnings: [] as { file: string; message: string }[] }
+    : scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  const liveOwner = new Map(targets.map((t) => [targetUri(t), t.owner]));
+  if (targets.length) {
+    // Always said, even with --quiet: this contacts other machines.
+    console.error(c(90, `Probing ${targets.length} server${targets.length === 1 ? "" : "s"} you listed (TLS: 5 short connections each; SSH: 1). Only probe systems you own or are authorised to test.`));
+    const live = liveFindings(await probeAll(targets, { timeoutMs: o.timeout }));
+    code.findings = sortFindings([...code.findings, ...live.findings]);
+    code.warnings = [...(code.warnings ?? []), ...live.warnings];
+    code.live = { probed: live.probed, reachable: live.reachable };
+  }
   let contracts: ContractScan | undefined;
   if (o.contracts) contracts = await scanContracts(o.contracts);
-  const r = contracts ? { ...code, findings: [...code.findings, ...contracts.findings], warnings: contracts.warnings, contractsScanned: contracts.scanned } : code;
+  const r = contracts ? { ...code, findings: [...code.findings, ...contracts.findings], warnings: [...(code.warnings ?? []), ...contracts.warnings], contractsScanned: contracts.scanned } : code;
   const s = summarize(r);
   const sector = sectorProfile(o.sector, o.shelfLife);
   const owners = new OwnerResolver(o.path, { git: o.git });
   const scanDir = statSync(o.path).isDirectory() ? resolve(o.path) : dirname(resolve(o.path));
   const fileCache = new Map<string, string | undefined>();
   const readScanned = (f: string) => {
+    if (f.includes("://")) return undefined; // a live server, not a file
     if (!fileCache.has(f)) {
       const abs = resolve(scanDir, f);
       // Only files inside the scanned folder.
@@ -213,7 +248,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   }
 
   const fixes = o.fixes ? suggestFixes(r.findings, (f, n) => readScanned(f)?.split("\n")[n - 1]) : [];
-  const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
+  const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector.startsWith("live/") ? liveOwnerOf(liveOwner.get(f.file), f.file) : f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
   if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
   if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(code), null, 2));
   if (o.formats.includes("csv")) write("migration-plan.csv", planCsv(plan));
@@ -267,7 +302,12 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   }
   for (const w of r.warnings ?? []) console.error(c(33, `warning: ${w.file}: ${w.message}`));
   const by = summarize(code).byRisk, ps = plan.summary;
-  console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
+  if (code.live) {
+    const lf = code.findings.filter((f) => f.detector.startsWith("live/"));
+    const kx = lf.filter((f) => f.ruleId.endsWith(".key-exchange"));
+    console.log(`Live: ${code.live.reachable} of ${code.live.probed} servers answered — key exchange ${kx.filter((f) => f.risk === "hybrid").length} post-quantum hybrid, ${kx.filter((f) => f.risk !== "hybrid").length} classical only; ${lf.filter((f) => f.classicallyWeak).length} weak today.`);
+  }
+  if (!probeOnly) console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
   if (plan.libraries?.length && plan.summary.readiness) console.log(`Libraries: ${plan.summary.readiness.answer} (migration-plan.md, "Can we migrate yet?")`);
@@ -312,6 +352,27 @@ function compare(o: ReturnType<typeof parseArgs>): number {
   console.log(`Reports: ${["progress.json", "progress.md", "progress.html"].map((f) => join(out, f)).join(", ")}`);
   return 0;
 }
+
+/** Targets from the command line and/or a targets file (or a comma-separated list, for --probe). */
+function readTargets(args: string[], fileOrList?: string): { targets: Target[] } | { error: string } {
+  const targets: Target[] = [], errors: string[] = [];
+  for (const a of args) { const t = parseTarget(a); if ("error" in t) errors.push(t.error); else targets.push(t); }
+  if (fileOrList !== undefined) {
+    if (existsSync(fileOrList) && statSync(fileOrList).isFile()) {
+      const f = parseTargetsFile(readFileSync(fileOrList, "utf8"));
+      targets.push(...f.targets); errors.push(...f.errors.map((e) => `${fileOrList} ${e}`));
+    } else for (const a of fileOrList.split(",").filter((x) => x.trim())) { const t = parseTarget(a); if ("error" in t) errors.push(t.error); else targets.push(t); }
+  }
+  if (errors.length) return { error: errors.join("\n       ") };
+  const unique = [...new Map(targets.map((t) => [targetUri(t), t])).values()];
+  if (!unique.length) return { error: `no targets to probe. Example: ${BRAND.cli} probe api.example.com ssh://bastion.example.com` };
+  if (unique.length > MAX_TARGETS) return { error: `${unique.length} targets; at most ${MAX_TARGETS} per run` };
+  return { targets: unique };
+}
+
+const liveOwnerOf = (owner: string | undefined, file: string) => owner
+  ? { owner, source: "metadata" as const, confidence: "high" as const, evidence: [{ source: "metadata" as const, owner, detail: `owner given for ${file} in the targets file` }] }
+  : { owner: null, source: "none" as const, confidence: "low" as const, evidence: [] };
 
 /** Path of `dir` inside its git repository ("" at the root), or undefined outside git. */
 function gitPrefix(dir: string): string | undefined {

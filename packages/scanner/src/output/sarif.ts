@@ -27,7 +27,8 @@ const RISK_HELP: Partial<Record<Risk, string>> = {
 /** "secrets.private-key" → "private key"; "code.python.rsa-keygen" → "python rsa keygen". */
 const humanize = (id: string) => id.split(".").slice(1).join(" ").replace(/[-_]/g, " ") || id;
 const sentence = (s: string) => s.trim().replace(/[.\s]+$/, "");
-export const inSarif = (i: PlanItem) => i.detector !== "contract" && SARIF_RISKS.includes(i.risk);
+// Live server results have no file in the repository to point at, so they stay out of SARIF too.
+export const inSarif = (i: PlanItem) => i.detector !== "contract" && !i.detector.startsWith("live/") && SARIF_RISKS.includes(i.risk);
 
 export interface SarifOptions {
   /** Finding id → line-independent fingerprint (baseline.fingerprints). */

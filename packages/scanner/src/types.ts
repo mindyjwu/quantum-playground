@@ -69,4 +69,6 @@ export interface ScanResult {
   contractsScanned?: number;
   /** Packages and runtime versions read from manifests and lockfiles (see deps/). */
   dependencies?: Dependency[];
+  /** Live servers checked with `qsafe probe` or `--probe`: how many were listed and how many answered. */
+  live?: { probed: number; reachable: number };
 }
