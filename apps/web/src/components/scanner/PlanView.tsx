@@ -38,6 +38,15 @@ function Item({ i, plan }: { i: PlanItem; plan: Plan }) {
         <p className="mono overflow-x-auto rounded-lg border border-line bg-bg/60 p-2 text-xs whitespace-pre-wrap break-all text-ink">{i.snippet}</p>
         <p>{i.message}</p>
         {i.replacement && <p><span className="font-semibold text-teal">Fix: </span>{i.replacement}</p>}
+        {(plan.fixes ?? []).filter((f) => i.fixIds?.includes(f.id)).map((f) => (
+          <div key={f.id} className="rounded-lg border border-teal/40 bg-bg/60 p-2 text-xs">
+            <p><span className="font-semibold text-teal">Suggested edit {f.id}: </span>{f.title}
+              <span className={f.safety === "tighten" ? "text-muted" : "text-amber"}> · {f.safety === "tighten" ? "tightens (very old peers may stop connecting)" : "check versions first"}</span></p>
+            <pre className="mono mt-1 overflow-x-auto whitespace-pre text-xs" aria-label={`Diff for ${f.id}`}><span className="text-rose">-{f.before}</span>{"\n"}<span className="text-teal">+{f.after}</span></pre>
+            {f.requires && <p className="mt-1"><span className="font-semibold text-ink">Requires: </span>{f.requires}</p>}
+            {f.verify && <p><span className="font-semibold text-ink">Check with: </span><code className="mono">{f.verify}</code></p>}
+          </div>
+        ))}
         <p className="text-xs"><span className="font-semibold text-ink">Score {i.score}: </span>{i.factors.map((f) => `${f.label} (${f.points > 0 ? "+" : ""}${f.points})`).join("; ")}</p>
         <p className="text-xs"><span className="font-semibold text-ink">Effort: </span>{i.effort.size}, {days(i.effort.days)} days (rule-based: {i.effort.basis})</p>
         <div className="text-xs">
@@ -83,6 +92,12 @@ export default function PlanView({ plan, downloads, title }: { plan: Plan; downl
           <p className="mt-3 text-sm text-amber">Not analysed: {plan.warnings.map((w) => `${w.file} (${w.message})`).join("; ")}</p>
         )}
       </div>
+
+      {(plan.fixes?.length ?? 0) > 0 && (
+        <p className="mt-4 text-sm text-soft">
+          <span className="font-semibold text-teal">{plan.fixes!.length} suggested edits</span> for mechanical fixes (TLS versions, weak ciphers, post-quantum hybrid key exchange), shown under each finding and in <code className="mono">fixes.patch</code>. Nothing is applied: you review them and run <code className="mono">git apply</code> yourself.
+        </p>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Download reports">
         {downloads.map((d) => d.href

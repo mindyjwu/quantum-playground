@@ -124,6 +124,179 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 | Q-083 | P3 | 35 | `contracts/keystone-hsm-support.docx:7` | Withdrawn FIPS 186-4 cited in keystone-hsm-support.docx §4.1 | Contract gap | Cite FIPS 186-5 for classical signatures and FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for post-quantum signatures. | 0.5–2 | Riley Chen |
 | Q-084 | P3 | 35 | `contracts/keystone-hsm-support.docx:9` | Long key lifetime in keystone-hsm-support.docx §4.3 | Contract gap | Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time. | 0.5–2 | Riley Chen |
 
+## Suggested fixes (14)
+
+Exact edits for findings whose fix is mechanical, also written to `fixes.patch`. **Nothing has been applied.** Review each one, check the versions where it says so, and test before deploying. Inserted text comes from QSafe's fix catalogue, never from your files.
+
+### FIX-1 · Raise the TLS version to 1.2
+
+- **Where:** `gateway/main.go:24` · fixes Q-009
+- **Why:** TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Check with:** `go vet ./...`
+
+```diff
+-		MinVersion:       tls.VersionTLS10,
++		MinVersion:       tls.VersionTLS12,
+```
+
+### FIX-2 · Allow TLS 1.2 and 1.3 only
+
+- **Where:** `infra/apache/ssl.conf:3` · fixes Q-034
+- **Why:** TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Requires:** TLSv1.3 needs Apache 2.4.36+ with OpenSSL 1.1.1+.
+- **Check with:** `apachectl configtest`
+
+```diff
+-    SSLProtocol all -SSLv3
++    SSLProtocol -all +TLSv1.2 +TLSv1.3
+```
+
+### FIX-3 · Allow TLS 1.2 and 1.3 only
+
+- **Where:** `infra/nginx/nginx.conf:6` · fixes Q-010
+- **Why:** TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Check with:** `nginx -t`
+
+```diff
+-    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
++    ssl_protocols TLSv1.2 TLSv1.3;
+```
+
+### FIX-4 · Remove weak cipher suites
+
+- **Where:** `infra/nginx/nginx.conf:7` · fixes Q-011
+- **Why:** These suites are broken or weak today. The stronger suites already in the list stay, so modern clients are unaffected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Check with:** `nginx -t`
+
+```diff
+-    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';
++    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:!aNULL:!MD5';
+```
+
+### FIX-5 · Offer the X25519MLKEM768 hybrid group first
+
+- **Where:** `infra/nginx/nginx.conf:8` · fixes Q-041
+- **Why:** A hybrid ML-KEM group protects recorded sessions against a future quantum computer. Clients that don't support it fall back to the classical groups still in the list.
+- **Safety:** Check versions first: adds a post-quantum option that older software may not recognise.
+- **Requires:** OpenSSL 3.5 or later (or BoringSSL / AWS-LC). With an older library the group is unknown and the server may refuse to start.
+- **Check with:** `nginx -t`
+
+```diff
+-    ssl_ecdh_curve X25519:prime256v1;
++    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+```
+
+### FIX-6 · Raise the default RSA size to 3072 bits
+
+- **Where:** `infra/openssl/openssl.cnf:2` · fixes Q-012
+- **Why:** RSA below 2048 bits is weak today. This doesn't make RSA quantum-safe; it only removes today's weakness until you migrate.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+
+```diff
+-default_bits = 1024
++default_bits = 3072
+```
+
+### FIX-7 · Sign certificate requests with SHA-256
+
+- **Where:** `infra/openssl/openssl.cnf:3` · fixes Q-013
+- **Why:** MD5 and SHA-1 signatures are broken today.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+
+```diff
+-default_md = sha1
++default_md = sha256
+```
+
+### FIX-8 · Remove SHA-1 key exchange
+
+- **Where:** `infra/ssh/sshd_config:4` · fixes Q-014
+- **Why:** diffie-hellman-group1/group14-sha1 and group-exchange-sha1 are weak today.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Check with:** `sshd -t`
+
+```diff
+-KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1
++KexAlgorithms curve25519-sha256
+```
+
+### FIX-9 · Offer post-quantum hybrid key exchange first
+
+- **Where:** `infra/ssh/sshd_config:4` · fixes Q-014
+- **Why:** mlkem768x25519-sha256 and sntrup761x25519-sha512 protect recorded SSH sessions against a future quantum computer. Peers without them fall back to the classical methods still listed.
+- **Safety:** Check versions first: adds a post-quantum option that older software may not recognise.
+- **Requires:** mlkem768x25519-sha256 needs OpenSSH 9.9+; sntrup761x25519-sha512@openssh.com needs 8.5+. An older sshd refuses to start with an algorithm it doesn't know.
+- **Check with:** `sshd -t`
+
+```diff
+-KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1
++KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,diffie-hellman-group14-sha1
+```
+
+### FIX-10 · Remove SHA-1 and DSA signature algorithms
+
+- **Where:** `infra/ssh/sshd_config:5` · fixes Q-015
+- **Why:** ssh-rsa signs with SHA-1 and ssh-dss is DSA; both are weak today. RSA keys still work through rsa-sha2-256/512 where those are listed or defaulted.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Requires:** Clients older than OpenSSH 7.2 can't use rsa-sha2-*.
+- **Check with:** `sshd -t`
+
+```diff
+-HostKeyAlgorithms ssh-ed25519,ssh-rsa
++HostKeyAlgorithms ssh-ed25519
+```
+
+### FIX-11 · Remove weak SSH ciphers
+
+- **Where:** `infra/ssh/sshd_config:6` · fixes Q-016
+- **Why:** CBC-mode, 3DES, Blowfish, CAST and RC4 ciphers are weak today. The remaining ciphers are offered by every supported OpenSSH.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Check with:** `sshd -t`
+
+```diff
+-Ciphers aes256-gcm@openssh.com,3des-cbc
++Ciphers aes256-gcm@openssh.com
+```
+
+### FIX-12 · Use AES-256-GCM
+
+- **Where:** `infra/vpn/client.ovpn:4` · fixes Q-017
+- **Why:** Blowfish, DES and CAST are 64-bit block ciphers, vulnerable to Sweet32.
+- **Safety:** Check versions first: adds a post-quantum option that older software may not recognise.
+- **Requires:** Both ends need OpenVPN 2.4+. On 2.5+ also list it in data-ciphers.
+
+```diff
+-cipher BF-CBC
++cipher AES-256-GCM
+```
+
+### FIX-13 · Raise the minimum to TLS 1.2
+
+- **Where:** `infra/vpn/client.ovpn:6` · fixes Q-018
+- **Why:** TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+- **Requires:** Both ends must support TLS 1.2 (OpenVPN 2.3.3+).
+
+```diff
+-tls-version-min 1.0
++tls-version-min 1.2
+```
+
+### FIX-14 · Raise the TLS version to 1.2
+
+- **Where:** `web/src/auth.ts:34` · fixes Q-020
+- **Why:** TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.
+- **Safety:** Tightens: removes weak options. Very old peers that only use them can no longer connect.
+
+```diff
+-export const legacyAgent = new https.Agent({ minVersion: "TLSv1" });
++export const legacyAgent = new https.Agent({ minVersion: "TLSv1.2" });
+```
+
 ## Details
 
 ### Q-001 · P1 · RSA-2048
@@ -226,6 +399,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `MinVersion:       tls.VersionTLS10,`
 - **Why:** TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3.
 - **Fix:** TLS 1.2 minimum, prefer TLS 1.3 (with a hybrid ML-KEM group where supported)
+- **Suggested edit:** FIX-1 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** M, 1–3 days (rule-based: Replace the weak primitive in code; migrate stored data or hashes if any)
 - **Owner:** @acme-bank-demo/api-gateway (codeowners, high confidence)
@@ -238,6 +412,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `ssl_protocols TLSv1 TLSv1.1 TLSv1.2;`
 - **Why:** Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.
 - **Fix:** TLS 1.2 and 1.3 only
+- **Suggested edit:** FIX-3 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -250,6 +425,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';`
 - **Why:** TLS 1.2 cipher list (2 entries). Its key exchange (ECDHE, DHE or RSA) is broken by Shor's algorithm; TLS 1.2 has no post-quantum option. Includes static-RSA key exchange (DES-CBC3-SHA), which also lacks forward secrecy. Weak today: DES-CBC3-SHA.
 - **Fix:** Prefer TLS 1.3 with a hybrid ML-KEM group; drop weak suites
+- **Suggested edit:** FIX-4 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -263,6 +439,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `default_bits = 1024`
 - **Why:** Default RSA size for keys created with `openssl req`. RSA is broken by Shor's algorithm on a large quantum computer. RSA keys under 2048 bits are already too weak today.
 - **Fix:** ML-KEM-768 for key establishment; ML-DSA-65 if the key is used for signing
+- **Suggested edit:** FIX-6 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -276,6 +453,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `default_md = sha1`
 - **Why:** Default hash for certificate requests and signatures. SHA-1 has practical collision attacks on ordinary computers.
 - **Fix:** SHA-256 or SHA-3
+- **Suggested edit:** FIX-7 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -288,6 +466,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1`
 - **Why:** SSH key exchange uses only classical groups (curve25519-sha256, diffie-hellman-group14-sha1), which Shor's algorithm breaks. Recorded sessions could be decrypted later. diffie-hellman-group14-sha1 is already weak today. SHA-1 based or 1024-bit groups are weak today.
 - **Fix:** Add mlkem768x25519-sha256 (OpenSSH 9.9+) first in KexAlgorithms
+- **Suggested edit:** FIX-8, FIX-9 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -301,6 +480,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `HostKeyAlgorithms ssh-ed25519,ssh-rsa`
 - **Why:** SSH signature algorithms (ssh-ed25519, ssh-rsa): RSA, ECDSA and Ed25519 are all broken by Shor's algorithm. ssh-rsa uses SHA-1 or DSA and is weak today.
 - **Fix:** No post-quantum SSH signatures are standardized yet; drop ssh-rsa/ssh-dss now and track OpenSSH releases
+- **Suggested edit:** FIX-10 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -314,6 +494,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `Ciphers aes256-gcm@openssh.com,3des-cbc`
 - **Why:** SSH ciphers include weak options: 3des-cbc.
 - **Fix:** chacha20-poly1305@openssh.com, aes256-gcm@openssh.com
+- **Suggested edit:** FIX-11 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -326,6 +507,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `cipher BF-CBC`
 - **Why:** OpenVPN data cipher BF-CBC is weak today (64-bit block, Sweet32).
 - **Fix:** AES-256-GCM
+- **Suggested edit:** FIX-12 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/network (codeowners, high confidence)
@@ -338,6 +520,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `tls-version-min 1.0`
 - **Why:** Allows TLS 1.0, which is deprecated and weak today. This is separate from quantum risk.
 - **Fix:** TLS 1.2 and 1.3 only
+- **Suggested edit:** FIX-13 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/network (codeowners, high confidence)
@@ -363,6 +546,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `export const legacyAgent = new https.Agent({ minVersion: "TLSv1" });`
 - **Why:** TLS 1.0 in use. TLS 1.0 is deprecated and has known weaknesses; use TLS 1.2 or 1.3.
 - **Fix:** TLS 1.2 minimum, prefer TLS 1.3 (with a hybrid ML-KEM group where supported)
+- **Suggested edit:** FIX-14 (under Suggested fixes, and in fixes.patch)
 - **Score 80:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** M, 1–3 days (rule-based: Replace the weak primitive in code; migrate stored data or hashes if any)
 - **Owner:** @acme-bank-demo/web (codeowners, high confidence)
@@ -538,6 +722,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `SSLProtocol all -SSLv3`
 - **Why:** Allows TLS 1.0, TLS 1.1, which are deprecated and weak today. This is separate from quantum risk.
 - **Fix:** TLS 1.2 and 1.3 only
+- **Suggested edit:** FIX-2 (under Suggested fixes, and in fixes.patch)
 - **Score 68:** Breakable with today's computers (+70); Network-facing configuration (TLS, SSH or VPN) (+10); Medium detection confidence (-12)
 - **Effort:** S, 0.5–1 days (rule-based: Remove the weak protocol or cipher from the configuration and test clients)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)
@@ -625,6 +810,7 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 - **Line:** `ssl_ecdh_curve X25519:prime256v1;`
 - **Why:** TLS key exchange uses only classical groups (X25519, prime256v1), which Shor's algorithm breaks. Recorded sessions could be decrypted later.
 - **Fix:** Put X25519MLKEM768 first in the groups list (needs OpenSSL 3.5+ or BoringSSL)
+- **Suggested edit:** FIX-5 (under Suggested fixes, and in fixes.patch)
 - **Score 58:** Breakable by a future quantum computer (Shor's algorithm) (+40); Harvest now, decrypt later: traffic recorded today can be decrypted once a quantum computer exists; data stays sensitive ~10 years (assumption) (+8); Network-facing configuration (TLS, SSH or VPN) (+10)
 - **Effort:** S, 1–3 days (rule-based: Enable hybrid post-quantum key exchange where server, library and clients support it; test compatibility)
 - **Owner:** @acme-bank-demo/sre (codeowners, high confidence)

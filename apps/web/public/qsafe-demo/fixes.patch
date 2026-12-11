@@ -1,0 +1,89 @@
+QSafe suggested fixes: 14 edits. Nothing has been applied.
+Review each one (migration-plan.md explains why, what it needs and how to check it), then apply from the repository root:
+  git apply --check fixes.patch && git apply fixes.patch      (or: patch -p1 < fixes.patch)
+Edits marked "check versions" add post-quantum options that older software may not recognise.
+
+diff --git a/packages/scanner/fixtures/acme-bank/gateway/main.go b/packages/scanner/fixtures/acme-bank/gateway/main.go
+--- a/packages/scanner/fixtures/acme-bank/gateway/main.go
++++ b/packages/scanner/fixtures/acme-bank/gateway/main.go
+@@ -21,7 +21,7 @@
+ 
+ func tlsConfig() *tls.Config {
+ 	return &tls.Config{
+-		MinVersion:       tls.VersionTLS10,
++		MinVersion:       tls.VersionTLS12,
+ 		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},
+ 	}
+ }
+diff --git a/packages/scanner/fixtures/acme-bank/infra/apache/ssl.conf b/packages/scanner/fixtures/acme-bank/infra/apache/ssl.conf
+--- a/packages/scanner/fixtures/acme-bank/infra/apache/ssl.conf
++++ b/packages/scanner/fixtures/acme-bank/infra/apache/ssl.conf
+@@ -1,5 +1,5 @@
+ <VirtualHost *:443>
+     SSLEngine on
+-    SSLProtocol all -SSLv3
++    SSLProtocol -all +TLSv1.2 +TLSv1.3
+     SSLCipherSuite HIGH:!aNULL:!MD5
+ </VirtualHost>
+diff --git a/packages/scanner/fixtures/acme-bank/infra/nginx/nginx.conf b/packages/scanner/fixtures/acme-bank/infra/nginx/nginx.conf
+--- a/packages/scanner/fixtures/acme-bank/infra/nginx/nginx.conf
++++ b/packages/scanner/fixtures/acme-bank/infra/nginx/nginx.conf
+@@ -3,8 +3,8 @@
+     listen 443 ssl;
+     server_name www.acme-bank.example;
+     ssl_certificate     /etc/ssl/api.acme-bank.example.pem;
+-    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
++    ssl_protocols TLSv1.2 TLSv1.3;
+-    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';
++    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:!aNULL:!MD5';
+-    ssl_ecdh_curve X25519:prime256v1;
++    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+     # ssl_protocols SSLv3;  (commented out, not a finding)
+ }
+diff --git a/packages/scanner/fixtures/acme-bank/infra/openssl/openssl.cnf b/packages/scanner/fixtures/acme-bank/infra/openssl/openssl.cnf
+--- a/packages/scanner/fixtures/acme-bank/infra/openssl/openssl.cnf
++++ b/packages/scanner/fixtures/acme-bank/infra/openssl/openssl.cnf
+@@ -1,6 +1,6 @@
+ [ req ]
+-default_bits = 1024
++default_bits = 3072
+-default_md = sha1
++default_md = sha256
+ 
+ [ system_default_sect ]
+ MinProtocol = TLSv1.2
+diff --git a/packages/scanner/fixtures/acme-bank/infra/ssh/sshd_config b/packages/scanner/fixtures/acme-bank/infra/ssh/sshd_config
+--- a/packages/scanner/fixtures/acme-bank/infra/ssh/sshd_config
++++ b/packages/scanner/fixtures/acme-bank/infra/ssh/sshd_config
+@@ -1,7 +1,7 @@
+ # Bastion host (demo)
+ HostKey /etc/ssh/ssh_host_rsa_key
+ HostKey /etc/ssh/ssh_host_ed25519_key
+-KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1
++KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256
+-HostKeyAlgorithms ssh-ed25519,ssh-rsa
++HostKeyAlgorithms ssh-ed25519
+-Ciphers aes256-gcm@openssh.com,3des-cbc
++Ciphers aes256-gcm@openssh.com
+ MACs hmac-sha2-256-etm@openssh.com
+diff --git a/packages/scanner/fixtures/acme-bank/infra/vpn/client.ovpn b/packages/scanner/fixtures/acme-bank/infra/vpn/client.ovpn
+--- a/packages/scanner/fixtures/acme-bank/infra/vpn/client.ovpn
++++ b/packages/scanner/fixtures/acme-bank/infra/vpn/client.ovpn
+@@ -1,6 +1,6 @@
+ client
+ dev tun
+ remote vpn.acme-bank.example 1194
+-cipher BF-CBC
++cipher AES-256-GCM
+ auth SHA1
+-tls-version-min 1.0
++tls-version-min 1.2
+diff --git a/packages/scanner/fixtures/acme-bank/web/src/auth.ts b/packages/scanner/fixtures/acme-bank/web/src/auth.ts
+--- a/packages/scanner/fixtures/acme-bank/web/src/auth.ts
++++ b/packages/scanner/fixtures/acme-bank/web/src/auth.ts
+@@ -31,4 +31,4 @@
+   return jwt.sign(claims, key, { algorithm: "ES256" });
+ }
+ 
+-export const legacyAgent = new https.Agent({ minVersion: "TLSv1" });
++export const legacyAgent = new https.Agent({ minVersion: "TLSv1.2" });

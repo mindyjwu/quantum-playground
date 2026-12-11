@@ -1,6 +1,7 @@
 // Migration plan: one item per finding, with score, wave, effort, owner and the references that apply.
 // Deterministic by default. If an AI provider ran (see ai/analyze.ts), its explanation, effort and verdict are added
 // next to the rule-based ones and marked as AI output; the risk score and priority never come from the AI.
+import type { FixSuggestion } from "./fix/fixes.ts";
 import { BRAND } from "./brand.ts";
 import { RISK_ORDER } from "./catalog.ts";
 import type { OwnerAssignment } from "./owners.ts";
@@ -24,6 +25,8 @@ export interface PlanItem {
   snippet: string; message: string; replacement?: string;
   effort: Effort; owner: OwnerAssignment; refIds: string[]; deadline?: { date: string; label: string; refId: string };
   ai?: AiNote;
+  /** Ids of suggested fixes (Plan.fixes) that address this finding. */
+  fixIds?: string[];
 }
 
 export interface Plan {
@@ -31,6 +34,8 @@ export interface Plan {
   sector: { id: string; name: string; shelfLifeYears: number; shelfLifeBasis: string };
   refs: RegRef[]; deadlines: SectorProfile["deadlines"];
   items: PlanItem[];
+  /** Exact, reviewable edits for findings whose fix is mechanical. Nothing is applied. */
+  fixes?: FixSuggestion[];
   warnings: { file: string; message: string }[];
   contracts: { scanned: number; withFindings: number };
   summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
@@ -106,10 +111,13 @@ export function estimateEffort(f: Finding): Effort {
 export interface PlanInput {
   result: ScanResult; sector: SectorProfile; owners: (f: Finding) => OwnerAssignment;
   ai?: Map<string, AiNote>; aiMeta?: Plan["summary"]["ai"]; now?: Date;
+  fixes?: FixSuggestion[];
 }
 
 export function buildPlan(p: PlanInput): Plan {
   const now = p.now ?? new Date();
+  const fixIdsOf = new Map<string, string[]>();
+  for (const fx of p.fixes ?? []) for (const id of fx.findingIds) fixIdsOf.set(id, [...(fixIdsOf.get(id) ?? []), fx.id]);
   const items: PlanItem[] = p.result.findings.map((f) => {
     const s = scoreFinding(f, p.sector, now);
     const wave = waveOf(f, s.topics);
@@ -120,6 +128,7 @@ export function buildPlan(p: PlanInput): Plan {
       file: f.file, line: f.line, detector: f.detector, ruleId: f.ruleId, what: whatOf(f), risk: f.risk, confidence: f.confidence,
       snippet: f.snippet, message: f.message, replacement: defaultReplacement(f), effort: estimateEffort(f), owner: p.owners(f), refIds,
       deadline: dl ? { date: dl.date, label: dl.label, refId: dl.refId } : undefined, ai: p.ai?.get(f.id),
+      ...(fixIdsOf.has(f.id) ? { fixIds: fixIdsOf.get(f.id) } : {}),
     };
   });
   items.sort((a, b) => b.score - a.score || a.wave - b.wave || RISK_ORDER.indexOf(a.risk) - RISK_ORDER.indexOf(b.risk) || a.file.localeCompare(b.file) || a.line - b.line);
@@ -133,7 +142,7 @@ export function buildPlan(p: PlanInput): Plan {
   return {
     tool: { name: BRAND.name, version: BRAND.version }, generatedAt: now.toISOString(), root: p.result.root,
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
-    refs: p.sector.refs, deadlines: p.sector.deadlines, items,
+    refs: p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
     warnings: p.result.warnings ?? [],
     contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract" && i.risk !== "hybrid").map((i) => i.file)).size },
     summary: {

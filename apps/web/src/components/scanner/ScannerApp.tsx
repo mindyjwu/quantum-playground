@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BROWSER_LIMITS, buildPlan, cisoHtml, planCsv, planHtml, planMarkdown, scanFiles, SECTOR_IDS, SECTORS, sectorProfile, toCbom,
+  BROWSER_LIMITS, browserFixes, buildPlan, cisoHtml, planCsv, planHtml, planMarkdown, scanFiles, SECTOR_IDS, SECTORS, sectorProfile, toCbom,
   type BrowserFile, type Plan, type ScanResult,
 } from "@qsafe/browser";
 import PlanView, { type Download } from "./PlanView";
@@ -14,6 +14,7 @@ const DEMO_DOWNLOADS: Download[] = [
   { label: "CSV", name: "migration-plan.csv", href: `${DEMO}/migration-plan.csv` },
   { label: "Markdown", name: "migration-plan.md", href: `${DEMO}/migration-plan.md` },
   { label: "CBOM (CycloneDX)", name: "cbom.cdx.json", href: `${DEMO}/cbom.cdx.json` },
+  { label: "fixes.patch", name: "fixes.patch", href: `${DEMO}/fixes.patch` },
 ];
 
 /** Short, fictional samples so a visitor can try the scanner without their own code. */
@@ -36,6 +37,7 @@ export default function ScannerApp() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [scannedInput, setScannedInput] = useState<BrowserFile[]>([]);
   const folderRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -63,16 +65,19 @@ export default function ScannerApp() {
   function run() {
     const input = [...files, ...(paste.text.trim() ? [{ path: paste.path.trim() || "pasted.txt", text: paste.text }] : [])];
     if (!input.length) { setNote("Pick files or a folder, or paste some code first."); return; }
+    setScannedInput(input);
     setResult(scanFiles(input, { root: files.length ? (files[0].path.split("/")[0] || "your-files") : "pasted-code" }));
   }
 
-  const plan = result ? buildPlan({ result, sector: sectorProfile(sector === "generic" ? undefined : sector), owners: NO_OWNER }) : null;
+  const fx = useMemo(() => (result ? browserFixes(result, scannedInput) : { fixes: [], patch: "" }), [result, scannedInput]);
+  const plan = result ? buildPlan({ result, sector: sectorProfile(sector === "generic" ? undefined : sector), owners: NO_OWNER, fixes: fx.fixes }) : null;
   const ownDownloads: Download[] = plan && result ? [
     { label: "Plan (HTML)", name: "migration-plan.html", make: () => ({ body: planHtml(plan), type: "text/html" }) },
     { label: "CISO summary", name: "ciso-summary.html", make: () => ({ body: cisoHtml(plan), type: "text/html" }) },
     { label: "CSV", name: "migration-plan.csv", make: () => ({ body: planCsv(plan), type: "text/csv" }) },
     { label: "Markdown", name: "migration-plan.md", make: () => ({ body: planMarkdown(plan), type: "text/markdown" }) },
     { label: "CBOM (CycloneDX)", name: "cbom.cdx.json", make: () => ({ body: JSON.stringify(toCbom(result), null, 2), type: "application/json" }) },
+    ...(fx.patch ? [{ label: "fixes.patch", name: "fixes.patch", make: () => ({ body: fx.patch, type: "text/x-diff" }) }] : []),
     { label: "plan.json (to compare later)", name: "plan.json", make: () => ({ body: JSON.stringify(plan, null, 2), type: "application/json" }) },
   ] : [];
 

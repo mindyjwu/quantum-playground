@@ -99,6 +99,51 @@ The overall risk is the worse of the two. Every finding also gets a plain-langua
 | `qsafe.sarif` | SARIF 2.1.0 for GitHub code scanning and other tools. Actionable code findings only: no snippets, owners, AI notes or contract findings |
 | `qsafe-baseline.json` | Today's findings as fingerprints (no code), to commit and pass to `--baseline` |
 | `ci-summary.md` / `ci-result.json` | Short Markdown summary for a CI run page, and the counts and gate result as JSON |
+| `fixes.patch` | Suggested edits for mechanical fixes, as a unified diff. Written only when there are some; nothing is applied (see [Suggested fixes](#suggested-fixes)) |
+
+## Suggested fixes
+
+Where a fix is mechanical, QSafe writes the exact edit to `fixes.patch` and shows it as a diff in the migration plan,
+the HTML report, SARIF (`result.fixes`) and the web Scanner page. **It never changes your files.** You review the edit,
+then apply it yourself:
+
+```bash
+git apply --check qsafe-report/fixes.patch && git apply qsafe-report/fixes.patch   # from the repository root
+```
+
+Paths in the patch are relative to the repository root when the scanned folder is in git (even with `--no-git`;
+`git apply` run in a subfolder with folder-relative paths exits successfully and changes nothing), otherwise to the
+scanned folder (`patch -p1 < fixes.patch` there). `--no-fixes` turns it off.
+
+| Kind | What it does | Where |
+|---|---|---|
+| **Tightens** | Raises the TLS floor to 1.2 (and a maximum to 1.3) | nginx, Apache, ingress-nginx, OpenSSL config, OpenVPN, Go, Node.js, Python, Ruby, Rust, C (OpenSSL), PHP, C# |
+| **Tightens** | Removes weak cipher suites, keeping the strong ones already listed | nginx, Apache, OpenSSL `CipherString`, ingress-nginx |
+| **Tightens** | Removes weak SSH ciphers, MACs, SHA-1 key exchange and `ssh-rsa`/`ssh-dss` signatures | `sshd_config`, `ssh_config` |
+| **Tightens** | `default_md` to sha256, `default_bits` below 2048 to 3072 | `openssl.cnf` |
+| **Check versions** | Puts `X25519MLKEM768` first in the TLS groups | nginx, ingress-nginx, Apache, OpenSSL config, C (OpenSSL), Node.js, Go |
+| **Check versions** | Puts `mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com` first in `KexAlgorithms` | `sshd_config`, `ssh_config` |
+| **Check versions** | `cipher BF-CBC` (and other 64-bit ciphers) to `AES-256-GCM` | OpenVPN |
+
+"Tightens" edits remove weak options: modern peers are unaffected, but very old ones that only speak the removed
+options can't connect any more. "Check versions" edits add something older software may not recognise. An nginx built
+with OpenSSL before 3.5, or an sshd before 9.9, refuses to start with an unknown group, so each of these fixes says
+what it needs and how to check it (`nginx -t`, `sshd -t`, â€¦).
+
+**Guarantees, each checked by a test:**
+- Each fix re-reads the real line and checks the pattern itself. Templated values (`{{ }}`, `${ }`), lists using
+  `+`/`-`/`^` modifiers, lines that are entirely weak options, and anything that doesn't match exactly get no fix.
+- A line with anything secret-shaped is never touched.
+- Inserted text comes from QSafe's fix catalogue, never from your files, so SARIF and the web page can carry a fix
+  without carrying your code.
+- If a file changed since the scan, it's left out of the patch rather than guessed.
+- Applying the patch to both demo fixtures fixes every targeted finding and changes nothing else: on the demo bank,
+  findings that are weak today drop from 23 to 11 and two key exchanges become post-quantum hybrid; on the polyglot
+  fixture, 12 to 8. The patched Go, Ruby and PHP files still parse.
+
+**What it doesn't fix, on purpose:** key generation, signatures, JWT algorithms, certificates, hashes and ciphers in
+code, cloud key specs and IPsec proposals. These change stored data, key material or what a peer must accept, so a
+correct edit depends on context a line can't show. The plan gives the replacement and the steps instead.
 
 ## CI and GitHub code scanning
 
@@ -529,15 +574,18 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - **Helm:** only `.Values` references are rendered, from the chart's own `values.yaml`. `include`, `tpl`, `.Release`, subchart values and `--set` overrides are not; a cert-manager algorithm we can't resolve is reported at low confidence as cert-manager's default (RSA-2048).
 - **Not covered yet:** Swift, Objective-C, Dart and Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
 - **Contracts:** see the limits in [Contracts](#contracts).
+- **Fixes in Helm templates:** a value set through a template (`{{ .Values.x }}`) gets no fix, even when the value
+  comes from `values.yaml`. Values written directly in `values.yaml` do.
 
 ## Tests
 
-`npm test` runs 319 tests:
+`npm test` runs 360 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
 - CODEOWNERS matching and git blame owners on the replayed demo history
 - the AI guard, request contents, response validation, and the Claude request shape against a mocked SDK
+- suggested fixes: 24 held-out examples (positive and negative) in every supported language and config, inserted text that only comes from the catalogue, secret and templated lines left alone, CRLF files and files without a final newline, stale files, SARIF fixes that validate and reproduce the fixed line, and applying the patch to both fixtures with `git apply`, then rescanning
 - the AI evaluation: every labelled case fires its rule and is eligible for AI, labels are hidden from the model, the metric maths, mock reviewers (perfect, always-dismiss, always-confirm, partial, failing), dry runs that send nothing, credentials masked in custom cases, the `--max-dismissed` gate, and a CLI run against the simulator
 - the Ollama provider against the simulated server: host parsing, the exact request, every failure mode, the secret guard, and an end-to-end CLI run that checks no secret, person or contract text reaches the model
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
