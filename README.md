@@ -11,7 +11,7 @@ This is an npm workspaces monorepo:
 | Folder | What |
 |---|---|
 | `apps/web` | The Quantum Playground website (Next.js). Deployed by Vercel with **Root Directory = `apps/web`**. |
-| `packages/scanner` | **QSafe**, the post-quantum crypto scanner (CLI): CBOM, migration plan with owners and sector risk scores, CISO summary, contract clause review (DOCX/PDF), optional AI review (Claude, or a local model through Ollama). GitHub Action at the repository root (`action.yml`): SARIF for code scanning, and a baseline so CI fails only on new findings. `qsafe compare` tracks progress across scans (fixed, new, still open, by wave and owner). Web page: `/scanner` (demo report, plus scanning in the browser with nothing uploaded). See [its README](packages/scanner/README.md). |
+| `packages/scanner` | **QSafe**, the post-quantum crypto scanner (CLI): CBOM, migration plan with owners and sector risk scores, CISO summary, contract clause review (DOCX/PDF), optional AI review (Claude, or a local model through Ollama). GitHub Action at the repository root (`action.yml`): SARIF for code scanning, and a baseline so CI fails only on new findings. `qsafe compare` tracks progress across scans (fixed, new, still open, by wave and owner). Web pages: `/qsafe` (product page with a pilot request form) and `/scanner` (demo report, plus scanning in the browser with nothing uploaded). See [its README](packages/scanner/README.md). |
 | `docs/` | `sources.md`: every fact in the PQC module with its official source. |
 
 ## Run

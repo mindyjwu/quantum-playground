@@ -1,0 +1,38 @@
+name: QSafe pilot request
+description: Ask to try QSafe on one of your repositories. This issue is public, so please keep it free of confidential details.
+title: "Pilot request: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest in QSafe. **GitHub issues are public.** Don't include company secrets, system names, code or contract text.
+        A general description is enough; we'll reply here to arrange a private conversation.
+  - type: dropdown
+    id: sector
+    attributes:
+      label: Sector
+      options: [Banking or finance, Healthcare, Government or government supplier, Other]
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: What would you like to scan?
+      options:
+        - label: Application code
+        - label: Server, VPN or SSH configuration
+        - label: Certificates and keystores
+        - label: Cloud infrastructure (Terraform, CloudFormation, Kubernetes)
+        - label: Vendor contracts
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would make the pilot worth your time?
+      description: For example, a deadline you're working towards or a question you need answered for your board.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I haven't included confidential information in this public issue.
+          required: true
