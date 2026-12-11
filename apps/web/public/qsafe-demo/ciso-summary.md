@@ -35,7 +35,7 @@ Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrad
 
 ## How sure we are
 
-- Automated scan of code, configuration and 5 contract documents (English text only; 1 could not be read, e.g. scanned images without OCR). Contract findings are a triage aid for Legal, not legal advice. Running systems are not covered.
+- Automated scan of code, configuration and 5 contract documents (English text only; 1 could not be read, e.g. scanned images without OCR). Contract findings are a triage aid for Legal, not legal advice. Running systems and vendors are not covered (see qsafe probe).
 - Effort is a rough rule-based range (114–331.5 engineer-days in total), not a quote.
 - Assumption: account, transaction and loan data stays sensitive for about 10 years. Not a legal retention period. Set your own with --shelf-life.
 - 3 sector references could not be verified at the source and are marked unverified; none of them raises a score.

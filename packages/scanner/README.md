@@ -12,8 +12,12 @@ It also reads your **manifests and lockfiles** and answers **"can we migrate yet
 runtimes can already do ML-KEM, ML-DSA or hybrid key exchange at the version you use, and which need an upgrade or a
 replacement. See [Can we migrate yet?](#can-we-migrate-yet-libraries-and-runtimes).
 
+Files only show what is configured. **`qsafe probe`** checks **live servers you list**: what TLS and SSH actually
+negotiate, whether X25519MLKEM768 hybrid key exchange is used, which old versions are still accepted, and the
+certificate presented. See [Live servers](#live-servers-qsafe-probe).
+
 **Deterministic first.** Detection, scoring, owners and the plan are rule-based, so the same input always gives the
-same output. By default nothing is sent over the network, so it runs in air-gapped environments. Code and config
+same output. By default nothing is sent over the network, so it runs in air-gapped environments. The two opt-in exceptions are `--ai` with Claude and `qsafe probe` / `--probe`. Code and config
 scanning needs only Node.js 20+. There are two package dependencies, each loaded only when needed: the Anthropic SDK
 for `--ai`, and Mozilla's pdf.js (`pdfjs-dist`) for PDF contracts, which needs Node.js 22.13+.
 
@@ -48,6 +52,8 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | `--fail-on <risk>` | Exit code 1 if any finding is at least `secret-exposed`, `classically-weak` or `quantum-vulnerable`, for CI |
 | `--baseline <file>` | Known findings from an earlier scan. `--fail-on` then counts only new ones. See [CI and GitHub code scanning](#ci-and-github-code-scanning) |
 | `--include-vendor` | Also scan `vendor/` and `third_party/` |
+| `--probe <targets>` | Also check live servers: a targets file or a comma-separated list. See [Live servers](#live-servers-qsafe-probe) |
+| `--timeout <ms>` | Per-connection timeout for probes (default 5000) |
 | `--ai` | Optional AI review. See [AI review](#ai-review-optional) |
 | `--ai-dry-run` | Write the exact AI requests to `ai-requests.json` and send nothing |
 | `--provider`, `--model`, `--ai-max`, `--ai-batch` | AI provider (`claude` or `ollama`), model id, cap on distinct patterns reviewed, patterns per request |
@@ -58,6 +64,8 @@ npm run qsafe -- scan ./repo --sector bank                 # full plan, no netwo
 npm run qsafe -- scan ./repo --sector bank --contracts ./contracts   # plus contract clauses
 npm run qsafe -- scan ./repo --sector federal --ai-dry-run # see exactly what --ai would send
 npm run qsafe -- scan ./repo --sector healthcare --ai      # with Claude review (needs credentials)
+npm run qsafe -- probe api.example.com ssh://bastion.example.com   # live servers you own, no code
+npm run qsafe -- scan ./repo --probe servers.txt           # code and live servers in one plan
 ```
 
 ## What it detects
@@ -201,6 +209,62 @@ describes it.
 come from files, not from the running system, and a library compiled against a system OpenSSL depends on that
 OpenSSL. These are not findings: they don't change scores or `--fail-on`. They say whether the fixes in the plan are
 possible with the versions you have.
+
+## Live servers (`qsafe probe`)
+
+Config files say what *should* happen. A load balancer, CDN or old appliance in front of them decides what *does*.
+`qsafe probe` connects to servers **you list** and records what they negotiate:
+
+```bash
+npm run qsafe -- probe api.example.com mail.example.com:993 ssh://bastion.example.com
+npm run qsafe -- probe --targets servers.txt --sector bank
+npm run qsafe -- scan ./repo --probe servers.txt          # one plan for code and servers
+```
+
+A targets file has one server per line, optionally followed by its owner, which goes into the plan as the owner, with
+the evidence "owner given for tls://â€¦ in the targets file":
+
+```text
+# servers.txt
+api.example.com           @edge-team
+ldaps://dir.example.com   Identity Team
+ssh://bastion.example.com @infra
+10.20.0.5:8443
+```
+
+`host` means TLS on port 443; port 22 or `ssh://` means SSH. `tls://`, `https://`, `ldaps://` (636), `imaps://` (993),
+`smtps://` (465) and `wss://` are accepted. Ranges, wildcards and CIDR blocks are refused, and a run takes at most 256
+targets: QSafe is not a network scanner. Before connecting it always prints what it will contact, even with
+`--quiet`. **Only probe systems you own or are authorised to test.**
+
+**What it checks and reports**
+
+| Line | TLS | SSH |
+|---|---|---|
+| 1 | Key exchange chosen when offered X25519MLKEM768 first: hybrid, or the classical group (Wave 1). A server without TLS 1.3 can't use post-quantum key exchange | Key exchange offered: ML-KEM or sntrup761 hybrid, or classical only (Wave 1); SHA-1 and 1024-bit groups are weak today |
+| 2 | Versions accepted; TLS 1.0 and 1.1 are weak today (RFC 8996) | Host key algorithms: quantum-vulnerable signatures (Wave 2); `ssh-rsa` (SHA-1) and DSA are weak today |
+| 3 | Weak cipher suites chosen for an old client (3DES, RC4, NULL, export) | Weak ciphers and MACs offered (CBC, 3DES, arcfour, MD5, 96-bit) |
+| 4 | Certificate: key, signature, expiry, and whether it verifies against the default trust store (Wave 2) | |
+
+Findings go through the same scoring, waves, owners, plan, CBOM and CISO summary as code. They have no file in the
+repository, so they are left out of SARIF. Servers that don't answer are listed under "Not analysed", and the CISO
+summary says how many of the listed servers answered.
+
+**What it sends.** Each TLS target gets five short connections: a TLS 1.3 ClientHello that offers X25519MLKEM768
+first, then one hello each at TLS 1.2, 1.1 and 1.0, and one full handshake to read the certificate (not verified,
+so self-signed and internal certificates can still be reported). The hellos stop at the server's reply; no key is
+ever used. The ML-KEM part of the hybrid key share is a well-formed ML-KEM-768 key with all-zero coefficients
+(FIPS 203 accepts it), so building it needs no post-quantum library. Each SSH target gets one connection: QSafe
+sends its version line (`SSH-2.0-QSafe_probe`), reads the server's KEXINIT, and closes. No login is attempted.
+Text from the server is reduced to plain printable characters before it reaches a report.
+
+**Limits**
+
+- It sees what the server answers to **this** client from **this** network. A CDN or load balancer may answer differently in other regions or to other clients, and a server behind a VPN isn't reachable from outside it.
+- **Proxies:** connections are direct. Through a TLS-intercepting proxy you would be probing the proxy, not the server.
+- SSH: it reports what the server **offers**; which algorithm is used also depends on the client.
+- TLS: one hello per version shows what the server picks for our list, not every suite it accepts. It is not a full TLS audit (no checks for renegotiation, compression or known implementation bugs).
+- Validated against OpenSSL 3.5 (through Node.js) and OpenSSH 9.6p1. Other servers should work, since only standard messages are read, but haven't been tested.
 
 ## CI and GitHub code scanning
 
@@ -629,6 +693,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - **Owners from git blame** name the last person to touch a line, not necessarily the person responsible for it. That's why the evidence is shown.
 - **Declared algorithms:** libraries that list algorithms in a table (`'RS256' => ['openssl', 'SHA256']`, ruby-jwt's ML-DSA table) rather than in calls aren't reported from the table; the calls that use them are.
 - **Helm:** only `.Values` references are rendered, from the chart's own `values.yaml`. `include`, `tpl`, `.Release`, subchart values and `--set` overrides are not; a cert-manager algorithm we can't resolve is reported at low confidence as cert-manager's default (RSA-2048).
+- **Live servers:** only the ones you list, from where QSafe runs. See [Live servers](#live-servers-qsafe-probe).
 - **Not covered yet:** Swift, Objective-C, Dart and Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
 - **Contracts:** see the limits in [Contracts](#contracts).
 - **Fixes in Helm templates:** a value set through a template (`{{ .Values.x }}`) gets no fix, even when the value
@@ -636,7 +701,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 ## Tests
 
-`npm test` runs 382 tests:
+`npm test` runs 409 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -656,12 +721,14 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - progress tracking over three synthetic quarters of the demo bank (`scripts/demo-progress.ts`): totals that add up, a regression caught and then fixed, a partly fixed line kept open, moved code not counted, input order, warnings, bad input, and escaping
 - CI integration: SARIF validated against the official OASIS SARIF 2.1.0 schema (`schema/sarif-schema-2.1.0.json`, from the OASIS spec repository); baselines that survive moved code, fail on exactly the new finding, and count removed ones; no snippets, secrets, people or contract text in SARIF or the baseline; Markdown escaping in the run summary; and the Action never pastes inputs into shell scripts
 - dependency readiness: every manifest and lockfile format above, including scoped, nested and malformed files; version comparison and constraint lower bounds in each ecosystem's syntax; every status; a lockfile beating its manifest; a package that needs another one at a minimum version (Paramiko and `cryptography`); the catalogue's sources and the facts we checked; purls; the reports and the CBOM; and lockfiles producing no findings
+- live probes (`tests/live.test.ts`): target parsing and the refusal of ranges, wildcards and CIDR blocks; the ClientHello bytes; a real hybrid ServerHello and a real OpenSSH 9.6p1 KEXINIT (recorded in `fixtures/live/`), including split records, HelloRetryRequest, alerts and non-TLS replies; local Node.js TLS servers configured as hybrid (where the local OpenSSL supports it), classical, TLS 1.2 only and legacy TLS 1.0; refused connections and timeouts; findings, risks and waves; remote text cleaned; and a CLI run with owners from a targets file, a valid CBOM, empty SARIF and the CISO caveat
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 
 ## Fixture data
 
 - `fixtures/generate-keys.mjs` created the demo keys, certificates, truststore and WireGuard config.
 - `fixtures/generate-contracts.py` created the synthetic contracts. It needs python-docx, reportlab, Pillow and LibreOffice. Every contract carries the banner "SYNTHETIC DEMO CONTRACT: NOT A REAL AGREEMENT", and every party and person in it is fictional.
+- `fixtures/live/` holds bytes recorded from real servers on a local machine: the ServerHello of OpenSSL 3.5 configured with X25519MLKEM768, and the version line and KEXINIT of OpenSSH 9.6p1. Neither holds a secret: the ServerHello's key share is public and was used once, for that recording.
 - The output is **committed**, so the tests run on versioned files and history shows any change.
 - Everything in `fixtures/` is fake and labelled as such. AWS's own documented example key stands in for real credentials.
 - GitHub's secret scanning is left on: if it flags these files, review the alert and dismiss it as test data.

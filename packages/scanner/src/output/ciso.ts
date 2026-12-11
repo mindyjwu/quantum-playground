@@ -67,10 +67,15 @@ export function cisoFacts(p: Plan): CisoFacts {
     return { date: d.date, label: d.label, citation: r?.citation ?? d.refId, status: r?.status ?? "unverified" };
   });
   const unverified = p.refs.filter((r) => r.status !== "verified");
+  const liveNote = p.live
+    ? `${p.live.reachable} of ${p.live.probed} listed live server${p.live.probed === 1 ? "" : "s"} answered the probe; other running systems and vendors are not covered.`
+    : "Running systems and vendors are not covered (see qsafe probe).";
   const caveats = [
     p.contracts.scanned
-      ? `Automated scan of code, configuration and ${p.contracts.scanned} contract document${p.contracts.scanned > 1 ? "s" : ""} (English text only${p.warnings.length ? `; ${p.warnings.length} could not be read, e.g. scanned images without OCR` : ""}). Contract findings are a triage aid for Legal, not legal advice. Running systems are not covered.`
-      : "Automated scan of code and configuration only: running systems and vendors are not covered, and no contracts were reviewed (use --contracts).",
+      ? `Automated scan of code, configuration and ${p.contracts.scanned} contract document${p.contracts.scanned > 1 ? "s" : ""} (English text only${p.warnings.length ? `; ${p.warnings.length} could not be read, e.g. scanned images without OCR` : ""}). Contract findings are a triage aid for Legal, not legal advice. ${liveNote}`
+      : p.live && !p.live.codeScanned
+        ? `Live check of the servers you listed only: no code, configuration or contracts were scanned. ${liveNote}`
+        : `Automated scan of code and configuration; no contracts were reviewed (use --contracts). ${liveNote}`,
     `Effort is a rough rule-based range (${days(p.summary.effortDays)} engineer-days in total), not a quote.`,
     p.sector.shelfLifeBasis,
     unverified.length ? `${unverified.length} sector reference${unverified.length > 1 ? "s" : ""} could not be verified at the source and ${unverified.length > 1 ? "are" : "is"} marked unverified; none of them raises a score.` : "All references used were verified at the source.",

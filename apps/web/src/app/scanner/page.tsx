@@ -25,9 +25,10 @@ export default function Page() {
         <summary className="cursor-pointer font-semibold">Run it on a whole repository (command line)</summary>
         <pre className="mono mt-3 overflow-x-auto rounded-lg border border-line bg-bg/60 p-3 text-xs">{`git clone https://github.com/mindyjwu/quantum-playground
 cd quantum-playground && npm install
-npm run qsafe -- scan ./path/to/repo --sector bank --contracts ./contracts`}</pre>
+npm run qsafe -- scan ./path/to/repo --sector bank --contracts ./contracts
+npm run qsafe -- probe api.example.com ssh://bastion.example.com   # servers you own`}</pre>
         <p className="mt-2 text-soft">
-          Runs offline. The command-line tool adds certificate and keystore parsing, owners from CODEOWNERS and git blame, contract review, and an optional AI review that is off by default.
+          Scanning runs offline. The command-line tool adds certificate and keystore parsing, owners from CODEOWNERS and git blame, contract review, live checks of servers you list (what TLS and SSH actually negotiate; a browser can't do this), and an optional AI review that is off by default.
           With the AI review, only masked one-line snippets are sent, never secrets, owners or contract text.
         </p>
       </details>

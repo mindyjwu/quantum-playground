@@ -41,6 +41,8 @@ export interface Plan {
   libraries?: LibraryStatus[];
   warnings: { file: string; message: string }[];
   contracts: { scanned: number; withFindings: number };
+  /** Live servers probed, if any; codeScanned is false for a probe-only run. */
+  live?: { probed: number; reachable: number; codeScanned: boolean };
   summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; readiness?: ReadinessSummary; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
 }
 
@@ -100,6 +102,10 @@ export function estimateEffort(f: Finding): Effort {
     ? e("S", 0.5, 2, "Reissue the certificate with a current key size and SHA-256 signature, then roll it out")
     : e("L", 5, 15, "Plan the move to post-quantum or hybrid certificates; depends on CA, client and HSM support");
   if (f.detector === "x509" || f.asset === "related-crypto-material") return e("M", 1, 3, "Generate new keys, update keystores and every consumer");
+  if (f.detector === "live/tls") return f.classicallyWeak
+    ? e("S", 0.5, 1, "Change the server or load balancer TLS settings and check which clients still connect")
+    : e("S", 1, 3, "Enable X25519MLKEM768 on the server, load balancer or CDN (may need a software upgrade); check clients");
+  if (f.detector === "live/ssh") return e("S", 0.5, 2, "Upgrade OpenSSH or change sshd_config on the host, then test logins and automation");
   if (/^config\/(terraform|cloudformation)/.test(f.detector)) return e("S", 1, 3, "Change the key spec or policy, plan key rotation and data re-encryption");
   if (/^config\/kubernetes/.test(f.detector)) return e("S", 0.5, 2, "Update the manifest or cert-manager issuer and redeploy");
   if (f.detector.startsWith("config/")) return f.classicallyWeak
@@ -149,6 +155,7 @@ export function buildPlan(p: PlanInput): Plan {
     refs: p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
     ...(libraries ? { libraries } : {}),
     warnings: p.result.warnings ?? [],
+    ...(p.result.live ? { live: { ...p.result.live, codeScanned: p.result.filesScanned > 0 } } : {}),
     contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract" && i.risk !== "hybrid").map((i) => i.file)).size },
     summary: {
       total: actionable.length, byPriority, byWave, effortDays: [round(effortDays[0]), round(effortDays[1])],
