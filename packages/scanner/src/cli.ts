@@ -31,6 +31,8 @@ const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptograp
 
 Usage:
   ${BRAND.cli} scan <path> [options]
+                         Also reads manifests and lockfiles (npm, PyPI, Cargo, Go, Maven/Gradle, RubyGems, Composer,
+                         NuGet) to say whether your crypto libraries and runtimes can do post-quantum cryptography yet
   ${BRAND.cli} compare <report> <report> [<report>...] [--out <dir>]
                          Track migration progress across scans. Each <report> is a report folder (or its
                          plan.json) from an earlier scan; they are put in date order and the oldest is the
@@ -268,6 +270,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
+  if (plan.libraries?.length && plan.summary.readiness) console.log(`Libraries: ${plan.summary.readiness.answer} (migration-plan.md, "Can we migrate yet?")`);
   if (patchNote) console.log(`Fixes: ${patchNote}`);
   if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known${base.editedCount ? ` (${base.editedCount} on edited lines)` : ""}, ${base.fixedCount} fixed or moved since.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);

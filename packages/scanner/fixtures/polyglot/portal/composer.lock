@@ -1,0 +1,18 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state"
+    ],
+    "packages": [
+        {
+            "name": "firebase/php-jwt",
+            "version": "v6.10.1",
+            "type": "library"
+        },
+        {
+            "name": "phpseclib/phpseclib",
+            "version": "3.0.47",
+            "type": "library"
+        }
+    ],
+    "packages-dev": []
+}

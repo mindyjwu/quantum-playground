@@ -5,6 +5,7 @@ import type { Plan, PlanItem } from "../plan.ts";
 import { WAVES } from "../plan.ts";
 import type { RegRef } from "../sectors.ts";
 import type { FixSuggestion } from "../fix/fixes.ts";
+import { missingText, STATE_TEXT, type LibraryStatus } from "../deps/assess.ts";
 
 // ---------- shared ----------
 export const RISK_TEXT: Record<PlanItem["risk"], string> = {
@@ -59,6 +60,7 @@ export function planMarkdown(p: Plan): string {
     for (const i of items) L.push(`| ${i.id} | ${i.priority} | ${i.score} | \`${mdCell(i.file)}:${i.line}\` | ${mdCell(i.what)} | ${RISK_TEXT[i.risk]} | ${mdCell(i.replacement ?? "")} | ${days(i.effort.days)} | ${mdCell(i.owner.owner ?? "unassigned")} |`);
     L.push("");
   }
+  L.push(...librariesMarkdown(p));
   L.push(...fixesMarkdown(p));
   L.push("## Details", "");
   for (const i of a) {
@@ -86,6 +88,27 @@ export function planMarkdown(p: Plan): string {
   for (const r of p.refs) L.push(`- **${r.status.toUpperCase()}** · [${r.citation}](${r.url}): ${r.title}. Checked ${r.checked}.${r.quote ? ` Quote: “${r.quote}”` : ""}${r.note ? ` Note: ${r.note}` : ""}`);
   L.push("");
   return L.join("\n");
+}
+
+// ---------- Can we migrate yet? ----------
+const libVersion = (l: LibraryStatus) => (l.version ? `${l.exact ? "" : "≥ "}${l.version}${l.versions.length > 1 ? ` (also ${l.versions.slice(1).join(", ")})` : ""}` : "unknown");
+const libHas = (l: LibraryStatus) => l.available.map((a) => a.cap).join(", ") || "—";
+const libNext = (l: LibraryStatus) => l.alternative ? `Instead: ${l.alternative}` : l.missing.length ? missingText(l) : "";
+const libWhere = (l: LibraryStatus) => l.locations.slice(0, 3).map((x) => `${x.file}:${x.line}`).join(", ") + (l.locations.length > 3 ? ` (+${l.locations.length - 3})` : "");
+export const LIBRARIES_NOTE = `Read from manifests and lockfiles. Each status comes from ${BRAND.name}'s catalogue, checked by hand against each project's release notes or source; libraries not in the catalogue are not listed. These are not findings and do not change scores: they say whether the changes above are possible with the versions you have.`;
+
+export function librariesMarkdown(p: Plan): string[] {
+  const libs = p.libraries ?? [];
+  if (!libs.length) return [];
+  const L = [`## Can we migrate yet? Crypto libraries and runtimes (${libs.length})`, ""];
+  if (p.summary.readiness) L.push(`**${p.summary.readiness.answer}**`, "");
+  L.push(`> ${LIBRARIES_NOTE}`, "");
+  L.push("| Library | Version | Status | Has now | Next step | Where |", "|---|---|---|---|---|---|");
+  for (const l of libs) L.push(`| ${mdCell(l.display)} | ${mdCell(libVersion(l))} | ${STATE_TEXT[l.state]} | ${mdCell(libHas(l))} | ${mdCell(libNext(l))} | ${mdCell(libWhere(l))} |`);
+  L.push("");
+  for (const l of libs.filter((x) => x.notes.length)) L.push(`- **${mdCell(l.display)}:** ${l.notes.join(" ")} [Source](${l.source}), checked ${l.checked}.`);
+  L.push("");
+  return L;
 }
 
 // ---------- Suggested fixes ----------
@@ -132,6 +155,16 @@ ul{padding-left:20px;margin:6px 0}.note{border-left:3px solid var(--line);paddin
 pre.diff{background:var(--code);padding:8px 10px;border-radius:6px;overflow-x:auto;font-size:13px;white-space:pre}.del{color:var(--p1)}.add{color:var(--ok)}
 @media print{details{break-inside:avoid}details:not([open]) > *:not(summary){display:none}}`;
 
+const STATE_CLASS: Record<LibraryStatus["state"], string> = { ready: "verified", partial: "P3", upgrade: "P2", "no-pqc": "P1", prototype: "P2", system: "P4", "unknown-version": "P4" };
+function librariesHtml(p: Plan): string {
+  const libs = p.libraries ?? [];
+  if (!libs.length) return "";
+  const row = (l: LibraryStatus) => `<tr><td><b>${esc(l.display)}</b>${l.kind === "runtime" ? ' <span class="muted">runtime</span>' : ""}</td><td>${esc(libVersion(l))}</td><td><span class="pill ${STATE_CLASS[l.state]}">${esc(STATE_TEXT[l.state])}</span></td><td>${esc(libHas(l))}</td><td>${esc(libNext(l))}</td><td><code>${esc(libWhere(l))}</code></td></tr>
+${l.notes.length ? `<tr><td></td><td colspan="5" class="small muted">${esc(l.notes.join(" "))} <a href="${safeUrl(l.source)}">Source</a>, checked ${esc(l.checked)}.</td></tr>` : ""}`;
+  return `<h2>Can we migrate yet? <span class="muted">(${libs.length} crypto libraries and runtimes)</span></h2>${p.summary.readiness ? `<p><b>${esc(p.summary.readiness.answer)}</b></p>` : ""}<p class="note small">${esc(LIBRARIES_NOTE)}</p>
+<div class="wrap"><table><thead><tr><th>Library</th><th>Version</th><th>Status</th><th>Has now</th><th>Next step</th><th>Where</th></tr></thead><tbody>${libs.map(row).join("")}</tbody></table></div>`;
+}
+
 function fixesHtml(p: Plan): string {
   const fx = p.fixes ?? [];
   if (!fx.length) return "";
@@ -167,7 +200,7 @@ ${i.ai ? `<div class="note small"><b>AI review</b> (${esc(i.ai.provider)} ${esc(
 <div class="tiles"><div class="tile"><b>${a.length}</b>items</div><div class="tile"><b class="P1">${s.byPriority.P1}</b>P1</div><div class="tile"><b class="P2">${s.byPriority.P2}</b>P2</div><div class="tile"><b>${s.byPriority.P3 + s.byPriority.P4}</b>P3–P4</div><div class="tile"><b>${days(s.effortDays)}</b>engineer-days (rough)</div><div class="tile"><b>${s.unowned}</b>without owner</div></div>
 <p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}${esc(CONTRACT_NOTE(p))}</p>
 ${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
-${waves}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
+${waves}${librariesHtml(p)}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
 <h2>References</h2><ul class="small">${p.refs.map((r) => `<li><b class="${r.status}">${r.status.toUpperCase()}</b> · <a href="${safeUrl(r.url)}">${esc(r.citation)}</a>: ${esc(r.title)}. Checked ${esc(r.checked)}.${r.quote ? ` “${esc(r.quote)}”` : ""}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>
 </main></body></html>`;
 }

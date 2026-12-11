@@ -1,0 +1,5 @@
+# Payments service (demo). Pinned by the platform team.
+cryptography==46.0.3
+PyJWT==2.10.1
+paramiko>=3.4   # SFTP uploads to the settlement bank
+requests==2.32.3

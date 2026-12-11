@@ -2,6 +2,7 @@
 // the deadlines are and how sure we are of each citation. Markdown and print-ready HTML.
 import { BRAND } from "../brand.ts";
 import type { Plan } from "../plan.ts";
+import { missingText } from "../deps/assess.ts";
 import { actionable, BASE_CSS, esc, RISK_TEXT } from "./plan-formats.ts";
 
 const days = (d: [number, number]) => (d[0] === d[1] ? `${d[0]}` : `${d[0]}–${d[1]}`);
@@ -11,6 +12,8 @@ export interface CisoFacts {
   counts: { label: string; value: number }[];
   top: { id: string; priority: string; what: string; where: string; why: string }[];
   next90: string[];
+  /** "Can we migrate yet?": the answer, and the libraries that hold the migration back. */
+  readiness?: { answer: string; blockers: string[] };
   deadlines: { date: string; label: string; citation: string; status: string }[];
   caveats: string[];
 }
@@ -43,6 +46,17 @@ export function cisoFacts(p: Plan): CisoFacts {
     const owners = [...new Set(k.map((i) => i.owner.owner).filter(Boolean))];
     next90.push(`Send ${k.length} contract clause${k.length > 1 ? "s" : ""} in ${docs.length} agreement${docs.length > 1 ? "s" : ""} to Legal and Vendor Management${owners.length ? ` (contacts named in the contracts: ${owners.join(", ")})` : ""}: add crypto-agility and post-quantum terms by amendment or at renewal.`);
   }
+  const libs = p.libraries ?? [];
+  const toUpgrade = libs.filter((l) => l.state === "upgrade" || l.state === "partial");
+  const noPq = libs.filter((l) => l.state === "no-pqc" || l.state === "prototype");
+  const short = (ls: typeof libs) => `${ls.slice(0, 4).map((l) => l.display).join(", ")}${ls.length > 4 ? ", …" : ""}`;
+  if (toUpgrade.length || noPq.length) next90.push([
+    toUpgrade.length ? `Upgrade ${toUpgrade.length} crypto librar${toUpgrade.length > 1 ? "ies and runtimes" : "y or runtime"} to versions with post-quantum support (${short(toUpgrade)})` : "",
+    noPq.length ? `${toUpgrade.length ? "c" : "C"}hoose replacements for ${noPq.length} with none (${short(noPq)})` : "",
+  ].filter(Boolean).join(", and ") + ": the migration depends on it.");
+  const readiness = p.summary.readiness && libs.length
+    ? { answer: p.summary.readiness.answer, blockers: [...noPq, ...toUpgrade].map((l) => `${l.display} ${l.version ?? ""}`.trim() + `: ${l.alternative ? `no post-quantum support; ${l.alternative}` : l.missing.length ? missingText(l) : l.notes[0] ?? ""}`) }
+    : undefined;
   const u = p.summary.unowned;
   next90.push(owners
     ? `Confirm owners: ${u ? `${u} item${u > 1 ? "s have" : " has"} no owner yet; ` : ""}${owners} owner${owners > 1 ? "s" : ""} named, each with evidence to check.`
@@ -66,7 +80,7 @@ export function cisoFacts(p: Plan): CisoFacts {
     headline,
     counts: [{ label: "Exposed secrets", value: secrets }, { label: "Weak today", value: weak }, { label: "Quantum-vulnerable", value: qv }, { label: "P1 items", value: p.summary.byPriority.P1 }, ...(p.contracts.scanned ? [{ label: "Contract clauses", value: k.length }] : [])],
     top: all.slice(0, 5).map((i) => ({ id: i.id, priority: i.priority, what: i.what, where: `${i.file}:${i.line}`, why: RISK_TEXT[i.risk] })),
-    next90, deadlines, caveats,
+    next90, ...(readiness ? { readiness } : {}), deadlines, caveats,
   };
 }
 
@@ -79,6 +93,7 @@ export function cisoMarkdown(p: Plan): string {
     f.counts.map((c) => `**${c.value}** ${c.label}`).join(" · "), "",
     "## Top 5", "", ...f.top.map((t) => `- ${t.priority} ${t.id}: ${t.what} (${t.why}), \`${t.where}\``), "",
     "## Next 90 days", "", ...f.next90.map((x, i) => `${i + 1}. ${x}`), "",
+    ...(f.readiness ? ["## Can we migrate yet?", "", `${f.readiness.answer} Details: migration-plan.md.`, ""] : []),
     "## Deadlines", "", ...f.deadlines.map((d) => `- **${d.date}**: ${d.label} (${d.citation}, ${d.status})`), "",
     "## How sure we are", "", ...f.caveats.map((c) => `- ${c}`), "",
   ].join("\n");
@@ -95,6 +110,7 @@ main{max-width:820px}h2{font-size:16px;margin:18px 0 6px}ol,ul{margin:4px 0}@pag
 <div class="tiles">${f.counts.map((c) => `<div class="tile"><b>${c.value}</b>${esc(c.label)}</div>`).join("")}</div>
 <h2>Top 5</h2><ul class="small">${f.top.map((t) => `<li><span class="pill ${t.priority}">${t.priority}</span> ${esc(t.id)}: ${esc(t.what)} (${esc(t.why)}) <code>${esc(t.where)}</code></li>`).join("")}</ul>
 <h2>Next 90 days</h2><ol class="small">${f.next90.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+${f.readiness ? `<h2>Can we migrate yet?</h2><p class="small">${esc(f.readiness.answer)} Details: migration plan.</p>` : ""}
 <h2>Deadlines</h2><ul class="small">${f.deadlines.map((d) => `<li><b>${esc(d.date)}</b>: ${esc(d.label)} <span class="${d.status}">(${esc(d.citation)}, ${esc(d.status)})</span></li>`).join("")}</ul>
 <h2>How sure we are</h2><ul class="small muted">${f.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
 </main></body></html>`;

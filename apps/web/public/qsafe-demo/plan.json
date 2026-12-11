@@ -6177,6 +6177,466 @@
       "after": "export const legacyAgent = new https.Agent({ minVersion: \"TLSv1.2\" });"
     }
   ],
+  "libraries": [
+    {
+      "ecosystem": "npm",
+      "name": "jsonwebtoken",
+      "display": "jsonwebtoken",
+      "kind": "library",
+      "version": "9.0.2",
+      "exact": true,
+      "versions": [
+        "9.0.2"
+      ],
+      "locations": [
+        {
+          "file": "web/package-lock.json",
+          "line": 29,
+          "version": "9.0.2"
+        }
+      ],
+      "state": "no-pqc",
+      "available": [],
+      "missing": [],
+      "notes": [
+        "No ML-KEM or ML-DSA in any release up to 9.0.3 (the latest we checked)."
+      ],
+      "alternative": "jose 6.1.0 or later signs and verifies ML-DSA JWTs",
+      "latestChecked": "9.0.3",
+      "source": "https://www.npmjs.com/package/jsonwebtoken",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "pyjwt",
+      "display": "PyJWT",
+      "kind": "library",
+      "version": "2.10.1",
+      "exact": true,
+      "versions": [
+        "2.10.1"
+      ],
+      "locations": [
+        {
+          "file": "services/payments/requirements.txt",
+          "line": 3,
+          "version": "2.10.1"
+        }
+      ],
+      "state": "no-pqc",
+      "available": [],
+      "missing": [],
+      "notes": [
+        "No ML-KEM or ML-DSA in any release up to 2.15.1 (the latest we checked)."
+      ],
+      "alternative": "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it",
+      "latestChecked": "2.15.1",
+      "source": "https://pypi.org/project/PyJWT/",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "maven",
+      "name": "org.bouncycastle:bcprov-jdk18on",
+      "display": "Bouncy Castle (bcprov-jdk18on)",
+      "kind": "library",
+      "version": "1.78.1",
+      "exact": true,
+      "versions": [
+        "1.78.1"
+      ],
+      "locations": [
+        {
+          "file": "services/ledger/pom.xml",
+          "line": 16,
+          "version": "1.78.1"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-KEM",
+          "since": "1.79"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "1.79"
+        }
+      ],
+      "upgradeTo": "1.79",
+      "notes": [
+        "1.78.1 and earlier only have the pre-standard Kyber and Dilithium, which do not interoperate with ML-KEM and ML-DSA."
+      ],
+      "latestChecked": "1.79",
+      "source": "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.79/",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "BouncyCastle.Cryptography",
+      "display": "BouncyCastle.Cryptography",
+      "kind": "library",
+      "version": "2.4.0",
+      "exact": true,
+      "versions": [
+        "2.4.0"
+      ],
+      "locations": [
+        {
+          "file": "reporting/Reporting.csproj",
+          "line": 7,
+          "version": "2.4.0"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-KEM",
+          "since": "2.5.0"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "2.5.0"
+        }
+      ],
+      "upgradeTo": "2.5.0",
+      "notes": [],
+      "latestChecked": "2.7.0",
+      "source": "https://www.nuget.org/packages/BouncyCastle.Cryptography/2.5.0",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "cryptography",
+      "display": "cryptography (pyca)",
+      "kind": "library",
+      "version": "46.0.3",
+      "exact": true,
+      "versions": [
+        "46.0.3"
+      ],
+      "locations": [
+        {
+          "file": "services/payments/requirements.txt",
+          "line": 2,
+          "version": "46.0.3"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-KEM",
+          "since": "48.0.0"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "48.0.0"
+        }
+      ],
+      "upgradeTo": "48.0.0",
+      "notes": [],
+      "latestChecked": "48.x",
+      "source": "https://github.com/pyca/cryptography/blob/main/CHANGELOG.rst",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/crypto",
+      "display": "golang.org/x/crypto (ssh)",
+      "kind": "library",
+      "version": "v0.31.0",
+      "exact": true,
+      "versions": [
+        "v0.31.0"
+      ],
+      "locations": [
+        {
+          "file": "gateway/go.mod",
+          "line": 9,
+          "version": "v0.31.0"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "hybrid SSH",
+          "since": "v0.38.0"
+        }
+      ],
+      "upgradeTo": "v0.38.0",
+      "notes": [],
+      "latestChecked": "v0.61.0",
+      "source": "https://pkg.go.dev/golang.org/x/crypto@v0.38.0/ssh",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jose",
+      "display": "jose",
+      "kind": "library",
+      "version": "5.9.6",
+      "exact": true,
+      "versions": [
+        "5.9.6"
+      ],
+      "locations": [
+        {
+          "file": "web/package-lock.json",
+          "line": 24,
+          "version": "5.9.6"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-DSA",
+          "since": "6.1.0"
+        }
+      ],
+      "upgradeTo": "6.1.0",
+      "notes": [],
+      "latestChecked": "6.3.1",
+      "source": "https://github.com/panva/jose/blob/main/CHANGELOG.md",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "paramiko",
+      "display": "Paramiko",
+      "kind": "library",
+      "version": "3.4",
+      "exact": false,
+      "versions": [
+        "3.4"
+      ],
+      "locations": [
+        {
+          "file": "services/payments/requirements.txt",
+          "line": 4,
+          "version": "3.4"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "hybrid SSH",
+          "since": "5.1.0"
+        }
+      ],
+      "upgradeTo": "5.1.0",
+      "notes": [
+        "Lowest version allowed by \">=3.4\"; a lockfile would show the exact one."
+      ],
+      "latestChecked": "5.1.0",
+      "source": "https://pypi.org/project/paramiko/5.1.0/",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "dotnet",
+      "display": ".NET",
+      "kind": "runtime",
+      "version": "8.0",
+      "exact": false,
+      "versions": [
+        "8.0"
+      ],
+      "locations": [
+        {
+          "file": "reporting/Reporting.csproj",
+          "line": 3,
+          "version": "8.0",
+          "basis": "target framework net8.0"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-KEM",
+          "since": "10.0"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "10.0"
+        }
+      ],
+      "upgradeTo": "10.0",
+      "notes": [
+        "Check MLKem.IsSupported and MLDsa.IsSupported at run time: support comes from the operating system's crypto library. A few members are still marked [Experimental].",
+        "Version from target framework net8.0; the one you run may be newer."
+      ],
+      "latestChecked": "10.0",
+      "source": "https://github.com/dotnet/runtime/blob/release/10.0/src/libraries/Common/src/System/Security/Cryptography/MLKem.cs",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "go",
+      "display": "Go",
+      "kind": "runtime",
+      "version": "1.23.4",
+      "exact": true,
+      "versions": [
+        "1.23.4"
+      ],
+      "locations": [
+        {
+          "file": "gateway/go.mod",
+          "line": 5,
+          "version": "1.23.4",
+          "basis": "toolchain directive in go.mod"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "hybrid TLS",
+          "since": "1.24"
+        },
+        {
+          "cap": "ML-KEM",
+          "since": "1.24"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "1.27"
+        }
+      ],
+      "upgradeTo": "1.27",
+      "notes": [],
+      "latestChecked": "1.27",
+      "source": "https://go.dev/doc/go1.24",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "java",
+      "display": "Java (JDK)",
+      "kind": "runtime",
+      "version": "17",
+      "exact": false,
+      "versions": [
+        "17"
+      ],
+      "locations": [
+        {
+          "file": "services/ledger/pom.xml",
+          "line": 9,
+          "version": "17",
+          "basis": "maven.compiler.release (the oldest Java the build targets)"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "ML-KEM",
+          "since": "24"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "24"
+        },
+        {
+          "cap": "hybrid TLS",
+          "since": "27"
+        }
+      ],
+      "upgradeTo": "27",
+      "notes": [
+        "Version from maven.compiler.release (the oldest Java the build targets); the one you run may be newer."
+      ],
+      "latestChecked": "27",
+      "source": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/sun/security/ssl/NamedGroup.java",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "node",
+      "display": "Node.js",
+      "kind": "runtime",
+      "version": "20",
+      "exact": false,
+      "versions": [
+        "20"
+      ],
+      "locations": [
+        {
+          "file": "web/package.json",
+          "line": 6,
+          "version": "20",
+          "basis": "engines.node in package.json"
+        }
+      ],
+      "state": "upgrade",
+      "available": [],
+      "missing": [
+        {
+          "cap": "hybrid TLS",
+          "since": "24.5.0"
+        },
+        {
+          "cap": "ML-KEM",
+          "since": "24.7.0"
+        },
+        {
+          "cap": "ML-DSA",
+          "since": "24.7.0"
+        }
+      ],
+      "upgradeTo": "24.7.0",
+      "notes": [
+        "Version from engines.node in package.json; the one you run may be newer."
+      ],
+      "latestChecked": "24.x (no ML-KEM or ML-DSA in the Node 22 changelog)",
+      "source": "https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md",
+      "checked": "2026-12-11"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/cloudflare/circl",
+      "display": "CIRCL",
+      "kind": "library",
+      "version": "v1.6.1",
+      "exact": true,
+      "versions": [
+        "v1.6.1"
+      ],
+      "locations": [
+        {
+          "file": "gateway/go.mod",
+          "line": 8,
+          "version": "v1.6.1"
+        }
+      ],
+      "state": "ready",
+      "available": [
+        {
+          "cap": "ML-KEM",
+          "note": "kem/mlkem"
+        },
+        {
+          "cap": "ML-DSA",
+          "note": "sign/mldsa"
+        }
+      ],
+      "missing": [],
+      "notes": [
+        "ML-KEM: kem/mlkem.",
+        "ML-DSA: sign/mldsa."
+      ],
+      "latestChecked": "v1.6.x",
+      "source": "https://github.com/cloudflare/circl/releases",
+      "checked": "2026-12-11"
+    }
+  ],
   "warnings": [
     {
       "file": "contracts/scanned-addendum.pdf",
@@ -6207,6 +6667,19 @@
       331.5
     ],
     "unowned": 11,
+    "readiness": {
+      "libraries": 13,
+      "byState": {
+        "no-pqc": 2,
+        "upgrade": 10,
+        "prototype": 0,
+        "partial": 0,
+        "unknown-version": 0,
+        "system": 0,
+        "ready": 1
+      },
+      "answer": "Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography."
+    },
     "ai": {
       "used": false
     }

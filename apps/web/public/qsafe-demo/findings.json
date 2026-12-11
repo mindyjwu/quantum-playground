@@ -5,7 +5,7 @@
   },
   "root": "acme-bank",
   "startedAt": "2026-12-10T12:00:00.000Z",
-  "filesScanned": 32,
+  "filesScanned": 38,
   "filesSkipped": 0,
   "findings": [
     {
@@ -2346,6 +2346,166 @@
         "counterparty": "Keystone HSM Systems Inc. (fictional)",
         "kind": "pqc-commitment"
       }
+    }
+  ],
+  "dependencies": [
+    {
+      "ecosystem": "npm",
+      "name": "express",
+      "version": "4.21.2",
+      "exact": true,
+      "file": "web/package-lock.json",
+      "line": 19
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jose",
+      "version": "5.9.6",
+      "exact": true,
+      "file": "web/package-lock.json",
+      "line": 24
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jsonwebtoken",
+      "version": "9.0.2",
+      "exact": true,
+      "file": "web/package-lock.json",
+      "line": 29
+    },
+    {
+      "ecosystem": "npm",
+      "name": "express",
+      "version": "4.21.2",
+      "exact": false,
+      "constraint": "^4.21.2",
+      "file": "web/package.json",
+      "line": 9
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jose",
+      "version": "5.9.6",
+      "exact": false,
+      "constraint": "^5.9.6",
+      "file": "web/package.json",
+      "line": 10
+    },
+    {
+      "ecosystem": "npm",
+      "name": "jsonwebtoken",
+      "version": "9.0.2",
+      "exact": false,
+      "constraint": "^9.0.2",
+      "file": "web/package.json",
+      "line": 11
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "node",
+      "version": "20",
+      "exact": false,
+      "constraint": ">=20",
+      "file": "web/package.json",
+      "line": 6,
+      "basis": "engines.node in package.json"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "cryptography",
+      "version": "46.0.3",
+      "exact": true,
+      "constraint": "==46.0.3",
+      "file": "services/payments/requirements.txt",
+      "line": 2
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "pyjwt",
+      "version": "2.10.1",
+      "exact": true,
+      "constraint": "==2.10.1",
+      "file": "services/payments/requirements.txt",
+      "line": 3
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "paramiko",
+      "version": "3.4",
+      "exact": false,
+      "constraint": ">=3.4",
+      "file": "services/payments/requirements.txt",
+      "line": 4
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "requests",
+      "version": "2.32.3",
+      "exact": true,
+      "constraint": "==2.32.3",
+      "file": "services/payments/requirements.txt",
+      "line": 5
+    },
+    {
+      "ecosystem": "maven",
+      "name": "org.bouncycastle:bcprov-jdk18on",
+      "version": "1.78.1",
+      "exact": true,
+      "constraint": "1.78.1",
+      "file": "services/ledger/pom.xml",
+      "line": 16
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "java",
+      "version": "17",
+      "exact": false,
+      "file": "services/ledger/pom.xml",
+      "line": 9,
+      "basis": "maven.compiler.release (the oldest Java the build targets)"
+    },
+    {
+      "ecosystem": "nuget",
+      "name": "BouncyCastle.Cryptography",
+      "version": "2.4.0",
+      "exact": true,
+      "constraint": "2.4.0",
+      "file": "reporting/Reporting.csproj",
+      "line": 7
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "dotnet",
+      "version": "8.0",
+      "exact": false,
+      "file": "reporting/Reporting.csproj",
+      "line": 3,
+      "basis": "target framework net8.0"
+    },
+    {
+      "ecosystem": "runtime",
+      "name": "go",
+      "version": "1.23.4",
+      "exact": true,
+      "file": "gateway/go.mod",
+      "line": 5,
+      "basis": "toolchain directive in go.mod"
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/cloudflare/circl",
+      "version": "v1.6.1",
+      "exact": true,
+      "file": "gateway/go.mod",
+      "line": 8
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/crypto",
+      "version": "v0.31.0",
+      "exact": true,
+      "file": "gateway/go.mod",
+      "line": 9
     }
   ],
   "warnings": [

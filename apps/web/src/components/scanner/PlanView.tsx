@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { actionable, cisoFacts, RISK_TEXT, WAVES, type Plan, type PlanItem } from "@qsafe/browser";
+import { actionable, cisoFacts, missingText, RISK_TEXT, STATE_TEXT, WAVES, type LibraryStatus, type Plan, type PlanItem } from "@qsafe/browser";
 
 export type Download = { label: string; name: string; href?: string; make?: () => { body: string; type: string } };
 
@@ -12,6 +12,45 @@ const RISK_STYLE: Record<string, string> = {
   "quantum-weakened": "text-soft", hybrid: "text-teal", "quantum-safe": "text-teal", info: "text-muted",
 };
 const PAGE = 60;
+const STATE_STYLE: Record<LibraryStatus["state"], string> = {
+  "no-pqc": "border-rose/60 text-rose", upgrade: "border-amber/60 text-amber", prototype: "border-amber/60 text-amber", partial: "border-violet/60 text-violet",
+  "unknown-version": "border-line text-muted", system: "border-line text-muted", ready: "border-teal/60 text-teal",
+};
+
+/** "Can we migrate yet?": crypto libraries and runtimes from manifests and lockfiles. */
+function Libraries({ plan }: { plan: Plan }) {
+  const libs = plan.libraries ?? [];
+  if (!libs.length) return null;
+  return (
+    <details className="card mt-4 p-4">
+      <summary className="cursor-pointer">
+        <span className="font-semibold">Can we migrate yet?</span>{" "}
+        <span className="text-sm text-soft">{plan.summary.readiness?.answer}</span>
+      </summary>
+      <p className="mt-2 text-xs text-muted">Read from manifests and lockfiles. Each status comes from a catalogue checked by hand against each project&apos;s release notes or source. These are not findings and don&apos;t change scores: they say whether the changes are possible with the versions you have.</p>
+      <ul className="mt-3 space-y-2 text-sm">
+        {libs.map((l) => (
+          <li key={`${l.ecosystem}:${l.name}`} className="rounded-xl border border-line bg-card2/60 px-3 py-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className={`rounded-full border px-2 text-xs font-semibold ${STATE_STYLE[l.state]}`}>{STATE_TEXT[l.state]}</span>
+              <span className="font-medium text-ink">{l.display}</span>
+              <span className="mono text-xs text-soft">{l.version ? `${l.exact ? "" : "≥ "}${l.version}` : "version unknown"}</span>
+              {l.kind === "runtime" && <span className="text-xs text-muted">runtime</span>}
+              <span className="mono w-full truncate text-xs text-muted sm:ml-auto sm:w-auto sm:max-w-[45%]">{l.locations[0]?.file}:{l.locations[0]?.line}</span>
+            </div>
+            <p className="mt-1 text-xs text-soft">
+              {l.available.length > 0 && <><span className="font-semibold text-teal">Has: </span>{l.available.map((a) => a.cap).join(", ")}. </>}
+              {l.missing.length > 0 && l.state !== "no-pqc" && <><span className="font-semibold text-amber">Upgrade for: </span>{missingText(l)}. </>}
+              {l.alternative && <><span className="font-semibold text-ink">Instead: </span>{l.alternative}. </>}
+              {l.notes.join(" ")}{" "}
+              <a className="text-accent underline underline-offset-2" href={l.source} target="_blank" rel="noopener noreferrer">Source</a> <span className="text-muted">(checked {l.checked})</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function save(d: Download) {
   if (d.href) return;
@@ -92,6 +131,8 @@ export default function PlanView({ plan, downloads, title }: { plan: Plan; downl
           <p className="mt-3 text-sm text-amber">Not analysed: {plan.warnings.map((w) => `${w.file} (${w.message})`).join("; ")}</p>
         )}
       </div>
+
+      <Libraries plan={plan} />
 
       {(plan.fixes?.length ?? 0) > 0 && (
         <p className="mt-4 text-sm text-soft">

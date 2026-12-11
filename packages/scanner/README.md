@@ -8,6 +8,10 @@ It then turns the findings into a **migration plan**. Each item has a risk score
 with the evidence behind the assignment, a rough effort, and the regulatory references for your sector. It also writes
 a **one-page CISO summary**.
 
+It also reads your **manifests and lockfiles** and answers **"can we migrate yet?"**: which of your crypto libraries and
+runtimes can already do ML-KEM, ML-DSA or hybrid key exchange at the version you use, and which need an upgrade or a
+replacement. See [Can we migrate yet?](#can-we-migrate-yet-libraries-and-runtimes).
+
 **Deterministic first.** Detection, scoring, owners and the plan are rule-based, so the same input always gives the
 same output. By default nothing is sent over the network, so it runs in air-gapped environments. Code and config
 scanning needs only Node.js 20+. There are two package dependencies, each loaded only when needed: the Anthropic SDK
@@ -90,10 +94,10 @@ The overall risk is the worse of the two. Every finding also gets a plain-langua
 | File | For |
 |---|---|
 | `findings.json` | Every finding, with a plain-language message, plus documents that could not be read |
-| `cbom.cdx.json` | CycloneDX 1.7 CBOM, for tools that read SBOM/CBOM. Contract clauses are obligations, not deployed assets, so they are left out |
+| `cbom.cdx.json` | CycloneDX 1.7 CBOM, for tools that read SBOM/CBOM. Crypto libraries are listed with their purl and post-quantum status, runtimes as platforms. Contract clauses are obligations, not deployed assets, so they are left out |
 | `plan.json` | The full migration plan, machine-readable |
 | `migration-plan.csv` | Spreadsheets and ticket imports. Cells that a spreadsheet would run as a formula are neutralised |
-| `migration-plan.md` | Pull requests and wikis |
+| `migration-plan.md` | Pull requests and wikis. Includes "Can we migrate yet?" for your crypto libraries and runtimes |
 | `migration-plan.html` | One self-contained page: no scripts, no external fonts or images, light and dark mode |
 | `ciso-summary.md` / `.html` | One page: headline, top 5, next 90 days, deadlines, and how sure we are |
 | `qsafe.sarif` | SARIF 2.1.0 for GitHub code scanning and other tools. Actionable code findings only: no snippets, owners, AI notes or contract findings |
@@ -144,6 +148,59 @@ what it needs and how to check it (`nginx -t`, `sshd -t`, â€¦).
 **What it doesn't fix, on purpose:** key generation, signatures, JWT algorithms, certificates, hashes and ciphers in
 code, cloud key specs and IPsec proposals. These change stored data, key material or what a peer must accept, so a
 correct edit depends on context a line can't show. The plan gives the replacement and the steps instead.
+
+## Can we migrate yet? (libraries and runtimes)
+
+A finding tells you RSA is in your code; it doesn't tell you whether your libraries can do anything else yet. QSafe
+reads manifests and lockfiles and checks each crypto library and language runtime against a catalogue of versions
+we checked by hand. The result is in `plan.json` (`libraries`, `summary.readiness`), the Markdown and HTML plans, the
+CISO summary, the CBOM and the web Scanner page, and one line on the console:
+
+```
+Libraries: Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography.
+```
+
+| Ecosystem | Files read |
+|---|---|
+| JavaScript | `package-lock.json` / `npm-shrinkwrap.json` (v1 to v3), `yarn.lock` (v1 and Berry), `pnpm-lock.yaml`, `package.json` (including `engines.node`), `.nvmrc`, `.node-version` |
+| Python | `requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock`, `Pipfile.lock`, `pyproject.toml` (PEP 621 and Poetry) |
+| Rust, Go | `Cargo.lock`; `go.mod` (`toolchain`, else the `go` directive, and `require`) |
+| Java | `pom.xml` (with `${properties}` and `maven.compiler.release`), `build.gradle(.kts)` (including toolchains), `gradle.lockfile` |
+| Ruby, PHP, .NET | `Gemfile.lock`, `Gemfile`; `composer.lock`, `composer.json`; `*.csproj`, `Directory.Packages.props`, `packages.lock.json` (`TargetFramework` gives the .NET version) |
+
+Each library gets one status: **Ready**, **Partly ready** (some capabilities need a newer version), **Upgrade
+needed** (with the version for each capability), **No post-quantum support** (with what to use instead),
+**Prototype only**, **Depends on system OpenSSL**, or **Version unknown**. A lockfile beats its manifest in the same
+folder; across folders the oldest version counts. When the version comes from a constraint (`>=3.4`) or a build
+target (`maven.compiler.release`), the report says so: the version you run may be newer.
+
+**The catalogue** (`src/deps/catalog.ts`) has 27 libraries and runtimes. Every entry was checked on 11 Dec 2026
+against a primary source (release notes, changelog, the library's source or the published package) and links it.
+Some of what that turned up:
+
+| | ML-KEM | ML-DSA | Hybrid key exchange |
+|---|---|---|---|
+| Go | 1.24 (`crypto/mlkem`) | 1.27 (`crypto/mldsa`) | TLS: 1.24, on by default |
+| Node.js | 24.7.0 | 24.7.0 | TLS: 24.5.0 (bundled OpenSSL 3.5) |
+| Java (JDK) | 24 | 24 | TLS: 27 (`X25519MLKEM768` first by default) |
+| .NET | 10 | 10 | |
+| Python `cryptography` | 48.0.0 (wheels, or OpenSSL 3.5+) | 48.0.0 | |
+| PyCryptodome | 4.2.0 | 4.1.0 | |
+| Bouncy Castle (Java / .NET) | 1.79 / 2.5.0 | 1.79 / 2.5.0 | |
+| `@noble/post-quantum` | 0.2.0 | 0.2.0 | |
+| `jose` (npm) | | 6.1.0 (JWS) | |
+| CIRCL (Go) | v1.4.0 | v1.5.0 | |
+| `aws-lc-rs` / `rustls` | 1.12.0 | | `rustls` TLS: 0.23.27 by default |
+| Paramiko / `x/crypto/ssh` / net-ssh | | | SSH: 5.1.0 / v0.38.0 / 8.3.0 |
+
+`jsonwebtoken`, `node-forge`, PyJWT, `ring`, ruby-jwt, phpseclib and `firebase/php-jwt` had no ML-KEM or ML-DSA up
+to the latest version we checked (each entry names it). `liboqs-python` is marked prototype-only, as Open Quantum Safe
+describes it.
+
+**Limits:** a library not in the catalogue isn't listed; that means "not checked", never "not supported". Versions
+come from files, not from the running system, and a library compiled against a system OpenSSL depends on that
+OpenSSL. These are not findings: they don't change scores or `--fail-on`. They say whether the fixes in the plan are
+possible with the versions you have.
 
 ## CI and GitHub code scanning
 
@@ -579,7 +636,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 ## Tests
 
-`npm test` runs 360 tests:
+`npm test` runs 382 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -598,6 +655,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - CLI exit codes
 - progress tracking over three synthetic quarters of the demo bank (`scripts/demo-progress.ts`): totals that add up, a regression caught and then fixed, a partly fixed line kept open, moved code not counted, input order, warnings, bad input, and escaping
 - CI integration: SARIF validated against the official OASIS SARIF 2.1.0 schema (`schema/sarif-schema-2.1.0.json`, from the OASIS spec repository); baselines that survive moved code, fail on exactly the new finding, and count removed ones; no snippets, secrets, people or contract text in SARIF or the baseline; Markdown escaping in the run summary; and the Action never pastes inputs into shell scripts
+- dependency readiness: every manifest and lockfile format above, including scoped, nested and malformed files; version comparison and constraint lower bounds in each ecosystem's syntax; every status; a lockfile beating its manifest; a package that needs another one at a minimum version (Paramiko and `cryptography`); the catalogue's sources and the facts we checked; purls; the reports and the CBOM; and lockfiles producing no findings
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 
 ## Fixture data

@@ -124,6 +124,37 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 | Q-083 | P3 | 35 | `contracts/keystone-hsm-support.docx:7` | Withdrawn FIPS 186-4 cited in keystone-hsm-support.docx §4.1 | Contract gap | Cite FIPS 186-5 for classical signatures and FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for post-quantum signatures. | 0.5–2 | Riley Chen |
 | Q-084 | P3 | 35 | `contracts/keystone-hsm-support.docx:9` | Long key lifetime in keystone-hsm-support.docx §4.3 | Contract gap | Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time. | 0.5–2 | Riley Chen |
 
+## Can we migrate yet? Crypto libraries and runtimes (13)
+
+**Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography.**
+
+> Read from manifests and lockfiles. Each status comes from QSafe's catalogue, checked by hand against each project's release notes or source; libraries not in the catalogue are not listed. These are not findings and do not change scores: they say whether the changes above are possible with the versions you have.
+
+| Library | Version | Status | Has now | Next step | Where |
+|---|---|---|---|---|---|
+| jsonwebtoken | 9.0.2 | No post-quantum support | — | Instead: jose 6.1.0 or later signs and verifies ML-DSA JWTs | web/package-lock.json:29 |
+| PyJWT | 2.10.1 | No post-quantum support | — | Instead: keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it | services/payments/requirements.txt:3 |
+| Bouncy Castle (bcprov-jdk18on) | 1.78.1 | Upgrade needed | — | ML-KEM, ML-DSA from 1.79 | services/ledger/pom.xml:16 |
+| BouncyCastle.Cryptography | 2.4.0 | Upgrade needed | — | ML-KEM, ML-DSA from 2.5.0 | reporting/Reporting.csproj:7 |
+| cryptography (pyca) | 46.0.3 | Upgrade needed | — | ML-KEM, ML-DSA from 48.0.0 | services/payments/requirements.txt:2 |
+| golang.org/x/crypto (ssh) | v0.31.0 | Upgrade needed | — | hybrid SSH from v0.38.0 | gateway/go.mod:9 |
+| jose | 5.9.6 | Upgrade needed | — | ML-DSA from 6.1.0 | web/package-lock.json:24 |
+| Paramiko | ≥ 3.4 | Upgrade needed | — | hybrid SSH from 5.1.0 | services/payments/requirements.txt:4 |
+| .NET | ≥ 8.0 | Upgrade needed | — | ML-KEM, ML-DSA from 10.0 | reporting/Reporting.csproj:3 |
+| Go | 1.23.4 | Upgrade needed | — | hybrid TLS, ML-KEM from 1.24; ML-DSA from 1.27 | gateway/go.mod:5 |
+| Java (JDK) | ≥ 17 | Upgrade needed | — | ML-KEM, ML-DSA from 24; hybrid TLS from 27 | services/ledger/pom.xml:9 |
+| Node.js | ≥ 20 | Upgrade needed | — | hybrid TLS from 24.5.0; ML-KEM, ML-DSA from 24.7.0 | web/package.json:6 |
+| CIRCL | v1.6.1 | Ready | ML-KEM, ML-DSA |  | gateway/go.mod:8 |
+
+- **jsonwebtoken:** No ML-KEM or ML-DSA in any release up to 9.0.3 (the latest we checked). [Source](https://www.npmjs.com/package/jsonwebtoken), checked 2026-12-11.
+- **PyJWT:** No ML-KEM or ML-DSA in any release up to 2.15.1 (the latest we checked). [Source](https://pypi.org/project/PyJWT/), checked 2026-12-11.
+- **Bouncy Castle (bcprov-jdk18on):** 1.78.1 and earlier only have the pre-standard Kyber and Dilithium, which do not interoperate with ML-KEM and ML-DSA. [Source](https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.79/), checked 2026-12-11.
+- **Paramiko:** Lowest version allowed by ">=3.4"; a lockfile would show the exact one. [Source](https://pypi.org/project/paramiko/5.1.0/), checked 2026-12-11.
+- **.NET:** Check MLKem.IsSupported and MLDsa.IsSupported at run time: support comes from the operating system's crypto library. A few members are still marked [Experimental]. Version from target framework net8.0; the one you run may be newer. [Source](https://github.com/dotnet/runtime/blob/release/10.0/src/libraries/Common/src/System/Security/Cryptography/MLKem.cs), checked 2026-12-11.
+- **Java (JDK):** Version from maven.compiler.release (the oldest Java the build targets); the one you run may be newer. [Source](https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/sun/security/ssl/NamedGroup.java), checked 2026-12-11.
+- **Node.js:** Version from engines.node in package.json; the one you run may be newer. [Source](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md), checked 2026-12-11.
+- **CIRCL:** ML-KEM: kem/mlkem. ML-DSA: sign/mldsa. [Source](https://github.com/cloudflare/circl/releases), checked 2026-12-11.
+
 ## Suggested fixes (14)
 
 Exact edits for findings whose fix is mechanical, also written to `fixes.patch`. **Nothing has been applied.** Review each one, check the versions where it says so, and test before deploying. Inserted text comes from QSafe's fix catalogue, never from your files.

@@ -1,5 +1,6 @@
 import { sha256Hex } from "../hash.ts";
 import { BRAND } from "../brand.ts";
+import { assessDependencies, purlOf, STATE_TEXT } from "../deps/assess.ts";
 import type { Algo, Finding, ScanResult } from "../types.ts";
 
 /** CycloneDX 1.7 Cryptographic Bill of Materials. Validated against the official schema in tests. */
@@ -122,6 +123,23 @@ export function toCbom(r: ScanResult, opts: { serial?: string } = {}) {
         evidence: { occurrences: [occurrence(f)] }, properties: props(f),
       });
     }
+  }
+  // Crypto libraries and runtimes the project depends on, with what post-quantum cryptography each version can do.
+  for (const l of assessDependencies(r.dependencies ?? [])) {
+    const [group, name] = l.ecosystem === "maven" ? l.name.split(":") : [undefined, l.name];
+    const purl = purlOf(l);
+    const ref = `${l.kind}/${l.ecosystem}/${l.name}`;
+    components.set(ref, {
+      type: l.kind === "runtime" ? "platform" : "library", "bom-ref": ref, ...(group ? { group } : {}), name: l.kind === "runtime" ? l.display : name,
+      ...(l.version ? { version: l.exact ? l.version : `>=${l.version}` } : {}), ...(purl ? { purl } : {}),
+      evidence: { occurrences: l.locations.map((x) => ({ location: x.file, line: x.line, ...(x.version ? { additionalContext: `version ${x.version}${x.basis ? ` (${x.basis})` : ""}` } : {}) })) },
+      properties: [
+        { name: `${BRAND.cli}:pqcStatus`, value: STATE_TEXT[l.state] },
+        { name: `${BRAND.cli}:pqcCapabilities`, value: l.available.map((a) => a.cap).join(", ") || "none" },
+        ...(l.upgradeTo ? [{ name: `${BRAND.cli}:pqcUpgradeTo`, value: l.upgradeTo }] : []),
+        { name: `${BRAND.cli}:pqcSource`, value: `${l.source} (checked ${l.checked})` },
+      ],
+    });
   }
   return {
     $schema: "http://cyclonedx.org/schema/bom-1.7.schema.json",

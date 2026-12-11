@@ -77,7 +77,7 @@ describe("CycloneDX CBOM", () => {
   it("links certificates to their key and signature algorithms, and records where each asset was found", () => {
     const bom = toCbom(r);
     const refs = new Set(bom.components.map((c: any) => c["bom-ref"]));
-    const certs = bom.components.filter((c: any) => c.cryptoProperties.assetType === "certificate");
+    const certs = bom.components.filter((c: any) => c.cryptoProperties?.assetType === "certificate");
     // 6 places hold certificates, but only 3 distinct ones: the DER, PEM and keystore copies of the mobile cert, and the
     // k8s copy of the API cert, merge into one component each with several occurrences.
     expect(certs.length).toBe(3);
