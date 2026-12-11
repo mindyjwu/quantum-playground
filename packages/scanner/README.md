@@ -65,12 +65,17 @@ npm run qsafe -- scan ./repo --sector healthcare --ai      # with Claude review 
 | **JS / TS** | Node `crypto`, WebCrypto, jsonwebtoken, node-forge, TLS options |
 | **Go** | `crypto/*` (rsa, ecdsa, ecdh, ed25519, dsa, des, rc4, md5, sha1, mlkem), `crypto/tls` versions and curves, golang-jwt |
 | **C# / .NET** | `RSA`, `ECDsa`, `ECDiffieHellman`, `DSA`, hashes, legacy ciphers, `SslProtocols`, `MLKem`/`MLDsa`, JWT |
+| **Rust** | RustCrypto (`rsa`, `p256`/`p384`/`k256`, `sha1`, `md-5`, `hmac`, `ml-kem`), ring, ed25519-dalek, x25519-dalek, the `openssl` crate, rustls versions, jsonwebtoken |
+| **C / C++** | OpenSSL (`EVP_PKEY` keygen incl. ML-KEM/ML-DSA by name, legacy `RSA_`/`EC_KEY_`/`DH_`/`DSA_` APIs, digests, ciphers, TLS versions and groups), libsodium |
+| **PHP** | OpenSSL extension (`openssl_pkey_new`, `openssl_sign`, `openssl_encrypt`), `md5`/`sha1`/`hash`/`hash_hmac`, phpseclib, sodium, firebase/php-jwt, stream and cURL TLS versions |
+| **Ruby** | `OpenSSL::PKey` (RSA, EC, DSA, DH, `generate_key`), signing calls (`sign`, `sign_pss`, `dsa_sign_asn1`), `Digest`, `OpenSSL::HMAC`, `OpenSSL::Cipher`, TLS versions, RbNaCl, ruby-jwt |
 | **TLS servers** | nginx, Apache, OpenSSL config: protocols, cipher strings, key-exchange groups (hybrid ML-KEM detected), DH params |
 | **SSH** | `sshd_config`/`ssh_config` (KEX incl. `mlkem768x25519`, host keys, ciphers, MACs), `authorized_keys`, `known_hosts`, `*.pub` |
 | **X.509** | PEM/DER certificates: key type and size, signature algorithm (read from the certificate's own OID), expiry past 2030 |
 | **Keys and keystores** | PEM and OpenSSH private keys (algorithm named, value masked), JKS/JCEKS truststores (certificates parsed), PKCS#12/BKS flagged |
 | **Cloud KMS** | Terraform and CloudFormation: AWS KMS key specs, ACM key algorithms, Google Cloud KMS, Azure Key Vault, `tls_private_key`, ELB/CloudFront TLS policies |
-| **Kubernetes** | Secrets (key names and whether values are committed, never the values), TLS secrets (certificate parsed), cert-manager `Certificate` keys |
+| **Kubernetes** | Secrets (key names and whether values are committed, never the values), TLS secrets (certificate parsed), cert-manager `Certificate` keys, ingress-nginx `ssl-protocols`/`ssl-ciphers`/`ssl-ecdh-curve` (ConfigMaps, annotations, Helm values) |
+| **Helm** | Templates are rendered with the chart's `values.yaml` (line numbers kept), so a cert-manager key set in values is read correctly and the finding names the value to change. Values that look like credentials are never rendered into templates |
 | **VPN / IPsec** | strongSwan and Libreswan proposals (MODP/ECP groups, ML-KEM additional key exchange), OpenVPN, WireGuard (pre-shared key recognised) |
 | **Secrets** | Private keys, AWS keys, GitHub/Slack tokens, JWTs, bearer tokens, passwords in config and connection strings |
 
@@ -420,6 +425,33 @@ Same caveat, and stronger: I wrote these contracts and the rules together. Label
 
 They all passed on the first run. **No real contracts have been tested.** That is the next accuracy step, and it needs real (anonymised) agreements.
 
+### On the polyglot fixture (`fixtures/polyglot`)
+
+Fictional Rust, C/C++, PHP and Ruby services and a Helm chart, with 36 hand-labelled findings (`fixtures/polyglot.expected.json`).
+The labels were written before the first scan, then compared line by line. Deliberate traps that must **not** be reported:
+- algorithm names in `//`, `/* */`, `#` and Ruby `=begin`/`=end` comments
+- a Rust lifetime (`'a`) before a `//` comment, which a C-style string reader would mistake for a string
+- a PHP attribute `#[...]`, a PHP method named `md5` and `$obj->md5()`
+- a Helm Secret whose values come from `values.yaml`
+
+| | Expected | Found | False positives | Misses | Precision | Recall |
+|---|---|---|---|---|---|---|
+| polyglot | 36 | 36 | 0 | 0 | 100% | 100% |
+
+Same caveat as above: fixture and rules were written together. What the process caught anyway:
+- **Writing the fixture** exposed three false positives, fixed before labelling: a Rust `use` line reported as a call, a PHP method named `md5` reported as the function, and Helm values rendered into a Secret making it look like committed credentials.
+- **45 held-out checks** in `tests/languages.test.ts`, in wordings the fixture doesn't use. Writing them exposed one more: the digest passed to Ruby's `OpenSSL::HMAC` was also reported as a bare hash. With that fixed, all passed.
+- **The Helm unit tests** caught a real bug: values nested three levels deep weren't read.
+
+### On public repositories (manually reviewed, 11 Dec 2026)
+
+| Repository (commit) | Findings in library code | Reviewed by hand |
+|---|---|---|
+| [firebase/php-jwt](https://github.com/firebase/php-jwt) `80013d0` | 6 | All real cryptography. The review found 4 misses, now covered: `openssl_sign`/`openssl_verify` with the hash in a variable, and `sodium_crypto_sign_verify_detached`. |
+| [jwt/ruby-jwt](https://github.com/jwt/ruby-jwt) `26a453e` | 22 | All real cryptography. The review found 10 misses, now covered: `sign_pss`/`verify_pss`, `dsa_sign_asn1`/`dsa_verify_asn1`, `key.sign(OpenSSL::Digest...)`, and EC keys built from a variable curve. Its ML-DSA support is declared in a table and isn't reported (see limitations). |
+
+Both READMEs also hold example keys, HMAC secrets and JWTs, which are reported as exposed secrets, as with paramiko's tests.
+
 ### On public repositories (manually reviewed, 9 Dec 2026)
 
 | Repository (commit) | Findings in library code | Findings in tests |
@@ -456,12 +488,14 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - **AWS ELB policy names:** "PQ" in a policy name is taken as hybrid key exchange at low confidence; check AWS's policy table.
 - **Effort figures** are rule-based ranges per kind of change, not estimates for your codebase.
 - **Owners from git blame** name the last person to touch a line, not necessarily the person responsible for it. That's why the evidence is shown.
-- **Not covered yet:** Rust, C/C++, PHP and Ruby code; Helm templates; and binaries other than certificates and keystores.
+- **Declared algorithms:** libraries that list algorithms in a table (`'RS256' => ['openssl', 'SHA256']`, ruby-jwt's ML-DSA table) rather than in calls aren't reported from the table; the calls that use them are.
+- **Helm:** only `.Values` references are rendered, from the chart's own `values.yaml`. `include`, `tpl`, `.Release`, subchart values and `--set` overrides are not; a cert-manager algorithm we can't resolve is reported at low confidence as cert-manager's default (RSA-2048).
+- **Not covered yet:** Swift, Objective-C, Dart and Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
 - **Contracts:** see the limits in [Contracts](#contracts).
 
 ## Tests
 
-`npm test` runs 242 tests:
+`npm test` runs 300 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -471,7 +505,8 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction
-- the full-fixture evaluation, for code and for contracts
+- the full-fixture evaluation, for code (the demo bank and the polyglot fixture) and for contracts
+- held-out checks for Rust, C/C++, PHP and Ruby, and Helm rendering: nested values, template defaults, unresolved values, credentials never rendered into Secrets, and the same results in the browser
 - contract extraction (DOCX, two PDF producers, a scanned PDF, broken files, a zip bomb), clause rules on held-out sentences, owners from notices clauses, and contract text kept away from the AI and the CBOM
 - CBOM validation against the official CycloneDX 1.7 JSON schema (`schema/`, downloaded from cyclonedx.org)
 - CLI exit codes

@@ -1,0 +1,24 @@
+# Payments chart defaults.
+replicaCount: 2
+
+certificate:
+  # cert-manager key settings
+  algorithm: ECDSA
+  size: 256
+
+db:
+  user: payments
+  password: ""
+
+ingress:
+  host: pay.example.test
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1 TLSv1.1 TLSv1.2"
+
+controller:
+  config:
+    ssl-ecdh-curve: "X25519:prime256v1"
+
+partner:
+  # The partner API still only speaks this cipher list
+  cipherList: "ECDHE-RSA-AES128-GCM-SHA256:DES-CBC3-SHA"

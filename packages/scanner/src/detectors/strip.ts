@@ -2,13 +2,16 @@
  * Blank out comments (and Python docstrings) while keeping every newline and column, so regex rules don't fire on
  * prose and line numbers stay exact. String literals are kept: algorithm names often live in strings ("RSA", "RS256").
  */
-export type CommentStyle = "c" | "python";
+/** c: // and block comments. rust: the same, but ' starts a lifetime, not a string. php: c plus # (not #[ attributes). ruby: # and =begin/=end. */
+export type CommentStyle = "c" | "python" | "rust" | "php" | "ruby";
 
 export function stripComments(src: string, style: CommentStyle): string {
   const out: string[] = [];
   let i = 0;
   const n = src.length;
   const blank = (s: string) => s.replace(/[^\n]/g, " ");
+  const cLike = style === "c" || style === "rust" || style === "php";
+  const hashComments = style === "python" || style === "ruby" || style === "php";
   while (i < n) {
     const c = src[i];
     const two = src.slice(i, i + 2);
@@ -22,21 +25,28 @@ export function stripComments(src: string, style: CommentStyle): string {
       i = stop;
       continue;
     }
-    if ((style === "c" && two === "//") || (style === "python" && c === "#")) {
+    if (style === "ruby" && src.startsWith("=begin", i) && (i === 0 || src[i - 1] === "\n")) {
+      const end = src.indexOf("\n=end", i);
+      const stop = end < 0 ? n : src.indexOf("\n", end + 1) < 0 ? n : src.indexOf("\n", end + 1);
+      out.push(blank(src.slice(i, stop)));
+      i = stop;
+      continue;
+    }
+    if ((cLike && two === "//") || (hashComments && c === "#" && !(style === "php" && src[i + 1] === "[") && !(style === "ruby" && src[i + 1] === "{"))) {
       const end = src.indexOf("\n", i);
       const stop = end < 0 ? n : end;
       out.push(blank(src.slice(i, stop)));
       i = stop;
       continue;
     }
-    if (style === "c" && two === "/*") {
+    if (cLike && two === "/*") {
       const end = src.indexOf("*/", i + 2);
       const stop = end < 0 ? n : end + 2;
       out.push(blank(src.slice(i, stop)));
       i = stop;
       continue;
     }
-    if (c === '"' || c === "'" || (style === "c" && c === "`")) {
+    if (c === '"' || (c === "'" && style !== "rust") || (cLike && style !== "rust" && c === "`") || (style === "ruby" && c === "`")) {
       let j = i + 1;
       while (j < n && src[j] !== c) {
         if (src[j] === "\\") j++;

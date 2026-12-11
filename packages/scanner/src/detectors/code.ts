@@ -3,7 +3,7 @@ import { snippet } from "../redact.ts";
 import type { Algo, Confidence, Finding } from "../types.ts";
 import { stripComments } from "./strip.ts";
 
-export type Lang = "python" | "java" | "js" | "go" | "csharp";
+export type Lang = "python" | "java" | "js" | "go" | "csharp" | "rust" | "c" | "php" | "ruby";
 
 export function langOf(path: string): Lang | null {
   const ext = path.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
@@ -13,6 +13,10 @@ export function langOf(path: string): Lang | null {
     case "js": case "mjs": case "cjs": case "jsx": case "ts": case "tsx": case "mts": case "cts": return "js";
     case "go": return "go";
     case "cs": return "csharp";
+    case "rs": return "rust";
+    case "c": case "h": case "cc": case "cpp": case "cxx": case "hpp": case "hh": case "hxx": return "c";
+    case "php": return "php";
+    case "rb": case "rake": return "ruby";
     default: return null;
   }
 }
@@ -42,6 +46,8 @@ export const tls = (v: string): Algo => {
   if (/ssl.?v?3|ssl30|ssl3/i.test(v)) return { name: "SSL 3.0", base: "SSLv3", primitive: "other" };
   return { name: `TLS ${n}`, base: `TLS${n}`, primitive: "other" };
 };
+/** Version constants such as TLS1_2, TLS12, TLS1 or SSL3 (OpenSSL, rustls, Ruby). */
+const tlsConst = (v: string): Algo => (v === "SSL3" ? tls("SSLv3") : tls(v.replace(/^TLS/, "TLSv")));
 const keySize = (ctx: Ctx, re: RegExp, n = 8) => num(ctx.near(re, n)?.[1]);
 
 function javaKpg(alg: string, ctx: Ctx): Algo | null {
@@ -183,7 +189,7 @@ export const CODE_RULES: Rule[] = [
   { id: "js.tls.ecdhcurve", langs: ["js"], re: /\becdhCurve\s*:\s*['"`]([^'"`]+)['"`]/g, algo: (m) => (/mlkem/i.test(m[1]) ? A.hybridKem(m[1].split(":").find((g) => /mlkem/i.test(g))!) : A.ecdh(curve(m[1].split(":")[0]))) },
 
   // ---------- JWT libraries (several languages) ----------
-  { id: "jwt.algorithm", langs: ["python", "js"], re: /\balgorithms?["']?\s*[:=]\s*\[?\s*["'`](RS|PS|ES)(256|384|512)["'`]/g, algo: (m) => jwt(m[1], m[2]) },
+  { id: "jwt.algorithm", langs: ["python", "js", "ruby"], re: /\balgorithms?["']?\s*[:=]\s*\[?\s*["'`](RS|PS|ES)(256|384|512)["'`]/g, algo: (m) => jwt(m[1], m[2]) },
 
   // ---------- Go ----------
   { id: "go.rsa.keygen", langs: ["go"], re: /\brsa\.GenerateKey\s*\(\s*[^,\n]+,\s*(\d{3,5})?/g, algo: (m) => A.rsa(num(m[1])) },
@@ -221,6 +227,83 @@ export const CODE_RULES: Rule[] = [
   { id: "cs.tls", langs: ["csharp"], re: /\b(?:SslProtocols|SecurityProtocolType)\.(Ssl2|Ssl3|Tls13|Tls12|Tls11|Tls)\b/g, algo: (m) => tls(m[1].replace(/^Ssl/, "SSLv").replace(/^Tls$/, "1.0").replace(/^Tls/, "")), asset: "protocol" },
   { id: "cs.pqc", langs: ["csharp"], re: /\b(MLKem|MLDsa|SlhDsa)\.(GenerateKey|Import\w*)\s*\(\s*(?:\w+Algorithm\.(\w+))?/g, algo: (m) => (m[1] === "MLKem" ? A.mlkem(num(m[3]?.match(/(\d+)/)?.[1])) : m[1] === "MLDsa" ? A.mldsa(num(m[3]?.match(/(\d+)/)?.[1])) : A.slhdsa()) },
   { id: "cs.jwt", langs: ["csharp"], re: /\bSecurityAlgorithms\.(RsaSha|RsaSsaPssSha|EcdsaSha)(256|384|512)\b/g, algo: (m) => jwt(m[1], m[2]) },
+
+  // ---------- Rust (RustCrypto, ring, dalek, openssl crate, rustls) ----------
+  { id: "rust.rsa.keygen", langs: ["rust"], re: /\bRsaPrivateKey::new\s*\(\s*[^,\n]+,\s*(\d{3,5})?/g, algo: (m) => A.rsa(num(m[1])) },
+  { id: "rust.rsa.padding", langs: ["rust"], re: /(?<!^[ \t]*(?:pub\s+)?use\b[^;\n]*)\b(Pkcs1v15Encrypt|Pkcs1v15Sign|Oaep|Pss)\b(?:\s*(?:::new\w*|::<|\{|[,)]))/gm, requires: /\brsa::/, algo: (m) => (/Sign|Pss/.test(m[1]) ? A.rsaSig(undefined, undefined, m[1] === "Pss" ? "pss" : "pkcs1v15") : { ...A.rsa(), padding: m[1] === "Oaep" ? "oaep" : "pkcs1v15" }), confidence: "medium" },
+  { id: "rust.ecc", langs: ["rust"], re: /\b(p256|p384|p521|k256)::(ecdsa|ecdh)::/g, algo: (m) => { const c = { p256: "nist/P-256", p384: "nist/P-384", p521: "nist/P-521", k256: "secg/secp256k1" }[m[1]]; return m[2] === "ecdsa" ? A.ecdsa(c) : A.ecdh(c); } },
+  { id: "rust.ring.signature", langs: ["rust"], re: /\bsignature::(RSA_PKCS1_\w+?|RSA_PSS_\w+?|ECDSA_(P256|P384)_SHA(256|384)_\w+?|ED25519)\b/g, algo: (m) => (m[1] === "ED25519" ? A.ed25519() : m[2] ? A.ecdsa(m[2] === "P256" ? "nist/P-256" : "nist/P-384", `SHA-${m[3]}`) : A.rsaSig(normHash(m[1].match(/SHA(\d+)/)?.[0] ?? ""), undefined, /PSS/.test(m[1]) ? "pss" : "pkcs1v15")) },
+  { id: "rust.ring.keypair", langs: ["rust"], re: /\b(Ed25519KeyPair|EcdsaKeyPair|RsaKeyPair)::(?:generate_pkcs8|from_pkcs8|from_der)\s*\(/g, algo: (m) => (m[1] === "Ed25519KeyPair" ? A.ed25519() : m[1] === "EcdsaKeyPair" ? A.ecdsa() : A.rsaSig()) },
+  { id: "rust.ring.agreement", langs: ["rust"], re: /\bagreement::(X25519|ECDH_P256|ECDH_P384)\b/g, algo: (m) => (m[1] === "X25519" ? A.x25519() : A.ecdh(m[1] === "ECDH_P256" ? "nist/P-256" : "nist/P-384")) },
+  { id: "rust.dalek.ed25519", langs: ["rust"], re: /\bSigningKey::(?:generate|from_bytes)\s*\(/g, requires: /\bed25519_dalek\b/, algo: () => A.ed25519() },
+  { id: "rust.dalek.x25519", langs: ["rust"], re: /\b(?:EphemeralSecret|StaticSecret|ReusableSecret)::(?:random_from_rng|random|new)\s*\(/g, requires: /\bx25519_dalek\b/, algo: () => A.x25519() },
+  { id: "rust.hash", langs: ["rust"], re: /\b(Md5|Sha1|Sha256|Sha384|Sha512)::(?:new|digest)\s*\(|\bmd5::compute\s*\(/g, algo: (m) => A.hash(m[1] ?? "md5") },
+  { id: "rust.hmac", langs: ["rust"], re: /\bHmac\s*<\s*(Md5|Sha1|Sha256|Sha384|Sha512)\s*>/g, algo: (m) => A.hmac(m[1]) },
+  { id: "rust.openssl.pkey", langs: ["rust"], re: /\b(Rsa|Dsa)::generate\s*\(\s*(\d{3,5})?|\bEcKey::generate\s*\(|\bPKey::generate_(ed25519|x25519|ed448|x448)\s*\(/g, algo: (m, c) => (m[1] === "Rsa" ? A.rsa(num(m[2])) : m[1] === "Dsa" ? A.dsa(num(m[2])) : m[3] ? ({ ed25519: A.ed25519(), x25519: A.x25519(), ed448: A.ed448(), x448: A.x448() } as Record<string, Algo>)[m[3]] : A.ec(curve(c.near(/Nid::(X9_62_PRIME256V1|SECP384R1|SECP521R1)/, 4)?.[1]?.replace(/^X9_62_/, "")))) },
+  { id: "rust.openssl.digest", langs: ["rust"], re: /\bMessageDigest::(md5|sha1|sha256|sha384|sha512)\s*\(\s*\)/g, algo: (m) => A.hash(m[1]) },
+  { id: "rust.openssl.cipher", langs: ["rust"], re: /\bCipher::(des_ede3_cbc|des_ede3|des_cbc|des_ecb|rc4|bf_cbc|bf_ecb|aes_(?:128|192|256)_ecb)\s*\(\s*\)/g, algo: (m) => cipher(m[1].replace(/_/g, "-")) },
+  { id: "rust.tls.version", langs: ["rust"], re: /\bSslVersion::(SSL3|TLS1_1|TLS1_2|TLS1_3|TLS1)\b|\brustls::version::(TLS12|TLS13)\b/g, algo: (m) => tlsConst(m[1] ?? m[2]), asset: "protocol" },
+  { id: "rust.mlkem", langs: ["rust"], re: /\bMlKem(512|768|1024)\b/g, algo: (m) => A.mlkem(num(m[1])) },
+  { id: "rust.jwt", langs: ["rust"], re: /\bAlgorithm::(RS|PS|ES)(256|384|512)\b/g, requires: /\bjsonwebtoken\b/, algo: (m) => jwt(m[1], m[2]) },
+
+  // ---------- C / C++ (OpenSSL, libsodium) ----------
+  { id: "c.openssl.rsa", langs: ["c"], re: /\bRSA_generate_key(_ex)?\s*\(([^)\n]*)/g, algo: (m) => A.rsa(num((m[1] ? m[2].split(",")[1] : m[2].split(",")[0])?.trim().match(/^(\d{3,5})$/)?.[1])) },
+  { id: "c.openssl.evp", langs: ["c"], re: /\bEVP_PKEY_(?:CTX_new_id\s*\(\s*|Q_keygen\s*\([^,\n]*,[^,\n]*,\s*)EVP_PKEY_(RSA|RSA_PSS|EC|DSA|DH|ED25519|ED448|X25519|X448)\b|\bEVP_PKEY_(?:Q_keygen\s*\([^,\n]*,[^,\n]*,\s*|CTX_new_from_name\s*\([^,\n]*,\s*)"([\w-]+)"/g, algo: (m, c) => {
+    const t = (m[1] ?? m[2]).toUpperCase().replace(/_/g, "-");
+    if (t.startsWith("RSA")) return A.rsa(keySize(c, /set_rsa_keygen_bits\s*\([^,\n]+,\s*(\d{3,5})|"RSA"\s*,\s*\(size_t\)\s*(\d{3,5})|"RSA"\s*,\s*(\d{3,5})/, 6));
+    if (t === "EC") return A.ec(curve(c.near(/NID_(?:X9_62_)?(\w+)|"(P-\d{3}|prime256v1|secp\d{3}r1)"/, 6)?.[1]));
+    if (t === "DSA") return A.dsa(keySize(c, /set_dsa_paramgen_bits\s*\([^,\n]+,\s*(\d{3,5})/, 6));
+    if (t === "DH") return A.dh(keySize(c, /set_dh_paramgen_prime_len\s*\([^,\n]+,\s*(\d{3,5})/, 6));
+    if (t === "ED25519") return A.ed25519();
+    if (t === "ED448") return A.ed448();
+    if (t === "X25519") return A.x25519();
+    if (t === "X448") return A.x448();
+    if (t.startsWith("ML-KEM")) return A.mlkem(num(t.match(/(\d+)/)?.[1]));
+    if (t.startsWith("ML-DSA")) return A.mldsa(num(t.match(/(\d+)/)?.[1]));
+    if (t.startsWith("SLH-DSA")) return A.slhdsa();
+    return null;
+  } },
+  { id: "c.openssl.ec", langs: ["c"], re: /\bEC_KEY_new_by_curve_name\s*\(\s*NID_(?:X9_62_)?(\w+)/g, algo: (m) => A.ec(curve(m[1])) },
+  { id: "c.openssl.ecdsa", langs: ["c"], re: /\bECDSA_(?:do_)?(?:sign|verify)\s*\(/g, algo: () => A.ecdsa() },
+  { id: "c.openssl.ecdh", langs: ["c"], re: /\bECDH_compute_key\s*\(/g, algo: () => A.ecdh() },
+  { id: "c.openssl.dh", langs: ["c"], re: /\bDH_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dh(num(m[1])) },
+  { id: "c.openssl.dsa", langs: ["c"], re: /\bDSA_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dsa(num(m[1])) },
+  { id: "c.openssl.rsa.use", langs: ["c"], re: /\bRSA_(public_encrypt|private_decrypt|sign|verify)\s*\(/g, algo: (m) => (/sign|verify/.test(m[1]) ? A.rsaSig() : A.rsa()), confidence: "medium" },
+  { id: "c.openssl.digest", langs: ["c"], re: /\bEVP_(md5|sha1|sha224|sha256|sha384|sha512)\s*\(\s*\)|\b(MD5|SHA1)(?:_Init)?\s*\(/g, algo: (m) => A.hash(m[1] ?? m[2]) },
+  { id: "c.openssl.cipher", langs: ["c"], re: /\bEVP_(des_ede3_cbc|des_ede3|des_cbc|des_ecb|rc4|bf_cbc|bf_ecb|aes_(?:128|192|256)_ecb)\s*\(\s*\)/g, algo: (m) => cipher(m[1].replace(/_/g, "-")) },
+  { id: "c.openssl.tls", langs: ["c"], re: /\b(SSLv3|TLSv1|TLSv1_1|TLSv1_2)_(?:client_|server_)?method\s*\(|\bSSL_CTX_set_(?:min|max)_proto_version\s*\([^,\n]+,\s*(SSL3|TLS1|TLS1_1|TLS1_2|TLS1_3)_VERSION/g, algo: (m) => (m[1] ? tls(m[1]) : tlsConst(m[2])), asset: "protocol" },
+  { id: "c.openssl.groups", langs: ["c"], re: /\bSSL(?:_CTX)?_set1_(?:groups|curves)_list\s*\([^,\n]+,\s*"([^"]+)"/g, algo: (m) => (/mlkem/i.test(m[1]) ? A.hybridKem(m[1].split(":").find((g) => /mlkem/i.test(g))!) : A.ecdh(curve(m[1].split(":")[0]))) },
+  { id: "c.sodium", langs: ["c"], re: /\bcrypto_(sign(?:_ed25519)?_(?:keypair|seed_keypair|detached)|box_(?:keypair|easy)|kx_keypair|scalarmult(?:_curve25519)?)\s*\(/g, algo: (m) => (m[1].startsWith("sign") ? A.ed25519() : A.x25519()) },
+
+  // ---------- PHP (OpenSSL extension, hash, phpseclib, sodium, firebase/php-jwt) ----------
+  { id: "php.openssl.pkey", langs: ["php"], re: /\bopenssl_pkey_new\s*\(/g, algo: (_, c) => {
+    const t = c.near(/OPENSSL_KEYTYPE_(RSA|EC|DSA|DH)/, 6)?.[1] ?? "RSA";
+    const bits = keySize(c, /["']private_key_bits["']\s*=>\s*(\d{3,5})/, 6);
+    if (t === "EC") return A.ec(curve(c.near(/["']curve_name["']\s*=>\s*["']([\w-]+)["']/, 6)?.[1]));
+    return t === "DSA" ? A.dsa(bits) : t === "DH" ? A.dh(bits) : A.rsa(bits);
+  } },
+  { id: "php.openssl.pke", langs: ["php"], re: /\bopenssl_(public_encrypt|private_decrypt|private_encrypt|public_decrypt)\s*\(/g, algo: () => A.rsa(), confidence: "medium" },
+  { id: "php.openssl.sign", langs: ["php"], re: /\bopenssl_(?:sign|verify)\s*\((?:[^\n]*?OPENSSL_ALGO_(MD5|SHA1|SHA256|SHA384|SHA512))?/g, algo: (m) => ({ name: `Signature with openssl_sign (RSA, DSA or ECDSA key${m[1] ? `, ${normHash(m[1])}` : ""})`, base: "PK-SIG", primitive: "signature" }) },
+  { id: "php.openssl.cipher", langs: ["php"], re: /\bopenssl_(?:encrypt|decrypt)\s*\([^,\n]+,\s*["']([\w-]+)["']/g, algo: (m) => cipher(m[1]) },
+  { id: "php.hash", langs: ["php"], re: /(?<![\w$>:])(?<!function\s+)(md5|sha1)(?:_file)?\s*\(|\bhash(?:_file|_init)?\s*\(\s*["'](md5|sha1|sha256|sha384|sha512)["']/gi, algo: (m) => A.hash(m[1] ?? m[2]), confidence: "medium" },
+  { id: "php.hmac", langs: ["php"], re: /\bhash_hmac(?:_file)?\s*\(\s*["'](md5|sha1|sha256|sha384|sha512)["']/gi, algo: (m) => A.hmac(m[1]) },
+  { id: "php.phpseclib", langs: ["php"], re: /\b(RSA|EC|DSA)::createKey\s*\(\s*(?:(\d{3,5})|["']([\w-]+)["'])?/g, requires: /phpseclib/i, algo: (m) => (m[1] === "RSA" ? A.rsa(num(m[2])) : m[1] === "EC" ? (/^ed25519$/i.test(m[3] ?? "") ? A.ed25519() : A.ec(curve(m[3]))) : A.dsa(num(m[2]))) },
+  { id: "php.sodium", langs: ["php"], re: /\bsodium_crypto_(sign_keypair|sign_detached|sign_verify_detached|sign_open|sign_seed_keypair|box_keypair|kx_keypair|scalarmult)\s*\(/g, algo: (m) => (m[1].startsWith("sign") ? A.ed25519() : A.x25519()) },
+  { id: "php.jwt", langs: ["php"], re: /\b(?:JWT::(?:encode|decode)\s*\(|new\s+Key\s*\()[^\n]*?["'](RS|PS|ES)(256|384|512)["']/g, algo: (m) => jwt(m[1], m[2]) },
+  { id: "php.tls", langs: ["php"], re: /\bSTREAM_CRYPTO_METHOD_(SSLv3|TLSv1_0|TLSv1_1|TLSv1_2|TLSv1_3)_(?:CLIENT|SERVER)\b|\bCURL_SSLVERSION_(SSLv3|TLSv1_0|TLSv1_1|TLSv1_2|TLSv1_3)\b/g, algo: (m) => tls((m[1] ?? m[2]).replace("TLSv1_0", "TLSv1")), asset: "protocol" },
+
+  // ---------- Ruby (OpenSSL, Digest, RbNaCl, ruby-jwt) ----------
+  { id: "rb.pkey", langs: ["ruby"], re: /\bOpenSSL::PKey::(RSA|DSA|DH)\.(?:new|generate)\s*\(?\s*(\d{3,5})?|\bOpenSSL::PKey::(EC)\.(?:generate|new)\s*\(\s*(?:["']([\w-]+)["'])?/g, algo: (m) => (m[3] === "EC" ? A.ec(curve(m[4])) : m[1] === "RSA" ? A.rsa(num(m[2])) : m[1] === "DSA" ? A.dsa(num(m[2])) : A.dh(num(m[2]))) },
+  { id: "rb.pkey.generic", langs: ["ruby"], re: /\bOpenSSL::PKey\.generate_key\s*\(\s*["'](ED25519|X25519|ED448|X448|RSA|EC)["']/gi, algo: (m, c) => { const t = m[1].toUpperCase(); return t === "ED25519" ? A.ed25519() : t === "X25519" ? A.x25519() : t === "ED448" ? A.ed448() : t === "X448" ? A.x448() : t === "RSA" ? A.rsa(keySize(c, /rsa_keygen_bits["']?\s*(?:=>|:)\s*(\d{3,5})/, 3)) : A.ec(); } },
+  { id: "rb.rsa.pss", langs: ["ruby"], re: /\.(?:sign|verify)_pss\s*\(/g, algo: () => A.rsaSig(undefined, undefined, "pss"), confidence: "medium" },
+  { id: "rb.ecdsa", langs: ["ruby"], re: /\.dsa_(?:sign|verify)_asn1\s*\(/g, algo: () => A.ecdsa(), confidence: "medium" },
+  { id: "rb.pkey.sign", langs: ["ruby"], re: /\.(?:sign|verify)\s*\(\s*OpenSSL::Digest(?:::(\w+)|\.new\s*\(\s*["'](\w+)["'])?/g, algo: (m) => ({ name: `Signature with OpenSSL::PKey (RSA, DSA or ECDSA key${m[1] ?? m[2] ? `, ${normHash(m[1] ?? m[2])}` : ""})`, base: "PK-SIG", primitive: "signature" }), confidence: "medium" },
+  { id: "rb.nacl", langs: ["ruby"], re: /\b(?:RbNaCl::SigningKey|Ed25519::SigningKey)\.(?:generate|new)\b|\bRbNaCl::(?:PrivateKey|Box)\.(?:generate|new)\b/g, algo: (m) => (/Signing/.test(m[0]) ? A.ed25519() : A.x25519()) },
+  { id: "rb.digest", langs: ["ruby"], re: /(?<!HMAC\.\w+\s*\(\s*(?:OpenSSL::)?)\b(?:OpenSSL::)?Digest::(MD5|SHA1|SHA256|SHA384|SHA512)\b(?=\s*[.(])|(?<!HMAC\.\w+\s*\(\s*)\bOpenSSL::Digest\.new\s*\(\s*["'](MD5|SHA1|SHA256|SHA384|SHA512)["']/g, algo: (m) => A.hash(m[1] ?? m[2]) },
+  { id: "rb.hmac", langs: ["ruby"], re: /\bOpenSSL::HMAC\.(?:hexdigest|digest|base64digest|new)\s*\(\s*(?:["'](\w+)["']|OpenSSL::Digest(?:::(\w+)|\.new\s*\(\s*["'](\w+)["']))/g, algo: (m) => A.hmac(m[1] ?? m[2] ?? m[3]) },
+  { id: "rb.cipher", langs: ["ruby"], re: /\bOpenSSL::Cipher(?:::Cipher)?\.new\s*\(\s*["']([\w-]+)["']/g, algo: (m) => cipher(m[1]) },
+  { id: "rb.tls", langs: ["ruby"], re: /\b(?:ssl_version|min_version|max_version)\s*=\s*:?["']?(SSLv3|TLSv1_1|TLSv1_2|TLSv1)\b|\bOpenSSL::SSL::(SSL3|TLS1|TLS1_1|TLS1_2|TLS1_3)_VERSION\b/g, algo: (m) => (m[1] ? tls(m[1]) : tlsConst(m[2])), asset: "protocol" },
+  { id: "rb.jwt", langs: ["ruby"], re: /\bJWT\.(?:encode|decode)\s*\([^\n]*?["'](RS|PS|ES)(256|384|512)["']/g, algo: (m) => jwt(m[1], m[2]) },
 ];
 
 /** Algorithms that are one asset when they appear on the same line (e.g. ecdsa.GenerateKey(elliptic.P256())). */
@@ -230,7 +313,7 @@ const FAMILY_GROUP: Record<string, string> = { EC: "ECC", ECDSA: "ECC", ECDH: "E
 export function scanCode(file: string, original: string, redacted: string): Omit<Finding, "id">[] {
   const lang = langOf(file);
   if (!lang) return [];
-  const stripped = stripComments(original, lang === "python" ? "python" : "c");
+  const stripped = stripComments(original, lang === "python" ? "python" : lang === "rust" || lang === "php" || lang === "ruby" ? lang : "c");
   const lines = stripped.split("\n");
   const shown = redacted.split("\n");
   const lineStarts: number[] = [0];
