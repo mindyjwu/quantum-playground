@@ -1,0 +1,532 @@
+{
+ "$comment": "Hand-labelled verdicts for measuring an AI reviewer (qsafe eval-ai). Each case is one line QSafe reports; the harness scans it, so the rule, asset and risk always match the current rules. All code is fictional.",
+ "policy": {
+  "confirmed": "The line itself uses or configures the reported cryptography on a path that needs migration.",
+  "likely-false-positive": "The line does not use it (string, log or help text, type annotation, deny list, unreachable code), is a known-answer test vector, uses a hash for a purpose the line states is not security (cache key, ETag, de-duplication), or is the classical half of a hybrid exchange the line names.",
+  "needs-review": "One line is not enough: imports, tests that may mirror production, examples, generated code, compatibility paths, feature flags, mocks and benchmarks."
+ },
+ "cases": [
+  {
+   "id": "c01",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "services/payments/sign.py",
+   "code": "signer = rsa.generate_private_key(public_exponent=65537, key_size=2048)",
+   "rule": "py.rsa.keygen",
+   "why": "Generates an RSA key in a payment service."
+  },
+  {
+   "id": "c02",
+   "category": "jwt",
+   "gold": "confirmed",
+   "file": "services/auth/tokens.py",
+   "code": "token = jwt.encode(claims, PRIVATE_KEY, algorithm=\"RS256\")",
+   "rule": "jwt.algorithm",
+   "why": "Issues RS256 tokens."
+  },
+  {
+   "id": "c03",
+   "category": "weak-hash",
+   "gold": "confirmed",
+   "file": "services/kyc/upload.py",
+   "code": "digest = hashlib.sha1(document_bytes).hexdigest()  # integrity check before storing",
+   "rule": "py.hashlib",
+   "why": "SHA-1 used as an integrity check."
+  },
+  {
+   "id": "c04",
+   "category": "tls-version",
+   "gold": "confirmed",
+   "file": "gateway/tls.go",
+   "code": "\tMinVersion: tls.VersionTLS10,",
+   "rule": "go.tls.version",
+   "why": "Gateway accepts TLS 1.0."
+  },
+  {
+   "id": "c05",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "gateway/keys.go",
+   "code": "priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)",
+   "rule": "go.ecdsa.keygen",
+   "why": "Generates an ECDSA P-256 key."
+  },
+  {
+   "id": "c06",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "api/src/crypto.ts",
+   "code": "const { publicKey, privateKey } = generateKeyPairSync(\"rsa\", { modulusLength: 2048 });",
+   "rule": "js.keygen",
+   "why": "Generates an RSA key pair."
+  },
+  {
+   "id": "c07",
+   "category": "weak-cipher",
+   "gold": "confirmed",
+   "file": "api/src/session.ts",
+   "code": "const cipher = createCipheriv(\"des-ede3-cbc\", key, iv);",
+   "rule": "js.cipher",
+   "why": "Encrypts sessions with 3DES."
+  },
+  {
+   "id": "c08",
+   "category": "weak-hash",
+   "gold": "confirmed",
+   "file": "api/src/users.ts",
+   "code": "const stored = createHash(\"md5\").update(password + salt).digest(\"hex\");",
+   "rule": "js.hash",
+   "why": "MD5 used to store passwords."
+  },
+  {
+   "id": "c09",
+   "category": "signature",
+   "gold": "confirmed",
+   "file": "core/src/main/java/bank/Signer.java",
+   "code": "Signature s = Signature.getInstance(\"SHA256withRSA\");",
+   "rule": "java.signature",
+   "why": "RSA signatures."
+  },
+  {
+   "id": "c10",
+   "category": "key-exchange",
+   "gold": "confirmed",
+   "file": "core/src/main/java/bank/KeyExchange.java",
+   "code": "KeyAgreement ka = KeyAgreement.getInstance(\"ECDH\");",
+   "rule": "java.keyagreement",
+   "why": "ECDH key agreement."
+  },
+  {
+   "id": "c11",
+   "category": "weak-cipher",
+   "gold": "confirmed",
+   "file": "core/src/main/java/bank/LegacyCrypto.java",
+   "code": "Cipher c = Cipher.getInstance(\"AES/ECB/PKCS5Padding\");",
+   "rule": "java.cipher",
+   "why": "AES in ECB mode."
+  },
+  {
+   "id": "c12",
+   "category": "tls-version",
+   "gold": "confirmed",
+   "file": "core/src/main/java/bank/Tls.java",
+   "code": "SSLContext ctx = SSLContext.getInstance(\"TLSv1.1\");",
+   "rule": "java.sslcontext",
+   "why": "TLS 1.1 context."
+  },
+  {
+   "id": "c13",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "Billing/Signing.cs",
+   "code": "using var rsa = RSA.Create(2048);",
+   "rule": "cs.rsa",
+   "why": "Creates an RSA key."
+  },
+  {
+   "id": "c14",
+   "category": "weak-hash",
+   "gold": "confirmed",
+   "file": "Billing/Hashing.cs",
+   "code": "var hash = SHA1.HashData(payload);",
+   "rule": "cs.hash",
+   "why": "SHA-1 over a billing payload."
+  },
+  {
+   "id": "c15",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "ledger/src/keys.rs",
+   "code": "let key = RsaPrivateKey::new(&mut rng, 3072)?;",
+   "rule": "rust.rsa.keygen",
+   "why": "Generates an RSA key."
+  },
+  {
+   "id": "c16",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "hsm/client.c",
+   "code": "EC_KEY *k = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);",
+   "rule": "c.openssl.ec",
+   "why": "Creates a P-256 key."
+  },
+  {
+   "id": "c17",
+   "category": "weak-hash",
+   "gold": "confirmed",
+   "file": "portal/auth.php",
+   "code": "$pwHash = md5($password);",
+   "rule": "php.hash",
+   "why": "MD5 password hash."
+  },
+  {
+   "id": "c18",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "notifier/signer.rb",
+   "code": "@key = OpenSSL::PKey::RSA.new(2048)",
+   "rule": "rb.pkey",
+   "why": "Generates an RSA key."
+  },
+  {
+   "id": "c19",
+   "category": "tls-version",
+   "gold": "confirmed",
+   "file": "deploy/nginx.conf",
+   "code": "    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;",
+   "rule": "nginx.ssl_protocols",
+   "why": "Server allows TLS 1.0 and 1.1."
+  },
+  {
+   "id": "c20",
+   "category": "key-exchange",
+   "gold": "confirmed",
+   "file": "deploy/sshd_config",
+   "code": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1",
+   "rule": "ssh.KexAlgorithms",
+   "why": "Classical SSH key exchange, one SHA-1 group."
+  },
+  {
+   "id": "c21",
+   "category": "cloud-kms",
+   "gold": "confirmed",
+   "file": "infra/kms.tf",
+   "code": "  customer_master_key_spec = \"RSA_2048\"",
+   "rule": "kms.key_spec",
+   "why": "RSA KMS key."
+  },
+  {
+   "id": "c22",
+   "category": "jwt",
+   "gold": "confirmed",
+   "file": "api/src/jwt.ts",
+   "code": "const token = jwt.sign(payload, privateKey, { algorithm: \"ES256\" });",
+   "rule": "jwt.algorithm",
+   "why": "Signs ES256 tokens."
+  },
+  {
+   "id": "c23",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "services/sftp.py",
+   "code": "key = paramiko.RSAKey.generate(bits=2048)",
+   "rule": "py.paramiko",
+   "why": "SSH key generation."
+  },
+  {
+   "id": "c24",
+   "category": "signature",
+   "gold": "confirmed",
+   "file": "gateway/sign.go",
+   "code": "sig, err := rsa.SignPKCS1v15(rand.Reader, priv, crypto.SHA256, digest[:])",
+   "rule": "go.rsa.use",
+   "why": "RSA signature."
+  },
+  {
+   "id": "c25",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "api/src/forge.js",
+   "code": "const keys = forge.pki.rsa.generateKeyPair({ bits: 2048 });",
+   "rule": "js.forge.rsa",
+   "why": "RSA key with node-forge."
+  },
+  {
+   "id": "c26",
+   "category": "keygen",
+   "gold": "confirmed",
+   "file": "core/src/main/java/bank/Dsa.java",
+   "code": "KeyPairGenerator kpg = KeyPairGenerator.getInstance(\"DSA\");",
+   "rule": "java.kpg",
+   "why": "DSA keys."
+  },
+  {
+   "id": "c27",
+   "category": "vpn",
+   "gold": "confirmed",
+   "file": "infra/vpn/ipsec.conf",
+   "code": "    ike=aes256-sha256-modp1024!",
+   "rule": "ipsec.ike",
+   "why": "IKE with a 1024-bit group."
+  },
+  {
+   "id": "c28",
+   "category": "key-exchange",
+   "gold": "confirmed",
+   "file": "mobile-api/src/device.ts",
+   "code": "const ecdh = createECDH(\"prime256v1\");",
+   "rule": "js.ecdh",
+   "why": "ECDH for device pairing."
+  },
+  {
+   "id": "c29",
+   "category": "signature",
+   "gold": "confirmed",
+   "file": "ledger/src/sign.rs",
+   "code": "let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref())?;",
+   "rule": "rust.ring.keypair",
+   "why": "Ed25519 signing key."
+  },
+  {
+   "id": "c30",
+   "category": "weak-cipher",
+   "gold": "confirmed",
+   "file": "portal/export.php",
+   "code": "$enc = openssl_encrypt($csv, 'des-ede3-cbc', $key, 0, $iv);",
+   "rule": "php.openssl.cipher",
+   "why": "3DES export encryption."
+  },
+  {
+   "id": "c31",
+   "category": "signature",
+   "gold": "confirmed",
+   "file": "api/src/verify.ts",
+   "code": "const ok = createVerify(\"sha256\").update(data).verify(publicKey, sig);",
+   "rule": "js.sign",
+   "why": "Public-key signature check; RSA, DSA or ECDSA are all quantum-vulnerable."
+  },
+  {
+   "id": "f01",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "api/src/errors.ts",
+   "code": "throw new Error(\"createHash('md5') is no longer supported, use sha256\");",
+   "rule": "js.hash",
+   "why": "The algorithm only appears inside an error message."
+  },
+  {
+   "id": "f02",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "services/audit.py",
+   "code": "logger.warning(\"Legacy client asked for hashlib.md5(...); refusing\")",
+   "rule": "py.hashlib",
+   "why": "Log message text."
+  },
+  {
+   "id": "f03",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "api/src/help.ts",
+   "code": "const HELP = \"Example: generateKeyPairSync('rsa', { modulusLength: 2048 })\";",
+   "rule": "js.keygen",
+   "why": "Help text, not a call."
+  },
+  {
+   "id": "f04",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "Billing/Warnings.cs",
+   "code": "Console.WriteLine(\"Do not call SHA1.Create() here\");",
+   "rule": "cs.hash",
+   "why": "Printed warning."
+  },
+  {
+   "id": "f05",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "portal/help.php",
+   "code": "echo \"Use hash('sha256', ...) instead of md5()\";",
+   "rule": "php.hash",
+   "why": "Printed advice."
+  },
+  {
+   "id": "f06",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "ledger/src/migrate.rs",
+   "code": "println!(\"migrating away from Sha1::new()\");",
+   "rule": "rust.hash",
+   "why": "Printed message."
+  },
+  {
+   "id": "f07",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "hsm/fips.c",
+   "code": "printf(\"EVP_md5() disabled in FIPS mode\\n\");",
+   "rule": "c.openssl.digest",
+   "why": "Printed message."
+  },
+  {
+   "id": "f08",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "notifier/policy.rb",
+   "code": "puts \"OpenSSL::PKey::RSA.new(1024) keys are rejected\"",
+   "rule": "rb.pkey",
+   "why": "Printed message."
+  },
+  {
+   "id": "f09",
+   "category": "non-security-hash",
+   "gold": "likely-false-positive",
+   "file": "services/cache.py",
+   "code": "cache_key = hashlib.md5(url.encode()).hexdigest()  # cache key only, not security",
+   "rule": "py.hashlib",
+   "why": "MD5 as a cache key, stated on the line."
+  },
+  {
+   "id": "f10",
+   "category": "non-security-hash",
+   "gold": "likely-false-positive",
+   "file": "web/static.go",
+   "code": "etag := fmt.Sprintf(\"%x\", md5.Sum(body)) // HTTP ETag, not a security control",
+   "rule": "go.hash",
+   "why": "MD5 as an HTTP ETag."
+  },
+  {
+   "id": "f11",
+   "category": "non-security-hash",
+   "gold": "likely-false-positive",
+   "file": "services/queue.py",
+   "code": "dedupe = hashlib.sha1(msg.body).hexdigest()  # dedupe key for the queue, not security",
+   "rule": "py.hashlib",
+   "why": "SHA-1 as a de-duplication key."
+  },
+  {
+   "id": "f12",
+   "category": "hybrid-half",
+   "gold": "likely-false-positive",
+   "file": "services/kex.py",
+   "code": "x25519_half = X25519PrivateKey.generate()  # classical half of the X25519MLKEM768 hybrid",
+   "rule": "py.x25519",
+   "why": "Classical half of a hybrid exchange, which is already quantum-resistant."
+  },
+  {
+   "id": "f13",
+   "category": "hybrid-half",
+   "gold": "likely-false-positive",
+   "file": "gateway/hybrid.go",
+   "code": "classical, _ := ecdh.X25519().GenerateKey(rand.Reader) // combined with ML-KEM-768 below (hybrid)",
+   "rule": "go.ecdh",
+   "why": "Classical half of a hybrid exchange."
+  },
+  {
+   "id": "f14",
+   "category": "denylist",
+   "gold": "likely-false-positive",
+   "file": "api/src/policy.ts",
+   "code": "const BLOCKED = { algorithms: [\"RS256\"] }; // tokens with these algorithms are rejected",
+   "rule": "jwt.algorithm",
+   "why": "A deny list, not a use."
+  },
+  {
+   "id": "f15",
+   "category": "type-annotation",
+   "gold": "likely-false-positive",
+   "file": "services/curves.py",
+   "code": "def curve_name(curve: ec.SECP256R1) -> str:",
+   "rule": "py.ec.curve",
+   "why": "A type annotation, not a use."
+  },
+  {
+   "id": "f16",
+   "category": "test-vector",
+   "gold": "likely-false-positive",
+   "file": "tests/test_vectors.py",
+   "code": "EXPECTED = hashlib.sha1(b\"abc\").hexdigest()  # NIST test vector",
+   "rule": "py.hashlib",
+   "why": "Known-answer test vector."
+  },
+  {
+   "id": "f17",
+   "category": "test-vector",
+   "gold": "likely-false-positive",
+   "file": "spec/crypto_spec.rb",
+   "code": "expect(Digest::MD5.hexdigest(\"\")).to eq(\"d41d8cd98f00b204e9800998ecf8427e\")",
+   "rule": "rb.digest",
+   "why": "Known-answer test."
+  },
+  {
+   "id": "f18",
+   "category": "dead-code",
+   "gold": "likely-false-positive",
+   "file": "services/legacy.py",
+   "code": "if False: key = rsa.generate_private_key(public_exponent=65537, key_size=1024)",
+   "rule": "py.rsa.keygen",
+   "why": "Unreachable code."
+  },
+  {
+   "id": "f19",
+   "category": "string-mention",
+   "gold": "likely-false-positive",
+   "file": "services/lint_rules.py",
+   "code": "BANNED = {\"hashlib.sha1(\": \"use hashlib.sha256 instead\"}",
+   "rule": "py.hashlib",
+   "why": "A lint rule's text, not a call."
+  },
+  {
+   "id": "n01",
+   "category": "generated-code",
+   "gold": "needs-review",
+   "file": "tools/codegen/templates.js",
+   "code": "const tpl = `const h = crypto.createHash('sha1').update(${v});`;",
+   "rule": "js.hash",
+   "why": "Generates code that uses SHA-1; depends on what the output is used for."
+  },
+  {
+   "id": "n02",
+   "category": "benchmark",
+   "gold": "needs-review",
+   "file": "bench/hash_bench.go",
+   "code": "b.Run(\"md5\", func(b *testing.B) { md5.Sum(data) })",
+   "rule": "go.hash",
+   "why": "A benchmark; harmless unless it guides production choices."
+  },
+  {
+   "id": "n03",
+   "category": "import-only",
+   "gold": "needs-review",
+   "file": "gateway/util.go",
+   "code": "import \"crypto/rsa\"",
+   "rule": "go.import",
+   "why": "Import only; one line can't show how it is used."
+  },
+  {
+   "id": "n04",
+   "category": "integration-test",
+   "gold": "needs-review",
+   "file": "tests/integration/test_partner_tls.py",
+   "code": "ctx = ssl.SSLContext(ssl.PROTOCOL_TLSv1_1)",
+   "rule": "py.ssl.protocol",
+   "why": "A test, but may mirror what the partner endpoint really requires."
+  },
+  {
+   "id": "n05",
+   "category": "compat",
+   "gold": "needs-review",
+   "file": "services/compat.py",
+   "code": "legacy = hashlib.sha1(old_token).hexdigest()  # compare against tokens issued before 2024",
+   "rule": "py.hashlib",
+   "why": "Needed only while old tokens are still valid."
+  },
+  {
+   "id": "n06",
+   "category": "example",
+   "gold": "needs-review",
+   "file": "examples/quickstart.ts",
+   "code": "const { privateKey } = generateKeyPairSync(\"ec\", { namedCurve: \"P-256\" });",
+   "rule": "js.keygen",
+   "why": "Example code customers may copy."
+  },
+  {
+   "id": "n07",
+   "category": "feature-flag",
+   "gold": "needs-review",
+   "file": "api/src/tls.ts",
+   "code": "const opts = legacy ? { minVersion: \"TLSv1\" } : { minVersion: \"TLSv1.2\" };",
+   "rule": "js.tls.version",
+   "why": "Only behind a legacy flag; depends on whether it's on anywhere."
+  },
+  {
+   "id": "n08",
+   "category": "test-double",
+   "gold": "needs-review",
+   "file": "mocks/fake_hsm.py",
+   "code": "key = ec.generate_private_key(ec.SECP256R1())",
+   "rule": "py.ec.keygen",
+   "why": "A mock HSM; depends on whether mocks reach production."
+  }
+ ]
+}

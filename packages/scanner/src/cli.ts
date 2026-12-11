@@ -1,10 +1,12 @@
 #!/usr/bin/env node
+import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
 import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
 import { PROVIDERS, type LlmProvider, type ProviderId } from "./ai/provider.ts";
+import { evaluateProvider, loadVerdictSet, verdictReportMarkdown } from "./ai/verdict-eval.ts";
 import { compareToBaseline, fingerprints, readBaseline, toBaseline, type BaselineComparison, type BaselineEntry } from "./baseline.ts";
 import { BRAND } from "./brand.ts";
 import { contractOwner, scanContracts, type ContractScan } from "./contracts/index.ts";
@@ -30,6 +32,11 @@ Usage:
                          Track migration progress across scans. Each <report> is a report folder (or its
                          plan.json) from an earlier scan; they are put in date order and the oldest is the
                          baseline. Writes progress.json, progress.md and progress.html (default: ./${BRAND.cli}-progress)
+  ${BRAND.cli} eval-ai [--provider <name>] [--model <id>] [--ollama-host <url>] [--dry-run] [--max-dismissed <rate>]
+                         Measure an AI reviewer on ${BRAND.name}'s hand-labelled findings before you trust it: how many real
+                         issues it dismisses, and how many false positives it catches. Writes ai-eval.json and
+                         ai-eval.md (default: ./${BRAND.cli}-ai-eval). --dry-run writes the requests and sends nothing.
+                         --max-dismissed 0.05 exits 1 if more than 5% of real issues are called false positives
 
 Options:
   --out <dir>            Where to write reports (default: ./${BRAND.cli}-report)
@@ -74,6 +81,7 @@ export function parseArgs(argv: string[]) {
     sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
+    dryRun: false, maxDismissed: undefined as number | undefined, cases: undefined as string | undefined,
   };
   const rest = [...argv];
   const val = (a: string) => { const v = rest.shift(); if (v === undefined || v.startsWith("--")) { o.error = `${a} needs a value`; return ""; } return v; };
@@ -92,6 +100,9 @@ export function parseArgs(argv: string[]) {
     else if (a === "--quiet") o.quiet = true;
     else if (a === "--ai") o.ai = true;
     else if (a === "--ai-dry-run") { o.ai = true; o.aiDryRun = true; }
+    else if (a === "--dry-run") o.dryRun = true;
+    else if (a === "--cases") o.cases = val(a);
+    else if (a === "--max-dismissed") { const v = Number(val(a)); if (!Number.isFinite(v) || v < 0 || v > 1) o.error = "--max-dismissed must be a fraction from 0 to 1, e.g. 0.05"; else o.maxDismissed = v; }
     else if (a === "--provider") { const v = val(a) as ProviderId; if (!PROVIDERS.includes(v)) o.error = `--provider must be one of ${PROVIDERS.join(", ")}`; else o.provider = v; }
     else if (a === "--model") o.model = val(a);
     else if (a === "--ai-max") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 1) o.error = "--ai-max must be a positive whole number"; else o.aiMax = v; }
@@ -130,6 +141,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.help || (!o.cmd && !o.error)) { console.log(HELP); return o.help ? 0 : 2; }
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
   if (o.cmd === "compare") return compare(o);
+  if (o.cmd === "eval-ai") return evalAi(o, deps);
   if (o.cmd !== "scan") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
   if (!o.path || !existsSync(o.path)) { console.error(`error: path not found: ${o.path || "(none)"}`); return 2; }
 
@@ -260,6 +272,42 @@ function compare(o: ReturnType<typeof parseArgs>): number {
   console.log(progressHeadline(progress));
   if (!o.quiet) for (const b of progress.byWave.filter((x) => x.baseline || x.open)) console.log(`  ${b.key}: ${b.fixed}/${b.baseline} fixed (${b.percentFixed}%), ${b.added} new, ${b.open} open`);
   console.log(`Reports: ${["progress.json", "progress.md", "progress.html"].map((f) => join(out, f)).join(", ")}`);
+  return 0;
+}
+
+/** qsafe eval-ai: score an AI reviewer against the hand-labelled verdicts. */
+async function evalAi(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promise<number> {
+  if (o.path) { console.error(`error: eval-ai takes no path; use --cases <file> for your own labelled set\n\n${HELP}`); return 2; }
+  const casesFile = o.cases ?? fileURLToPath(new URL("../fixtures/ai-verdicts.json", import.meta.url));
+  let set;
+  try { set = loadVerdictSet(casesFile); } catch (e) { console.error(`error: can't read ${casesFile}: ${(e as Error).message}`); return 2; }
+  const model = o.model ?? (o.provider === "ollama" ? DEFAULT_OLLAMA_MODEL : DEFAULT_CLAUDE_MODEL);
+  let provider: LlmProvider;
+  try {
+    provider = o.dryRun ? { id: o.provider, model, local: o.provider === "ollama", generateJson: async () => ({ items: [] }) } : await (deps.provider ?? makeProvider)(o.provider, o.model, { ollamaHost: o.ollamaHost });
+  } catch (e) { console.error(`error: ${(e as Error).message}`); return 2; }
+  if (!o.dryRun) console.error(c(90, `Sending ${set.cases.length} fictional labelled findings to ${provider.id} (${provider.model}). No code from your repositories is sent.`));
+  let r;
+  try { r = await evaluateProvider(set, provider, { batchSize: o.aiBatch ?? (o.provider === "ollama" ? 5 : 20), dryRun: o.dryRun }); }
+  catch (e) { console.error(`error: ${(e as Error).message}`); return 2; }
+  const out = resolve(o.outSet ? o.out : `./${BRAND.cli}-ai-eval`);
+  mkdirSync(out, { recursive: true });
+  if (o.dryRun) {
+    writeFileSync(join(out, "ai-eval-requests.json"), JSON.stringify({ provider: provider.id, model: provider.model, note: "Nothing was sent. These are the exact requests eval-ai would send.", requests: r.requests }, null, 2));
+    console.log(`Dry run: ${r.requests.length} request(s) for ${set.cases.length} cases written to ${join(out, "ai-eval-requests.json")}. Nothing was sent.`);
+    return 0;
+  }
+  const { requests: _requests, ...json } = r;
+  writeFileSync(join(out, "ai-eval.json"), JSON.stringify(json, null, 2));
+  writeFileSync(join(out, "ai-eval.md"), verdictReportMarkdown(r, set));
+  const s = r.score, p = (x: number) => `${(x * 100).toFixed(1)}%`;
+  if (r.error) console.error(c(33, `The run stopped early: ${r.error} Unanswered cases count as wrong.`));
+  console.log(`${provider.id} (${provider.model}): dismissed ${s.realDismissed.count} of ${s.realDismissed.of} real issues (${p(s.realDismissed.rate)}), caught ${s.falsePositivesCaught.count} of ${s.falsePositivesCaught.of} false positives (${p(s.falsePositivesCaught.rate)}), exact accuracy ${p(s.accuracy)} (rules alone: ${p(r.baseline.accuracy)}), answered ${s.answered} of ${s.total}.`);
+  console.log(`Reports: ${join(out, "ai-eval.json")}, ${join(out, "ai-eval.md")}`);
+  if (o.maxDismissed !== undefined && (s.realDismissed.rate > o.maxDismissed || s.answered < s.total)) {
+    console.error(c(31, s.answered < s.total ? `Fail: ${s.total - s.answered} case(s) unanswered.` : `Fail: ${p(s.realDismissed.rate)} of real issues dismissed, above --max-dismissed ${p(o.maxDismissed)}.`));
+    return 1;
+  }
   return 0;
 }
 

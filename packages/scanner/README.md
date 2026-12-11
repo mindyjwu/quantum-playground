@@ -368,9 +368,46 @@ qsafe scan fixtures/acme-bank --ai --provider ollama --ollama-host http://127.0.
 **If the AI fails** (no credentials, Ollama not running, model not pulled, rate limit, refusal, invalid JSON), the
 scan and plan complete without it, and the reason is recorded in `plan.json`.
 
-> **Not yet measured:** the AI layer is tested against a fake provider, a mocked SDK and the simulated Ollama server.
-> Live runs against the Claude API and a real local model, and measuring how often their false-positive verdicts are
-> right, are still to do. They are waiting on API credentials and a machine that can run Ollama.
+### Measuring the AI review before you trust it
+
+`qsafe eval-ai` scores any provider on a hand-labelled set of 58 fictional one-line findings
+(`fixtures/ai-verdicts.json`): 31 real issues, 19 false positives (algorithm names in messages, MD5 as a cache key,
+the classical half of a hybrid, denylists, type annotations, test vectors, dead code) and 8 that need a human
+(generated code, benchmarks, compatibility shims, feature flags…). Each case has a written reason, and the labelling
+policy is in the file.
+
+```bash
+qsafe eval-ai --provider ollama                         # your local model
+qsafe eval-ai --provider claude                         # Claude (ant auth login, or ANTHROPIC_API_KEY)
+qsafe eval-ai --dry-run                                 # write the exact requests, send nothing
+qsafe eval-ai --provider ollama --max-dismissed 0.05    # exit 1 if over 5% of real issues are dismissed
+```
+
+- **The number that matters is real issues dismissed as false positives.** A missed false positive costs a reviewer a
+  minute; a dismissed real issue can leave RSA in production. The report also shows false positives caught, how often a
+  "false positive" verdict was right, exact accuracy, and a rules-only baseline (everything confirmed).
+- **The model can't see the labels:** cases are scanned with the current rules, shuffled with a fixed seed and sent
+  as neutral refs (`R1`, `R2`…), through the same request builder and secret guard as a real scan.
+- **Your own set:** `--cases mine.json`, same format. Only send cases you are allowed to share with that provider.
+- Writes `ai-eval.json` and `ai-eval.md` (default `./qsafe-ai-eval`). CI runs it against the simulator with
+  `--max-dismissed 0`.
+
+**Results so far (11 Dec 2026):**
+
+| Provider | Real issues dismissed | False positives caught | Exact accuracy |
+|---|---|---|---|
+| Rules only (no AI) | 0 of 31 | 0 of 19 | 53.4% |
+| Simulated model (`qsafe-simulated`) | 0 of 31 | 4 of 19 | 62.1% |
+| Claude | not yet run | | |
+| A real local model | not yet run | | |
+
+Read these honestly:
+- The simulator is a few lines of pattern matching, not an AI. It was written before this set, but its "log message"
+  rule happens to suit the string-mention cases, which is where all 4 of its catches come from.
+- 58 one-line cases is small, and the labels were written by the same author as the rules. Treat it as a smoke test
+  for a provider, not a benchmark. Independent labels and real (consented) findings would make it stronger.
+- Live runs against Claude and a real local model are still to do; they are waiting on API credentials and a machine
+  that can run Ollama.
 
 ## Secrets never leave the scanner
 
@@ -495,12 +532,13 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', �
 
 ## Tests
 
-`npm test` runs 300 tests:
+`npm test` runs 319 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
 - CODEOWNERS matching and git blame owners on the replayed demo history
 - the AI guard, request contents, response validation, and the Claude request shape against a mocked SDK
+- the AI evaluation: every labelled case fires its rule and is eligible for AI, labels are hidden from the model, the metric maths, mock reviewers (perfect, always-dismiss, always-confirm, partial, failing), dry runs that send nothing, credentials masked in custom cases, the `--max-dismissed` gate, and a CLI run against the simulator
 - the Ollama provider against the simulated server: host parsing, the exact request, every failure mode, the secret guard, and an end-to-end CLI run that checks no secret, person or contract text reaches the model
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
