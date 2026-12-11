@@ -7,13 +7,13 @@ import PrefsControls from "./PrefsControls";
 import PrefsMenu from "./PrefsMenu";
 import { TourButton } from "./Tour";
 
-const LINKS = [
+const LINKS: { href: string; label: string; also?: string[] }[] = [
   { href: "/learn", label: "Learn" },
   { href: "/play", label: "Play" },
   { href: "/demos", label: "Demos" },
   { href: "/real-world", label: "Real World" },
   { href: "/build-lab", label: "Build Lab" },
-  { href: "/scanner", label: "Scanner" },
+  { href: "/qsafe", label: "QSafe", also: ["/scanner"] },
   { href: "/resources", label: "Resources" },
   { href: "/think-bigger", label: "Think Bigger" },
 ];
@@ -23,8 +23,8 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]); // close the mobile menu after navigating
 
-  const item = (l: { href: string; label: string }, block: boolean) => {
-    const active = path.startsWith(l.href);
+  const item = (l: (typeof LINKS)[number], block: boolean) => {
+    const active = [l.href, ...(l.also ?? [])].some((h) => path.startsWith(h));
     return (
       <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
         className={`rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors ${block ? "block" : ""} ${active ? "bg-card2 text-ink" : "text-soft hover:text-ink"}`}>

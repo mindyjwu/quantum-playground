@@ -13,6 +13,7 @@ const SECTIONS = [
   { href: "/demos", title: "Interactive Demos", tag: "5 simulators", text: "Rotate a qubit, measure it, entangle a Bell pair, wire a circuit and add noise, and catch an eavesdropper in a quantum key exchange." },
   { href: "/build-lab", title: "Build Lab", tag: "4 hands-on labs", text: "Run a circuit on real IBM hardware, test a Bell inequality, and try Cirq and PennyLane. Starter code included." },
   { href: "/think-bigger", title: "Think Bigger", tag: "opportunities · your goals", text: "Where the field is heading, where the opportunities are, a hype check, and a space for your own quantum goals." },
+  { href: "/qsafe", title: "QSafe", tag: "startup prototype · pilots", text: "Find the cryptography a quantum computer would break, in code, configs and contracts, and turn it into a migration plan with owners." },
   { href: "/resources", title: "Resource Library", tag: `${RESOURCES.length} curated picks`, text: "Videos, courses, podcasts and books, filterable by format, level and cost." },
   { href: "/mindy", title: "Mindy's Space", tag: "notebook · portfolio", text: "Why this site exists, how it was built, what I'm learning, and what's next." },
   { href: "/guide", title: "Guide & Tours", tag: `${TOURS.length} guided tours`, text: "New to all this? Step-by-step tours show you what to click and what each idea means, in plain language." },

@@ -1,0 +1,74 @@
+// Content for the QSafe product page (/qsafe). Every number here is computed from the published demo report,
+// and every dated claim points at a fact in pqc-facts.ts, so the page can't drift from the data it describes.
+import plan from "../../public/qsafe-demo/plan.json";
+import progress from "../../public/qsafe-demo/progress.json";
+import { BRAND } from "@qsafe/brand";
+
+export const REPO_URL = "https://github.com/mindyjwu/quantum-playground";
+/** Where "Request a pilot" goes. Swap this for a booking link or a form once there is one; nothing else needs to change. */
+export const PILOT_TEMPLATE = "pilot-request.yml";
+export const PILOT_URL = `${REPO_URL}/issues/new?template=${PILOT_TEMPLATE}`;
+export const DEMO_DIR = "/qsafe-demo";
+
+export type DemoStats = {
+  repo: string; findings: number; p1: number; unowned: number; effort: [number, number];
+  progress: { quarters: number; fixed: number; of: number; percent: number; added: number; p1From: number; p1To: number; from: string; to: string };
+};
+
+export function demoStats(): DemoStats {
+  const s = plan.summary;
+  const snaps = progress.snapshots;
+  const first = snaps[0], last = snaps[snaps.length - 1];
+  return {
+    repo: plan.root,
+    findings: s.total,
+    p1: s.byPriority.P1,
+    unowned: s.unowned,
+    effort: [Math.round(s.effortDays[0]), Math.round(s.effortDays[1])],
+    progress: {
+      quarters: snaps.length - 1,
+      fixed: progress.fixed.length,
+      of: first.open,
+      percent: progress.percentFixed,
+      added: progress.added.length,
+      p1From: first.byPriority.P1,
+      p1To: last.byPriority.P1,
+      from: first.label,
+      to: last.label,
+    },
+  };
+}
+
+export type Step = { n: string; title: string; text: string; output: { label: string; href: string } };
+export const STEPS: Step[] = [
+  { n: "1", title: "Scan", text: "Code in five languages, TLS, SSH and VPN configs, certificates, keystores, cloud key settings, Kubernetes secrets and vendor contracts.", output: { label: "Cryptographic bill of materials (CycloneDX)", href: `${DEMO_DIR}/cbom.cdx.json` } },
+  { n: "2", title: "Rank", text: "Each finding gets a risk score that shows every point: is it breakable by a quantum computer, is it weak today, and how long must the data stay secret.", output: { label: "Findings (JSON)", href: `${DEMO_DIR}/findings.json` } },
+  { n: "3", title: "Assign", text: "An owner for every finding, from CODEOWNERS and git history, with the evidence shown, so nobody has to take it on trust.", output: { label: "Migration plan (spreadsheet)", href: `${DEMO_DIR}/migration-plan.csv` } },
+  { n: "4", title: "Plan", text: "Findings grouped into waves: exposed secrets first, then key exchange (the harvest-now-decrypt-later risk), then signatures, then contracts at renewal.", output: { label: "One-page CISO summary", href: `${DEMO_DIR}/ciso-summary.html` } },
+  { n: "5", title: "Track", text: "A GitHub Action fails pull requests that add new quantum-vulnerable crypto, and quarterly scans become a burn-down the board can read.", output: { label: "Progress report", href: `${DEMO_DIR}/progress.html` } },
+];
+
+export type Promise_ = { title: string; text: string };
+export const PROMISES: Promise_[] = [
+  { title: "Runs where your code lives", text: "A command-line tool and GitHub Action on your own machines. By default it makes no network calls, so it works air-gapped. The web demo scans files inside your browser; nothing is uploaded." },
+  { title: "Secrets are masked first", text: "Files are redacted before any snippet is cut, and again on the way out. Tests fail the build if a planted key or password appears in any report." },
+  { title: "AI is optional, and can stay local", text: "The AI review is off by default and never changes a score. Turn it on with Claude, or with an open-weight model through Ollama so code never leaves your network. A dry run shows exactly what would be sent." },
+  { title: "Rules you can read", text: "Detection, scoring and owners are deterministic: the same input always gives the same plan. The code is open source, so your security team can audit it." },
+];
+
+export type Faq = { q: string; a: string };
+export const FAQ: Faq[] = [
+  { q: "How accurate is it?", a: "On the fictional demo bank it finds all 85 hand-labelled findings with no false positives, and 19 of 19 on synthetic contracts. That is a regression gate, not proof: the fixtures and rules were written together. On a manual review of paramiko, all 25 library findings were real cryptography, and 5 overstated the risk. A pilot on your code is the real test." },
+  { q: "What doesn't it cover yet?", a: "Rust, C/C++, PHP and Ruby code, Helm templates, and binaries other than certificates and keystores. It reads lines, not data flow, so a hash used as a cache key looks like one used for a signature unless the code says otherwise." },
+  { q: "Does it change my code?", a: "No. It reports, ranks and plans. Each finding names a replacement (for example ML-KEM-768 hybrid key exchange) and the optional AI review adds migration steps, but people make the changes." },
+  { q: "Is it a product yet?", a: "It's a working prototype. It has been tested on fictional data and two public repositories, not yet inside a company. That is what the pilot is for." },
+];
+
+export const PILOT_STEPS = [
+  "A 30-minute call about your systems, sector and deadlines.",
+  "You run QSafe on one repository on your own machines. No code leaves your network.",
+  "We go through the plan together: what's real, what's noise, what's missing.",
+  "You keep the report. Your feedback decides what gets built next.",
+];
+
+export const BRAND_NAME = BRAND.name;

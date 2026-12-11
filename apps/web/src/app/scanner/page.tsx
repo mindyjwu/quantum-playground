@@ -9,7 +9,7 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="fade-in">
-      <p className="text-sm font-medium text-accent">Prototype · open source</p>
+      <p className="text-sm font-medium text-accent">Prototype · open source · <Link className="underline underline-offset-2" href="/qsafe">about QSafe and pilots</Link></p>
       <h1 className="mt-1 text-3xl font-semibold sm:text-4xl">QSafe Scanner</h1>
       <p className="mt-3 max-w-2xl text-soft">
         A large quantum computer would break RSA, elliptic-curve and Diffie-Hellman cryptography, and data recorded today could be decrypted then.
