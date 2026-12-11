@@ -1,0 +1,9 @@
+[package]
+name = "ledger-rs"
+version = "0.3.0"
+edition = "2021"
+
+[dependencies]
+openssl = "0.10.68"
+ring = "0.17.8"
+rustls = "0.23.20"

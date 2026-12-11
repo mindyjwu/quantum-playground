@@ -1,15 +1,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareSnapshots, scanFiles } from "@qsafe/browser";
+import { assessDependencies, compareSnapshots, scanFiles } from "@qsafe/browser";
 import { readPlans } from "@/components/scanner/ProgressView";
 import { SAMPLES } from "@/components/scanner/ScannerApp";
 
 const DEMO = path.resolve(__dirname, "../public/qsafe-demo");
 
 describe("Scanner page", () => {
-  it("every sample snippet produces findings", () => {
-    for (const s of SAMPLES) expect(scanFiles([{ path: s.path, text: s.text }]).findings.length, s.label).toBeGreaterThan(0);
+  it("every sample snippet produces findings, or library readiness for a lockfile", () => {
+    for (const s of SAMPLES) {
+      const r = scanFiles([{ path: s.path, text: s.text }]);
+      expect(r.findings.length + assessDependencies(r.dependencies ?? []).length, s.label).toBeGreaterThan(0);
+    }
+    const req = SAMPLES.find((s) => s.path.endsWith("requirements.txt"))!;
+    const libs = assessDependencies(scanFiles([{ path: req.path, text: req.text }]).dependencies ?? []);
+    expect(libs.map((l) => `${l.display}:${l.state}`).sort()).toEqual(["Paramiko:partial", "PyJWT:no-pqc", "cryptography (pyca):upgrade"]);
+  });
+
+  it("the demo plan answers 'can we migrate yet?' from the demo's lockfiles", () => {
+    const plan = JSON.parse(readFileSync(path.join(DEMO, "plan.json"), "utf8"));
+    expect(plan.summary.readiness.answer).toMatch(/^Not yet everywhere/);
+    expect(plan.libraries.find((l: { name: string }) => l.name === "cryptography").state).toBe("upgrade");
   });
 
   it("ships every demo report the page links to", () => {

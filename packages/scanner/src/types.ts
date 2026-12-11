@@ -1,3 +1,4 @@
+import type { Dependency } from "./deps/parse.ts";
 export type Primitive =
   | "pke" | "signature" | "kem" | "key-agree" | "hash" | "mac" | "block-cipher" | "stream-cipher" | "ae" | "kdf" | "drbg" | "other" | "unknown";
 
@@ -66,4 +67,6 @@ export interface ScanResult {
   /** Documents that could not be analysed (e.g. a scanned PDF with no text), with the reason. */
   warnings?: { file: string; message: string }[];
   contractsScanned?: number;
+  /** Packages and runtime versions read from manifests and lockfiles (see deps/). */
+  dependencies?: Dependency[];
 }

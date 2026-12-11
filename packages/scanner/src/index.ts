@@ -17,3 +17,8 @@ export type { LlmProvider, JsonRequest } from "./ai/provider.ts";
 export { claudeProvider } from "./ai/claude.ts";
 export { scanContracts, scanContract, contractOwner, extractContract, contractContext } from "./contracts/index.ts";
 export type { ContractScan, ContractDoc, ContractContext } from "./contracts/index.ts";
+export { parseDependencyFile, isDependencyFile, compareVersions, lowerBound } from "./deps/parse.ts";
+export type { Dependency, Ecosystem } from "./deps/parse.ts";
+export { assessDependencies, readinessSummary, purlOf, STATE_TEXT } from "./deps/assess.ts";
+export type { LibraryStatus, LibraryState, ReadinessSummary } from "./deps/assess.ts";
+export { LIBRARIES } from "./deps/catalog.ts";

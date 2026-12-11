@@ -20,8 +20,13 @@ Bank / financial services · 2026-12-10 · QSafe 0.1.0
 2. Retire 23 broken or weak uses (TLS 1.0, TLS 1.1, RSA-1024, SHA-1, …): 17–46 engineer-days.
 3. Start Wave 1: turn on hybrid post-quantum key exchange for 11 network configurations, where the server, library and clients support it, to stop harvest-now-decrypt-later exposure.
 4. Send 17 contract clauses in 3 agreements to Legal and Vendor Management (contacts named in the contracts: Casey Morgan, Jordan Blake, Riley Chen): add crypto-agility and post-quantum terms by amendment or at renewal.
-5. Confirm owners: 11 items have no owner yet; 7 owners named, each with evidence to check.
-6. Keep this inventory current: run QSafe in CI so new quantum-vulnerable code is caught at review time.
+5. Upgrade 10 crypto libraries and runtimes to versions with post-quantum support (Bouncy Castle (bcprov-jdk18on), BouncyCastle.Cryptography, cryptography (pyca), golang.org/x/crypto (ssh), …), and choose replacements for 2 with none (jsonwebtoken, PyJWT): the migration depends on it.
+6. Confirm owners: 11 items have no owner yet; 7 owners named, each with evidence to check.
+7. Keep this inventory current: run QSafe in CI so new quantum-vulnerable code is caught at review time.
+
+## Can we migrate yet?
+
+Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography. Details: migration-plan.md.
 
 ## Deadlines
 

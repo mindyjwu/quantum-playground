@@ -2812,6 +2812,433 @@
           "value": "false"
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/npm/jsonwebtoken",
+      "name": "jsonwebtoken",
+      "version": "9.0.2",
+      "purl": "pkg:npm/jsonwebtoken@9.0.2",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/package-lock.json",
+            "line": 29,
+            "additionalContext": "version 9.0.2"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "No post-quantum support"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://www.npmjs.com/package/jsonwebtoken (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/pypi/pyjwt",
+      "name": "pyjwt",
+      "version": "2.10.1",
+      "purl": "pkg:pypi/pyjwt@2.10.1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/requirements.txt",
+            "line": 3,
+            "additionalContext": "version 2.10.1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "No post-quantum support"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://pypi.org/project/PyJWT/ (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/maven/org.bouncycastle:bcprov-jdk18on",
+      "group": "org.bouncycastle",
+      "name": "bcprov-jdk18on",
+      "version": "1.78.1",
+      "purl": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.78.1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/pom.xml",
+            "line": 16,
+            "additionalContext": "version 1.78.1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "1.79"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.79/ (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/nuget/BouncyCastle.Cryptography",
+      "name": "BouncyCastle.Cryptography",
+      "version": "2.4.0",
+      "purl": "pkg:nuget/BouncyCastle.Cryptography@2.4.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "reporting/Reporting.csproj",
+            "line": 7,
+            "additionalContext": "version 2.4.0"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "2.5.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://www.nuget.org/packages/BouncyCastle.Cryptography/2.5.0 (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/pypi/cryptography",
+      "name": "cryptography",
+      "version": "46.0.3",
+      "purl": "pkg:pypi/cryptography@46.0.3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/requirements.txt",
+            "line": 2,
+            "additionalContext": "version 46.0.3"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "48.0.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/pyca/cryptography/blob/main/CHANGELOG.rst (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/go/golang.org/x/crypto",
+      "name": "golang.org/x/crypto",
+      "version": "v0.31.0",
+      "purl": "pkg:golang/golang.org/x/crypto@v0.31.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/go.mod",
+            "line": 9,
+            "additionalContext": "version v0.31.0"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "v0.38.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://pkg.go.dev/golang.org/x/crypto@v0.38.0/ssh (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/npm/jose",
+      "name": "jose",
+      "version": "5.9.6",
+      "purl": "pkg:npm/jose@5.9.6",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/package-lock.json",
+            "line": 24,
+            "additionalContext": "version 5.9.6"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "6.1.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/panva/jose/blob/main/CHANGELOG.md (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/pypi/paramiko",
+      "name": "paramiko",
+      "version": ">=3.4",
+      "purl": "pkg:pypi/paramiko",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/payments/requirements.txt",
+            "line": 4,
+            "additionalContext": "version 3.4"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "5.1.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://pypi.org/project/paramiko/5.1.0/ (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "runtime/runtime/dotnet",
+      "name": ".NET",
+      "version": ">=8.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "reporting/Reporting.csproj",
+            "line": 3,
+            "additionalContext": "version 8.0 (target framework net8.0)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "10.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/dotnet/runtime/blob/release/10.0/src/libraries/Common/src/System/Security/Cryptography/MLKem.cs (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "runtime/runtime/go",
+      "name": "Go",
+      "version": "1.23.4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/go.mod",
+            "line": 5,
+            "additionalContext": "version 1.23.4 (toolchain directive in go.mod)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "1.27"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://go.dev/doc/go1.24 (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "runtime/runtime/java",
+      "name": "Java (JDK)",
+      "version": ">=17",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "services/ledger/pom.xml",
+            "line": 9,
+            "additionalContext": "version 17 (maven.compiler.release (the oldest Java the build targets))"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "27"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/sun/security/ssl/NamedGroup.java (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "runtime/runtime/node",
+      "name": "Node.js",
+      "version": ">=20",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "web/package.json",
+            "line": 6,
+            "additionalContext": "version 20 (engines.node in package.json)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Upgrade needed"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "none"
+        },
+        {
+          "name": "qsafe:pqcUpgradeTo",
+          "value": "24.7.0"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md (checked 2026-12-11)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "library/go/github.com/cloudflare/circl",
+      "name": "github.com/cloudflare/circl",
+      "version": "v1.6.1",
+      "purl": "pkg:golang/github.com/cloudflare/circl@v1.6.1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "gateway/go.mod",
+            "line": 8,
+            "additionalContext": "version v1.6.1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qsafe:pqcStatus",
+          "value": "Ready"
+        },
+        {
+          "name": "qsafe:pqcCapabilities",
+          "value": "ML-KEM, ML-DSA"
+        },
+        {
+          "name": "qsafe:pqcSource",
+          "value": "https://github.com/cloudflare/circl/releases (checked 2026-12-11)"
+        }
+      ]
     }
   ]
 }

@@ -5,7 +5,9 @@ import { type ScanContext, scanTextCore } from "./scan-core.ts";
 import { helmContext } from "./detectors/helm.ts";
 import { hooks } from "./detectors/hooks.ts";
 import { k8sCertFromBase64, scanKeysAndCerts } from "./detectors/x509.ts";
+import { parseDependencyFile } from "./deps/parse.ts";
 import { redactKeepLines } from "./redact.ts";
+import type { Dependency } from "./deps/parse.ts";
 import type { Finding, ScanResult } from "./types.ts";
 import { walk } from "./walk.ts";
 
@@ -25,16 +27,18 @@ export function scan(root: string, opts: ScanOptions = {}): ScanResult {
   const abs = resolve(root);
   let scanned = 0, skipped = 0;
   const findings: Finding[] = [];
+  const dependencies: Dependency[] = [];
   const files = [...walk(abs, opts)];
   const ctx: ScanContext = { helmValues: helmContext(files.flatMap((f) => ("skipped" in f || f.text === null ? [] : [{ path: f.rel, text: f.text }]))) };
   for (const f of files) {
     if ("skipped" in f) { skipped++; continue; }
     scanned++;
     findings.push(...scanText(f.rel, f.bytes, f.text, ctx));
+    dependencies.push(...parseDependencyFile(f.rel, f.text));
   }
   return {
     tool: { name: BRAND.name, version: BRAND.version }, root: abs.split(/[\\/]/).pop() ?? abs,
-    startedAt: (opts.now ?? new Date()).toISOString(), filesScanned: scanned, filesSkipped: skipped, findings: sortFindings(findings),
+    startedAt: (opts.now ?? new Date()).toISOString(), filesScanned: scanned, filesSkipped: skipped, findings: sortFindings(findings), dependencies,
   };
 }
 

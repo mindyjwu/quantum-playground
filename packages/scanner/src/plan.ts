@@ -3,6 +3,7 @@
 // next to the rule-based ones and marked as AI output; the risk score and priority never come from the AI.
 import type { FixSuggestion } from "./fix/fixes.ts";
 import { BRAND } from "./brand.ts";
+import { assessDependencies, readinessSummary, type LibraryStatus, type ReadinessSummary } from "./deps/assess.ts";
 import { RISK_ORDER } from "./catalog.ts";
 import type { OwnerAssignment } from "./owners.ts";
 import { scoreFinding, type Factor, type Priority } from "./risk.ts";
@@ -36,9 +37,11 @@ export interface Plan {
   items: PlanItem[];
   /** Exact, reviewable edits for findings whose fix is mechanical. Nothing is applied. */
   fixes?: FixSuggestion[];
+  /** Crypto libraries and runtimes from manifests and lockfiles, and what post-quantum cryptography each version can do. */
+  libraries?: LibraryStatus[];
   warnings: { file: string; message: string }[];
   contracts: { scanned: number; withFindings: number };
-  summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
+  summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; readiness?: ReadinessSummary; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
 }
 
 export const WAVES = [
@@ -138,16 +141,18 @@ export function buildPlan(p: PlanInput): Plan {
   const byPriority = { P1: 0, P2: 0, P3: 0, P4: 0 } as Record<Priority, number>;
   const byWave: Record<string, number> = {};
   for (const i of actionable) { byPriority[i.priority]++; byWave[i.waveName] = (byWave[i.waveName] ?? 0) + 1; }
+  const libraries = p.result.dependencies ? assessDependencies(p.result.dependencies) : undefined;
   const effortDays = actionable.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]);
   return {
     tool: { name: BRAND.name, version: BRAND.version }, generatedAt: now.toISOString(), root: p.result.root,
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
     refs: p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
+    ...(libraries ? { libraries } : {}),
     warnings: p.result.warnings ?? [],
     contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract" && i.risk !== "hybrid").map((i) => i.file)).size },
     summary: {
       total: actionable.length, byPriority, byWave, effortDays: [round(effortDays[0]), round(effortDays[1])],
-      unowned: actionable.filter((i) => !i.owner.owner).length, ai: p.aiMeta ?? { used: false },
+      unowned: actionable.filter((i) => !i.owner.owner).length, ...(libraries ? { readiness: readinessSummary(libraries) } : {}), ai: p.aiMeta ?? { used: false },
     },
   };
 }

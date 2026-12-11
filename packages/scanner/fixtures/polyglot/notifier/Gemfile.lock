@@ -1,0 +1,17 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    jwt (2.9.3)
+      base64
+    base64 (0.2.0)
+    net-ssh (7.3.0)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  jwt (~> 2.9)
+  net-ssh (~> 7.3)
+
+BUNDLED WITH
+   2.5.22

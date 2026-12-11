@@ -8,6 +8,7 @@ import { fixesPatch } from "./fix/patch.ts";
 import { sortFindings } from "./catalog.ts";
 import { scanTextCore } from "./scan-core.ts";
 import { helmContext } from "./detectors/helm.ts";
+import { parseDependencyFile, type Dependency } from "./deps/parse.ts";
 import type { ScanResult } from "./types.ts";
 
 export { BRAND } from "./brand.ts";
@@ -21,6 +22,7 @@ export { sectorProfile, SECTOR_IDS, SECTORS, type SectorId } from "./sectors.ts"
 export { redact } from "./redact.ts";
 export { suggestFixes, type FixSuggestion } from "./fix/fixes.ts";
 export { fixesPatch } from "./fix/patch.ts";
+export { assessDependencies, missingText, readinessSummary, STATE_TEXT, type LibraryStatus, type LibraryState, type ReadinessSummary } from "./deps/assess.ts";
 export type { Finding, ScanResult, Risk } from "./types.ts";
 
 export const BROWSER_LIMITS = { maxFiles: 2000, maxFileBytes: 2 * 1024 * 1024, maxTotalBytes: 50 * 1024 * 1024 };
@@ -32,6 +34,7 @@ export interface BrowserFile { path: string; text: string; size?: number }
 export function scanFiles(files: BrowserFile[], opts: { root?: string; now?: Date } = {}): ScanResult {
   let scanned = 0, skipped = 0, total = 0;
   const findings = [];
+  const dependencies: Dependency[] = [];
   const helmValues = helmContext(files.map((f) => ({ path: f.path.replace(/\\/g, "/").replace(/^\/+/, ""), text: f.text })));
   for (const f of files) {
     const path = f.path.replace(/\\/g, "/").replace(/^\/+/, "");
@@ -40,10 +43,11 @@ export function scanFiles(files: BrowserFile[], opts: { root?: string; now?: Dat
     if (scanned >= BROWSER_LIMITS.maxFiles || size > BROWSER_LIMITS.maxFileBytes || total > BROWSER_LIMITS.maxTotalBytes || SKIP_DIR.test(path) || f.text.slice(0, 8192).includes("\0")) { skipped++; continue; }
     scanned++;
     findings.push(...scanTextCore(path, f.text, undefined, undefined, { helmValues }));
+    dependencies.push(...parseDependencyFile(path, f.text));
   }
   return {
     tool: { name: BRAND.name, version: BRAND.version }, root: opts.root ?? "browser-scan",
-    startedAt: (opts.now ?? new Date()).toISOString(), filesScanned: scanned, filesSkipped: skipped, findings: sortFindings(findings),
+    startedAt: (opts.now ?? new Date()).toISOString(), filesScanned: scanned, filesSkipped: skipped, findings: sortFindings(findings), dependencies,
   };
 }
 
