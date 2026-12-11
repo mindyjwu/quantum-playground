@@ -11,7 +11,8 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
-    "schema"
+    "schema",
+    "fixtures/ai-verdicts.json"
   ],
   "engines": {
     "node": ">=20"

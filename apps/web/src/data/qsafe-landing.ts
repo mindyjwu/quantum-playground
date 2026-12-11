@@ -52,7 +52,7 @@ export type Promise_ = { title: string; text: string };
 export const PROMISES: Promise_[] = [
   { title: "Runs where your code lives", text: "A command-line tool and GitHub Action on your own machines. By default it makes no network calls, so it works air-gapped. The web demo scans files inside your browser; nothing is uploaded." },
   { title: "Secrets are masked first", text: "Files are redacted before any snippet is cut, and again on the way out. Tests fail the build if a planted key or password appears in any report." },
-  { title: "AI is optional, and can stay local", text: "The AI review is off by default and never changes a score. Turn it on with Claude, or with an open-weight model through Ollama so code never leaves your network. A dry run shows exactly what would be sent." },
+  { title: "AI is optional, and can stay local", text: "The AI review is off by default and never changes a score. Turn it on with Claude, or with an open-weight model through Ollama so code never leaves your network. A dry run shows exactly what would be sent, and a built-in evaluation measures how often a model dismisses a real issue before you rely on it." },
   { title: "Rules you can read", text: "Detection, scoring and owners are deterministic: the same input always gives the same plan. The code is open source, so your security team can audit it." },
 ];
 
