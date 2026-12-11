@@ -3,6 +3,8 @@
 // Not available in the browser: certificate, private-key and keystore parsing (needs node:crypto), git owners,
 // contracts (PDF parsing) and the AI review. Private keys are still caught and masked by the secrets detector.
 import { BRAND } from "./brand.ts";
+import { suggestFixes, type FixSuggestion } from "./fix/fixes.ts";
+import { fixesPatch } from "./fix/patch.ts";
 import { sortFindings } from "./catalog.ts";
 import { scanTextCore } from "./scan-core.ts";
 import { helmContext } from "./detectors/helm.ts";
@@ -17,6 +19,8 @@ export { compareSnapshots, needsAction, type Progress, type ProgressItem, type P
 export { burndownSvg, progressHeadline, progressHtml, progressMarkdown } from "./output/progress-formats.ts";
 export { sectorProfile, SECTOR_IDS, SECTORS, type SectorId } from "./sectors.ts";
 export { redact } from "./redact.ts";
+export { suggestFixes, type FixSuggestion } from "./fix/fixes.ts";
+export { fixesPatch } from "./fix/patch.ts";
 export type { Finding, ScanResult, Risk } from "./types.ts";
 
 export const BROWSER_LIMITS = { maxFiles: 2000, maxFileBytes: 2 * 1024 * 1024, maxTotalBytes: 50 * 1024 * 1024 };
@@ -41,4 +45,17 @@ export function scanFiles(files: BrowserFile[], opts: { root?: string; now?: Dat
     tool: { name: BRAND.name, version: BRAND.version }, root: opts.root ?? "browser-scan",
     startedAt: (opts.now ?? new Date()).toISOString(), filesScanned: scanned, filesSkipped: skipped, findings: sortFindings(findings),
   };
+}
+
+/**
+ * Fix suggestions for files scanned in the browser, and the patch. When every file sits under one picked folder, patch
+ * paths are relative to that folder, so it applies from inside it.
+ */
+export function browserFixes(result: ScanResult, files: BrowserFile[]): { fixes: FixSuggestion[]; patch: string } {
+  const byPath = new Map(files.map((f) => [f.path.replace(/\\/g, "/").replace(/^\/+/, ""), f.text]));
+  const fixes = suggestFixes(result.findings, (file, n) => byPath.get(file)?.split("\n")[n - 1]);
+  const tops = new Set([...byPath.keys()].map((p) => (p.includes("/") ? p.split("/")[0] : "")));
+  const strip = tops.size === 1 && !tops.has("") ? [...tops][0] : undefined;
+  const { patch } = fixesPatch(fixes, (file) => byPath.get(file), { stripPrefix: strip });
+  return { fixes, patch: patch ? `${BRAND.name} suggested fixes: ${fixes.length} edit${fixes.length === 1 ? "" : "s"}. Nothing has been applied.\nReview each one, then apply ${strip ? "from inside the folder you picked" : "from the folder that holds these files"}: git apply fixes.patch (or: patch -p1 < fixes.patch)\n\n${patch}` : "" };
 }

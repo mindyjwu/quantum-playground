@@ -24,6 +24,8 @@ jobs:
         run: npm run eval -w packages/scanner
       - name: Scan the demo fixture (report is uploaded below)
         run: npm run qsafe -- scan packages/scanner/fixtures/acme-bank --sector bank --no-git --contracts packages/scanner/fixtures/contracts --out qsafe-report --quiet
+      - name: The suggested fixes apply cleanly from the repository root
+        run: git apply --check --verbose qsafe-report/fixes.patch
       - name: AI review with the simulated local model (Ollama API, loopback only, no internet)
         run: |
           npm run ollama-sim -w packages/scanner &

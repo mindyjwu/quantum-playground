@@ -546,6 +546,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-1"
       ]
     },
     {
@@ -599,6 +602,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-3"
       ]
     },
     {
@@ -658,7 +664,10 @@
         "date": "2030-12-31",
         "label": "NIST deprecates quantum-vulnerable key establishment",
         "refId": "nist-ir-8547-ke"
-      }
+      },
+      "fixIds": [
+        "FIX-4"
+      ]
     },
     {
       "id": "Q-012",
@@ -717,7 +726,10 @@
         "date": "2030-12-31",
         "label": "NIST deprecates quantum-vulnerable key establishment",
         "refId": "nist-ir-8547-ke"
-      }
+      },
+      "fixIds": [
+        "FIX-6"
+      ]
     },
     {
       "id": "Q-013",
@@ -770,6 +782,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-7"
       ]
     },
     {
@@ -829,7 +844,11 @@
         "date": "2030-12-31",
         "label": "NIST deprecates quantum-vulnerable key establishment",
         "refId": "nist-ir-8547-ke"
-      }
+      },
+      "fixIds": [
+        "FIX-8",
+        "FIX-9"
+      ]
     },
     {
       "id": "Q-015",
@@ -888,7 +907,10 @@
         "date": "2030-12-31",
         "label": "NIST deprecates quantum-vulnerable key establishment",
         "refId": "nist-ir-8547-ke"
-      }
+      },
+      "fixIds": [
+        "FIX-10"
+      ]
     },
     {
       "id": "Q-016",
@@ -941,6 +963,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-11"
       ]
     },
     {
@@ -994,6 +1019,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-12"
       ]
     },
     {
@@ -1047,6 +1075,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-13"
       ]
     },
     {
@@ -1159,6 +1190,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-14"
       ]
     },
     {
@@ -1907,6 +1941,9 @@
         "pci-dss-12.3.3",
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
+      ],
+      "fixIds": [
+        "FIX-2"
       ]
     },
     {
@@ -2326,7 +2363,10 @@
         "date": "2030-12-31",
         "label": "NIST deprecates quantum-vulnerable key establishment",
         "refId": "nist-ir-8547-ke"
-      }
+      },
+      "fixIds": [
+        "FIX-5"
+      ]
     },
     {
       "id": "Q-042",
@@ -5824,6 +5864,317 @@
         "dora-rts-2024-1774",
         "g7-ceg-quantum-2024"
       ]
+    }
+  ],
+  "fixes": [
+    {
+      "id": "FIX-1",
+      "fixer": "go.tls-floor",
+      "title": "Raise the TLS version to 1.2",
+      "why": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.",
+      "safety": "tighten",
+      "verify": "go vet ./...",
+      "file": "gateway/main.go",
+      "line": 24,
+      "findingIds": [
+        "41f76a6c8b9d"
+      ],
+      "replacements": [
+        {
+          "start": 20,
+          "end": 36,
+          "text": "tls.VersionTLS12"
+        }
+      ],
+      "before": "\t\tMinVersion:       tls.VersionTLS10,",
+      "after": "\t\tMinVersion:       tls.VersionTLS12,"
+    },
+    {
+      "id": "FIX-2",
+      "fixer": "apache.tls-floor",
+      "title": "Allow TLS 1.2 and 1.3 only",
+      "why": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.",
+      "safety": "tighten",
+      "requires": "TLSv1.3 needs Apache 2.4.36+ with OpenSSL 1.1.1+.",
+      "verify": "apachectl configtest",
+      "file": "infra/apache/ssl.conf",
+      "line": 3,
+      "findingIds": [
+        "90a2bf7b3378"
+      ],
+      "replacements": [
+        {
+          "start": 16,
+          "end": 26,
+          "text": "-all +TLSv1.2 +TLSv1.3"
+        }
+      ],
+      "before": "    SSLProtocol all -SSLv3",
+      "after": "    SSLProtocol -all +TLSv1.2 +TLSv1.3"
+    },
+    {
+      "id": "FIX-3",
+      "fixer": "nginx.tls-floor",
+      "title": "Allow TLS 1.2 and 1.3 only",
+      "why": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.",
+      "safety": "tighten",
+      "verify": "nginx -t",
+      "file": "infra/nginx/nginx.conf",
+      "line": 6,
+      "findingIds": [
+        "a3795697021b"
+      ],
+      "replacements": [
+        {
+          "start": 18,
+          "end": 39,
+          "text": "TLSv1.2 TLSv1.3"
+        }
+      ],
+      "before": "    ssl_protocols TLSv1 TLSv1.1 TLSv1.2;",
+      "after": "    ssl_protocols TLSv1.2 TLSv1.3;"
+    },
+    {
+      "id": "FIX-4",
+      "fixer": "nginx.drop-weak-ciphers",
+      "title": "Remove weak cipher suites",
+      "why": "These suites are broken or weak today. The stronger suites already in the list stay, so modern clients are unaffected.",
+      "safety": "tighten",
+      "verify": "nginx -t",
+      "file": "infra/nginx/nginx.conf",
+      "line": 7,
+      "findingIds": [
+        "1d6e1085a453"
+      ],
+      "replacements": [
+        {
+          "start": 45,
+          "end": 58,
+          "text": ""
+        }
+      ],
+      "before": "    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:DES-CBC3-SHA:!aNULL:!MD5';",
+      "after": "    ssl_ciphers 'ECDHE-RSA-AES256-GCM-SHA384:!aNULL:!MD5';"
+    },
+    {
+      "id": "FIX-5",
+      "fixer": "nginx.add-hybrid-group",
+      "title": "Offer the X25519MLKEM768 hybrid group first",
+      "why": "A hybrid ML-KEM group protects recorded sessions against a future quantum computer. Clients that don't support it fall back to the classical groups still in the list.",
+      "safety": "check-versions",
+      "requires": "OpenSSL 3.5 or later (or BoringSSL / AWS-LC). With an older library the group is unknown and the server may refuse to start.",
+      "verify": "nginx -t",
+      "file": "infra/nginx/nginx.conf",
+      "line": 8,
+      "findingIds": [
+        "b5ea19fdf57c"
+      ],
+      "replacements": [
+        {
+          "start": 19,
+          "end": 19,
+          "text": "X25519MLKEM768:"
+        }
+      ],
+      "before": "    ssl_ecdh_curve X25519:prime256v1;",
+      "after": "    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;"
+    },
+    {
+      "id": "FIX-6",
+      "fixer": "openssl.default-bits",
+      "title": "Raise the default RSA size to 3072 bits",
+      "why": "RSA below 2048 bits is weak today. This doesn't make RSA quantum-safe; it only removes today's weakness until you migrate.",
+      "safety": "tighten",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 2,
+      "findingIds": [
+        "7b2df887e296"
+      ],
+      "replacements": [
+        {
+          "start": 15,
+          "end": 19,
+          "text": "3072"
+        }
+      ],
+      "before": "default_bits = 1024",
+      "after": "default_bits = 3072"
+    },
+    {
+      "id": "FIX-7",
+      "fixer": "openssl.default-md",
+      "title": "Sign certificate requests with SHA-256",
+      "why": "MD5 and SHA-1 signatures are broken today.",
+      "safety": "tighten",
+      "file": "infra/openssl/openssl.cnf",
+      "line": 3,
+      "findingIds": [
+        "6c680bebf6f1"
+      ],
+      "replacements": [
+        {
+          "start": 13,
+          "end": 17,
+          "text": "sha256"
+        }
+      ],
+      "before": "default_md = sha1",
+      "after": "default_md = sha256"
+    },
+    {
+      "id": "FIX-8",
+      "fixer": "ssh.drop-weak-kex",
+      "title": "Remove SHA-1 key exchange",
+      "why": "diffie-hellman-group1/group14-sha1 and group-exchange-sha1 are weak today.",
+      "safety": "tighten",
+      "verify": "sshd -t",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "findingIds": [
+        "ee852d8e5dfa"
+      ],
+      "replacements": [
+        {
+          "start": 31,
+          "end": 59,
+          "text": ""
+        }
+      ],
+      "before": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1",
+      "after": "KexAlgorithms curve25519-sha256"
+    },
+    {
+      "id": "FIX-9",
+      "fixer": "ssh.add-pq-kex",
+      "title": "Offer post-quantum hybrid key exchange first",
+      "why": "mlkem768x25519-sha256 and sntrup761x25519-sha512 protect recorded SSH sessions against a future quantum computer. Peers without them fall back to the classical methods still listed.",
+      "safety": "check-versions",
+      "requires": "mlkem768x25519-sha256 needs OpenSSH 9.9+; sntrup761x25519-sha512@openssh.com needs 8.5+. An older sshd refuses to start with an algorithm it doesn't know.",
+      "verify": "sshd -t",
+      "file": "infra/ssh/sshd_config",
+      "line": 4,
+      "findingIds": [
+        "ee852d8e5dfa"
+      ],
+      "replacements": [
+        {
+          "start": 14,
+          "end": 14,
+          "text": "mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,"
+        }
+      ],
+      "before": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1",
+      "after": "KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,diffie-hellman-group14-sha1"
+    },
+    {
+      "id": "FIX-10",
+      "fixer": "ssh.drop-sha1-signatures",
+      "title": "Remove SHA-1 and DSA signature algorithms",
+      "why": "ssh-rsa signs with SHA-1 and ssh-dss is DSA; both are weak today. RSA keys still work through rsa-sha2-256/512 where those are listed or defaulted.",
+      "safety": "tighten",
+      "requires": "Clients older than OpenSSH 7.2 can't use rsa-sha2-*.",
+      "verify": "sshd -t",
+      "file": "infra/ssh/sshd_config",
+      "line": 5,
+      "findingIds": [
+        "2829eacd25f6"
+      ],
+      "replacements": [
+        {
+          "start": 29,
+          "end": 37,
+          "text": ""
+        }
+      ],
+      "before": "HostKeyAlgorithms ssh-ed25519,ssh-rsa",
+      "after": "HostKeyAlgorithms ssh-ed25519"
+    },
+    {
+      "id": "FIX-11",
+      "fixer": "ssh.drop-weak-ciphers",
+      "title": "Remove weak SSH ciphers",
+      "why": "CBC-mode, 3DES, Blowfish, CAST and RC4 ciphers are weak today. The remaining ciphers are offered by every supported OpenSSH.",
+      "safety": "tighten",
+      "verify": "sshd -t",
+      "file": "infra/ssh/sshd_config",
+      "line": 6,
+      "findingIds": [
+        "ea852c0dbd6e"
+      ],
+      "replacements": [
+        {
+          "start": 30,
+          "end": 39,
+          "text": ""
+        }
+      ],
+      "before": "Ciphers aes256-gcm@openssh.com,3des-cbc",
+      "after": "Ciphers aes256-gcm@openssh.com"
+    },
+    {
+      "id": "FIX-12",
+      "fixer": "openvpn.cipher",
+      "title": "Use AES-256-GCM",
+      "why": "Blowfish, DES and CAST are 64-bit block ciphers, vulnerable to Sweet32.",
+      "safety": "check-versions",
+      "requires": "Both ends need OpenVPN 2.4+. On 2.5+ also list it in data-ciphers.",
+      "file": "infra/vpn/client.ovpn",
+      "line": 4,
+      "findingIds": [
+        "35acd2d3b5e0"
+      ],
+      "replacements": [
+        {
+          "start": 7,
+          "end": 13,
+          "text": "AES-256-GCM"
+        }
+      ],
+      "before": "cipher BF-CBC",
+      "after": "cipher AES-256-GCM"
+    },
+    {
+      "id": "FIX-13",
+      "fixer": "openvpn.tls-floor",
+      "title": "Raise the minimum to TLS 1.2",
+      "why": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.",
+      "safety": "tighten",
+      "requires": "Both ends must support TLS 1.2 (OpenVPN 2.3.3+).",
+      "file": "infra/vpn/client.ovpn",
+      "line": 6,
+      "findingIds": [
+        "e34b8d77af4d"
+      ],
+      "replacements": [
+        {
+          "start": 16,
+          "end": 19,
+          "text": "1.2"
+        }
+      ],
+      "before": "tls-version-min 1.0",
+      "after": "tls-version-min 1.2"
+    },
+    {
+      "id": "FIX-14",
+      "fixer": "js.tls-floor",
+      "title": "Raise the TLS version to 1.2",
+      "why": "TLS 1.0 and 1.1 are deprecated (RFC 8996) and weak today. Only peers that can't do TLS 1.2 are affected.",
+      "safety": "tighten",
+      "file": "web/src/auth.ts",
+      "line": 34,
+      "findingIds": [
+        "61170219ea56"
+      ],
+      "replacements": [
+        {
+          "start": 58,
+          "end": 63,
+          "text": "TLSv1.2"
+        }
+      ],
+      "before": "export const legacyAgent = new https.Agent({ minVersion: \"TLSv1\" });",
+      "after": "export const legacyAgent = new https.Agent({ minVersion: \"TLSv1.2\" });"
     }
   ],
   "warnings": [

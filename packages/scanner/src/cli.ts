@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { suggestFixes } from "./fix/fixes.ts";
+import { fixesPatch } from "./fix/patch.ts";
 import { analyzeWithAi, type AiRunResult } from "./ai/analyze.ts";
 import { AiProviderError, claudeProvider, DEFAULT_CLAUDE_MODEL } from "./ai/claude.ts";
 import { DEFAULT_OLLAMA_MODEL, describeHost, ollamaProvider, parseOllamaHost } from "./ai/ollama.ts";
@@ -22,7 +25,7 @@ import { scan, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
 import type { Risk } from "./types.ts";
 
-const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline"] as const;
+const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline", "patch"] as const;
 
 const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptography and exposed secrets, and plan the migration.
 
@@ -45,6 +48,7 @@ Options:
   --shelf-life <years>   How long your data stays sensitive (overrides the sector's assumption)
   --contracts <path>     Also review contracts (folder or file: .docx, .pdf, .txt, .md) for clauses that
                          require quantum-vulnerable or weak cryptography or would slow the migration
+  --no-fixes             Don't suggest fixes (by default, mechanical fixes are written to fixes.patch; nothing is applied)
   --no-git               Do not use git blame/log for owner assignment (CODEOWNERS is still used)
   --fail-on <risk>       Exit with code 1 if any finding is at least this severe:
                          secret-exposed | classically-weak | quantum-vulnerable
@@ -78,7 +82,7 @@ export function parseArgs(argv: string[]) {
     cmd: "", path: "", out: `./${BRAND.cli}-report`, formats: [...FORMATS] as string[], failOn: undefined as Risk | undefined,
     includeVendor: false, quiet: false, help: false, error: "",
     contracts: undefined as string | undefined, baseline: undefined as string | undefined, more: [] as string[], outSet: false,
-    sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true,
+    sector: undefined as string | undefined, shelfLife: undefined as number | undefined, git: true, fixes: true,
     ai: false, provider: "claude" as ProviderId, model: undefined as string | undefined, aiDryRun: false, aiMax: 200,
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
     dryRun: false, maxDismissed: undefined as number | undefined, cases: undefined as string | undefined,
@@ -96,6 +100,7 @@ export function parseArgs(argv: string[]) {
     else if (a === "--contracts") o.contracts = val(a);
     else if (a === "--baseline") o.baseline = val(a);
     else if (a === "--no-git") o.git = false;
+    else if (a === "--no-fixes") o.fixes = false;
     else if (a === "--include-vendor") o.includeVendor = true;
     else if (a === "--quiet") o.quiet = true;
     else if (a === "--ai") o.ai = true;
@@ -160,6 +165,18 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   const s = summarize(r);
   const sector = sectorProfile(o.sector, o.shelfLife);
   const owners = new OwnerResolver(o.path, { git: o.git });
+  const scanDir = statSync(o.path).isDirectory() ? resolve(o.path) : dirname(resolve(o.path));
+  const fileCache = new Map<string, string | undefined>();
+  const readScanned = (f: string) => {
+    if (!fileCache.has(f)) {
+      const abs = resolve(scanDir, f);
+      // Only files inside the scanned folder.
+      let text: string | undefined;
+      if (!relative(scanDir, abs).startsWith("..")) { try { text = readFileSync(abs, "utf8"); } catch { text = undefined; } }
+      fileCache.set(f, text);
+    }
+    return fileCache.get(f);
+  };
   const out = resolve(o.out);
   mkdirSync(out, { recursive: true });
   const written: string[] = [];
@@ -193,7 +210,8 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     }
   }
 
-  const plan = buildPlan({ result: r, sector, owners: (f) => (f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
+  const fixes = o.fixes ? suggestFixes(r.findings, (f, n) => readScanned(f)?.split("\n")[n - 1]) : [];
+  const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
   if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
   if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(code), null, 2));
   if (o.formats.includes("csv")) write("migration-plan.csv", planCsv(plan));
@@ -218,6 +236,22 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
       fixedSinceBaseline: base?.fixedCount ?? null, failOn: o.failOn ?? null, failing: failing.length, gate: o.failOn ? (failing.length ? "failed" : "passed") : "off",
     }, null, 2));
   }
+  let patchNote = "";
+  if (o.formats.includes("patch") && fixes.length) {
+    // Always use repository-root paths inside git, even with --no-git: `git apply` run in a subfolder with
+    // folder-relative paths exits 0 and silently changes nothing.
+    const prefix = gitPrefix(scanDir);
+    const { patch, skipped } = fixesPatch(fixes, readScanned, { prefix });
+    const where = prefix !== undefined ? "from the repository root" : "from the scanned folder";
+    write("fixes.patch", [
+      `${BRAND.name} suggested fixes: ${fixes.length} edit${fixes.length === 1 ? "" : "s"}. Nothing has been applied.`,
+      `Review each one (migration-plan.md explains why, what it needs and how to check it), then apply ${where}:`,
+      `  git apply --check fixes.patch && git apply fixes.patch      (or: patch -p1 < fixes.patch)`,
+      `Edits marked "check versions" add post-quantum options that older software may not recognise.`,
+      "", patch,
+    ].join("\n"));
+    patchNote = `${fixes.length} suggested edit${fixes.length === 1 ? "" : "s"} in fixes.patch (${fixes.filter((f) => f.safety === "tighten").length} tighten, ${fixes.filter((f) => f.safety === "check-versions").length} ${fixes.filter((f) => f.safety === "check-versions").length === 1 ? "needs" : "need"} a version check). Nothing was applied.${skipped.length ? ` Left out (file changed since the scan): ${skipped.join(", ")}.` : ""}`;
+  }
   if (o.formats.includes("baseline")) write("qsafe-baseline.json", JSON.stringify(toBaseline(r.findings, deps.now), null, 2));
 
   if (!o.quiet) {
@@ -234,6 +268,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
+  if (patchNote) console.log(`Fixes: ${patchNote}`);
   if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known${base.editedCount ? ` (${base.editedCount} on edited lines)` : ""}, ${base.fixedCount} fixed or moved since.`);
   console.log(`Reports: ${written.map((w) => join(o.out, w)).join(", ")}`);
 
@@ -273,6 +308,11 @@ function compare(o: ReturnType<typeof parseArgs>): number {
   if (!o.quiet) for (const b of progress.byWave.filter((x) => x.baseline || x.open)) console.log(`  ${b.key}: ${b.fixed}/${b.baseline} fixed (${b.percentFixed}%), ${b.added} new, ${b.open} open`);
   console.log(`Reports: ${["progress.json", "progress.md", "progress.html"].map((f) => join(out, f)).join(", ")}`);
   return 0;
+}
+
+/** Path of `dir` inside its git repository ("" at the root), or undefined outside git. */
+function gitPrefix(dir: string): string | undefined {
+  try { return execFileSync("git", ["rev-parse", "--show-prefix"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return undefined; }
 }
 
 /** qsafe eval-ai: score an AI reviewer against the hand-labelled verdicts. */

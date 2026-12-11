@@ -4,6 +4,7 @@ import { BRAND } from "../brand.ts";
 import type { Plan, PlanItem } from "../plan.ts";
 import { WAVES } from "../plan.ts";
 import type { RegRef } from "../sectors.ts";
+import type { FixSuggestion } from "../fix/fixes.ts";
 
 // ---------- shared ----------
 export const RISK_TEXT: Record<PlanItem["risk"], string> = {
@@ -26,11 +27,11 @@ export function csvCell(v: unknown): string {
 
 export function planCsv(p: Plan): string {
   const head = ["id", "priority", "score", "wave", "risk", "confidence", "file", "line", "what", "replacement", "effort_size", "effort_days_low", "effort_days_high", "effort_basis",
-    "owner", "owner_source", "owner_confidence", "owner_evidence", "deadline", "references", "ai_verdict", "ai_explanation", "ai_effort_days", "message", "snippet", "finding_id"];
+    "owner", "owner_source", "owner_confidence", "owner_evidence", "deadline", "references", "ai_verdict", "ai_explanation", "ai_effort_days", "message", "snippet", "finding_id", "suggested_fix"];
   const rows = p.items.map((i) => [
     i.id, i.priority, i.score, i.wave, RISK_TEXT[i.risk], i.confidence, i.file, i.line, i.what, i.replacement, i.effort.size, i.effort.days[0], i.effort.days[1], i.effort.basis,
     i.owner.owner ?? "", i.owner.source, i.owner.confidence, i.owner.evidence.map((e) => `${e.source}: ${e.detail}`).join(" | "),
-    i.deadline?.date ?? "", refsOf(p, i).map(refLabel).join("; "), i.ai?.verdict ?? "", i.ai?.explanation ?? "", i.ai?.effort ? days(i.ai.effort.days) : "", i.message, i.snippet, i.findingId,
+    i.deadline?.date ?? "", refsOf(p, i).map(refLabel).join("; "), i.ai?.verdict ?? "", i.ai?.explanation ?? "", i.ai?.effort ? days(i.ai.effort.days) : "", i.message, i.snippet, i.findingId, (i.fixIds ?? []).join(" "),
   ]);
   return [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
@@ -58,6 +59,7 @@ export function planMarkdown(p: Plan): string {
     for (const i of items) L.push(`| ${i.id} | ${i.priority} | ${i.score} | \`${mdCell(i.file)}:${i.line}\` | ${mdCell(i.what)} | ${RISK_TEXT[i.risk]} | ${mdCell(i.replacement ?? "")} | ${days(i.effort.days)} | ${mdCell(i.owner.owner ?? "unassigned")} |`);
     L.push("");
   }
+  L.push(...fixesMarkdown(p));
   L.push("## Details", "");
   for (const i of a) {
     L.push(`### ${i.id} · ${i.priority} · ${mdCell(i.what)}`, "");
@@ -65,6 +67,7 @@ export function planMarkdown(p: Plan): string {
     L.push(`- **Line:** \`${i.snippet.replace(/`/g, "'")}\``);
     L.push(`- **Why:** ${i.message}`);
     if (i.replacement) L.push(`- **Fix:** ${i.replacement}`);
+    if (i.fixIds?.length) L.push(`- **Suggested edit:** ${i.fixIds.join(", ")} (under Suggested fixes, and in fixes.patch)`);
     L.push(`- **Score ${i.score}:** ${i.factors.map((f) => `${f.label} (${f.points > 0 ? "+" : ""}${f.points})`).join("; ")}`);
     L.push(`- **Effort:** ${i.effort.size}, ${days(i.effort.days)} days (rule-based: ${i.effort.basis})`);
     L.push(`- **Owner:** ${i.owner.owner ?? "unassigned"}${i.owner.owner ? ` (${i.owner.source}, ${i.owner.confidence} confidence)` : ""}`);
@@ -85,6 +88,31 @@ export function planMarkdown(p: Plan): string {
   return L.join("\n");
 }
 
+// ---------- Suggested fixes ----------
+const SAFETY_TEXT: Record<FixSuggestion["safety"], string> = {
+  tighten: "Tightens: removes weak options. Very old peers that only use them can no longer connect.",
+  "check-versions": "Check versions first: adds a post-quantum option that older software may not recognise.",
+};
+const itemIdsOf = (p: Plan, f: FixSuggestion) => p.items.filter((i) => f.findingIds.includes(i.findingId)).map((i) => i.id);
+const fence = (lines: string[]) => { const f = lines.some((l) => l.includes("```")) ? "````" : "```"; return [`${f}diff`, ...lines, f]; };
+
+export function fixesMarkdown(p: Plan): string[] {
+  const fx = p.fixes ?? [];
+  if (!fx.length) return [];
+  const L = [`## Suggested fixes (${fx.length})`, ""];
+  L.push(`Exact edits for findings whose fix is mechanical, also written to \`fixes.patch\`. **Nothing has been applied.** Review each one, check the versions where it says so, and test before deploying. Inserted text comes from ${BRAND.name}'s fix catalogue, never from your files.`, "");
+  for (const f of fx) {
+    L.push(`### ${f.id} · ${mdCell(f.title)}`, "");
+    L.push(`- **Where:** \`${f.file}:${f.line}\` · fixes ${itemIdsOf(p, f).join(", ") || "—"}`);
+    L.push(`- **Why:** ${f.why}`);
+    L.push(`- **Safety:** ${SAFETY_TEXT[f.safety]}`);
+    if (f.requires) L.push(`- **Requires:** ${f.requires}`);
+    if (f.verify) L.push(`- **Check with:** \`${f.verify}\``);
+    L.push("", ...fence([`-${f.before}`, `+${f.after}`]), "");
+  }
+  return L;
+}
+
 // ---------- HTML ----------
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const safeUrl = (u: string) => (/^https:\/\//.test(u) ? esc(u) : "#");
@@ -101,14 +129,26 @@ main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}h1{font-size:26px;mar
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .wrap{overflow-x:auto}details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}summary{cursor:pointer}
 ul{padding-left:20px;margin:6px 0}.note{border-left:3px solid var(--line);padding:4px 10px;margin:12px 0}
+pre.diff{background:var(--code);padding:8px 10px;border-radius:6px;overflow-x:auto;font-size:13px;white-space:pre}.del{color:var(--p1)}.add{color:var(--ok)}
 @media print{details{break-inside:avoid}details:not([open]) > *:not(summary){display:none}}`;
+
+function fixesHtml(p: Plan): string {
+  const fx = p.fixes ?? [];
+  if (!fx.length) return "";
+  const one = (f: FixSuggestion) => `<details id="${esc(f.id)}"><summary><b>${esc(f.id)}</b> ${esc(f.title)} <span class="muted">· ${esc(f.file)}:${f.line} · ${f.safety === "tighten" ? "tightens" : "check versions"}</span></summary>
+<pre class="diff"><span class="del">-${esc(f.before)}</span>
+<span class="add">+${esc(f.after)}</span></pre>
+<p class="small">${esc(f.why)}</p><p class="small"><b>Safety</b> ${esc(SAFETY_TEXT[f.safety])}</p>${f.requires ? `<p class="small"><b>Requires</b> ${esc(f.requires)}</p>` : ""}${f.verify ? `<p class="small"><b>Check with</b> <code>${esc(f.verify)}</code></p>` : ""}
+<p class="small muted">Fixes ${itemIdsOf(p, f).map((id) => `<a href="#${esc(id)}">${esc(id)}</a>`).join(", ")}</p></details>`;
+  return `<h2>Suggested fixes <span class="muted">(${fx.length})</span></h2><p class="note small">Exact edits, also in <code>fixes.patch</code>. Nothing has been applied: review, check versions where noted, and test before deploying. Inserted text comes from ${esc(BRAND.name)}'s fix catalogue, never from your files.</p>${fx.map(one).join("\n")}`;
+}
 
 export function planHtml(p: Plan): string {
   const a = actionable(p);
   const s = p.summary;
   const row = (i: PlanItem) => `<tr><td>${esc(i.id)}</td><td><span class="pill ${i.priority}">${i.priority}</span> ${i.score}</td><td><code>${esc(i.file)}:${i.line}</code></td><td>${esc(i.what)}</td><td>${esc(RISK_TEXT[i.risk])}</td><td>${esc(i.replacement ?? "")}</td><td>${days(i.effort.days)}</td><td>${esc(i.owner.owner ?? "unassigned")}</td></tr>`;
   const detail = (i: PlanItem) => `<details id="${esc(i.id)}"><summary><span class="pill ${i.priority}">${i.priority}</span> <b>${esc(i.id)}</b> ${esc(i.what)} <span class="muted">· ${esc(i.file)}:${i.line}</span></summary>
-<p><code>${esc(i.snippet)}</code></p><p>${esc(i.message)}</p>${i.replacement ? `<p><b>Fix:</b> ${esc(i.replacement)}</p>` : ""}
+<p><code>${esc(i.snippet)}</code></p><p>${esc(i.message)}</p>${i.replacement ? `<p><b>Fix:</b> ${esc(i.replacement)}</p>` : ""}${i.fixIds?.length ? `<p class="small"><b>Suggested edit:</b> ${i.fixIds.map((id) => `<a href="#${esc(id)}">${esc(id)}</a>`).join(", ")}</p>` : ""}
 <p class="small"><b>Score ${i.score}</b>: ${i.factors.map((f) => `${esc(f.label)} (${f.points > 0 ? "+" : ""}${f.points})`).join("; ")}</p>
 <p class="small"><b>Effort</b> ${i.effort.size}, ${days(i.effort.days)} days (rule-based: ${esc(i.effort.basis)})</p>
 <p class="small"><b>Owner</b> ${esc(i.owner.owner ?? "unassigned")}${i.owner.owner ? ` (${i.owner.source}, ${i.owner.confidence} confidence)` : ""}</p>${i.owner.evidence.length ? `<ul class="small">${i.owner.evidence.map((e) => `<li>${esc(e.source)}: ${esc(e.detail)}</li>`).join("")}</ul>` : ""}
@@ -127,7 +167,7 @@ ${i.ai ? `<div class="note small"><b>AI review</b> (${esc(i.ai.provider)} ${esc(
 <div class="tiles"><div class="tile"><b>${a.length}</b>items</div><div class="tile"><b class="P1">${s.byPriority.P1}</b>P1</div><div class="tile"><b class="P2">${s.byPriority.P2}</b>P2</div><div class="tile"><b>${s.byPriority.P3 + s.byPriority.P4}</b>P3–P4</div><div class="tile"><b>${days(s.effortDays)}</b>engineer-days (rough)</div><div class="tile"><b>${s.unowned}</b>without owner</div></div>
 <p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}${esc(CONTRACT_NOTE(p))}</p>
 ${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
-${waves}<h2>Details</h2>${a.map(detail).join("\n")}
+${waves}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
 <h2>References</h2><ul class="small">${p.refs.map((r) => `<li><b class="${r.status}">${r.status.toUpperCase()}</b> · <a href="${safeUrl(r.url)}">${esc(r.citation)}</a>: ${esc(r.title)}. Checked ${esc(r.checked)}.${r.quote ? ` “${esc(r.quote)}”` : ""}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>
 </main></body></html>`;
 }

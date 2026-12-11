@@ -1,13 +1,15 @@
 // SARIF 2.1.0 (OASIS) output, for GitHub code scanning and any other tool that reads SARIF, plus the short Markdown
 // summary shown on a CI run page.
 //
-// What goes in: rule id, file path, line, the rule-based explanation and fix, priority and score. What stays out:
+// What goes in: rule id, file path, line, the rule-based explanation and fix, priority and score, and suggested
+// edits as SARIF fixes (positions plus text from the fix catalogue, never text from the file). What stays out:
 // snippets (code scanning shows the line from the repository itself), owners, AI notes, contract findings
 // (confidential clause text; they live in the migration plan), and findings that need no action.
 import { BRAND } from "../brand.ts";
 import { FINGERPRINT_KEY, type BaselineComparison } from "../baseline.ts";
 import type { Plan, PlanItem } from "../plan.ts";
 import type { Risk } from "../types.ts";
+import type { FixSuggestion } from "../fix/fixes.ts";
 import { RISK_TEXT } from "./plan-formats.ts";
 
 /** Risks that become SARIF results. Hybrid, quantum-safe and info are good news or context, not alerts. */
@@ -35,6 +37,21 @@ export interface SarifOptions {
   uriPrefix?: string;
 }
 
+/** A SARIF fix. Columns count Unicode code points (columnKind). Inserted text comes from the fix catalogue only. */
+function sarifFix(f: FixSuggestion, uri: string) {
+  const col = (idx: number) => [...f.before.slice(0, idx)].length + 1;
+  return {
+    description: { text: `${f.id}: ${f.title}. ${f.safety === "check-versions" ? `Check versions first: ${f.requires ?? ""}` : "Removes weak options; very old peers may no longer connect."}`.trim() },
+    artifactChanges: [{
+      artifactLocation: { uri: encodeURI(uri), uriBaseId: "%SRCROOT%" },
+      replacements: f.replacements.map((r) => ({
+        deletedRegion: { startLine: f.line, startColumn: col(r.start), endColumn: col(r.end) },
+        ...(r.text ? { insertedContent: { text: r.text } } : {}),
+      })),
+    }],
+  };
+}
+
 export function toSarif(plan: Plan, o: SarifOptions) {
   const items = plan.items.filter(inSarif);
   const ruleIds = [...new Set(items.map((i) => i.ruleId))].sort();
@@ -56,6 +73,7 @@ export function toSarif(plan: Plan, o: SarifOptions) {
   const index = new Map(ruleIds.map((id, n) => [id, n]));
   const p = (o.uriPrefix ?? "").replace(/\\/g, "/").replace(/^(\.\/)+/, "").replace(/\/+$/, "");
   const prefix = p && p !== "." ? `${p}/` : "";
+  const fixesFor = (i: PlanItem) => (plan.fixes ?? []).filter((f) => f.findingIds.includes(i.findingId));
   const results = items.map((i) => ({
     ruleId: i.ruleId,
     ruleIndex: index.get(i.ruleId)!,
@@ -64,6 +82,7 @@ export function toSarif(plan: Plan, o: SarifOptions) {
     locations: [{ physicalLocation: { artifactLocation: { uri: encodeURI(`${prefix}${i.file}`), uriBaseId: "%SRCROOT%" }, region: { startLine: Math.max(1, i.line) } } }],
     partialFingerprints: { [FINGERPRINT_KEY]: o.fingerprints.get(i.findingId)! },
     ...(o.baseline ? { baselineState: o.baseline.state.get(i.findingId) ?? "new" } : {}),
+    ...(fixesFor(i).length ? { fixes: fixesFor(i).map((f) => sarifFix(f, `${prefix}${f.file}`)) } : {}),
     properties: { qsafeId: i.id, risk: i.risk, priority: i.priority, score: i.score, wave: i.wave, confidence: i.confidence },
   }));
   return {
@@ -102,6 +121,7 @@ export function ciSummaryMarkdown(plan: Plan, o: CiSummaryOptions = {}): string 
     L.push("", `### ${o.baseline ? "New findings" : "Findings"}${shown.length > limit ? ` (top ${limit} of ${shown.length})` : ""}`, "", "| | Priority | Risk | Where | What | Suggested fix |", "|---|---|---|---|---|---|");
     for (const i of shown.slice(0, limit)) L.push(`| ${PRIORITY_ICON[i.priority] ?? ""} | ${i.priority} (${i.score}) | ${RISK_TEXT[i.risk]} | \`${i.file.replace(/`/g, "'")}:${i.line}\` | ${mdCell(i.what)} | ${mdCell(i.replacement ?? "")} |`);
   } else if (o.baseline) L.push("", "No new findings since the baseline.");
+  if (plan.fixes?.length) L.push("", `🛠️ **${plan.fixes.length} suggested edit${plan.fixes.length === 1 ? "" : "s"}** in \`fixes.patch\`. Nothing was applied; review them before \`git apply\`.`);
   L.push("", `Scores and priorities are rule-based. The full migration plan, CBOM and CISO summary are in the run's \`qsafe-report\` artifact.`);
   return L.join("\n") + "\n";
 }
