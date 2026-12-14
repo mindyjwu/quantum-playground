@@ -11,7 +11,7 @@ This is an npm workspaces monorepo:
 | Folder | What |
 |---|---|
 | `apps/web` | The Quantum Playground website (Next.js). Deployed by Vercel with **Root Directory = `apps/web`**. |
-| `packages/scanner` | **QSafe**, the post-quantum crypto scanner (CLI) for Python, Java/Kotlin, JS/TS, Go, C#, Rust, C/C++, PHP and Ruby, plus TLS, SSH, VPN, Kubernetes, Helm and Terraform configs: CBOM, migration plan with owners and sector risk scores, CISO summary, "can we migrate yet?" readiness of crypto libraries and runtimes from lockfiles, contract clause review (DOCX/PDF), live TLS/SSH checks of servers you list (`qsafe probe`: hybrid key exchange, old versions, certificates), optional AI review (Claude, or a local model through Ollama). GitHub Action at the repository root (`action.yml`): SARIF for code scanning, and a baseline so CI fails only on new findings. `qsafe compare` tracks progress across scans (fixed, new, still open, by wave and owner). Web pages: `/qsafe` (product page with a pilot request form) and `/scanner` (demo report, plus scanning in the browser with nothing uploaded). See [its README](packages/scanner/README.md). |
+| `packages/scanner` | **QSafe**, the post-quantum crypto scanner (CLI) for Python, Java/Kotlin, JS/TS, Go, C#, Rust, C/C++, PHP and Ruby, plus TLS, SSH, VPN, Kubernetes, Helm and Terraform configs: CBOM, migration plan with owners and sector risk scores, CISO summary, "can we migrate yet?" readiness of crypto libraries and runtimes from lockfiles, contract clause review (DOCX/PDF), live TLS/SSH checks of servers you list (`qsafe probe`: hybrid key exchange, old versions, certificates), optional AI review (Claude, or a local model through Ollama). GitHub Action at the repository root (`action.yml`): SARIF for code scanning, and a baseline so CI fails only on new findings. `qsafe compare` tracks progress across scans (fixed, new, still open, by wave and owner). Web pages: `/qsafe` (product page with a pilot request form) and `/scanner` (demo report, plus scanning in the browser with nothing uploaded). Ships as a single file (`qsafe.mjs`) and a container image; pilots start with the [pilot guide](docs/pilot-guide.md). See [its README](packages/scanner/README.md). |
 | `docs/` | `sources.md`: every fact in the PQC module with its official source. |
 
 ## Run
@@ -23,6 +23,7 @@ npm run typecheck                # both workspaces
 npm run qsafe -- scan ./some/repo --sector bank  # run the scanner (writes ./qsafe-report)
 npm run qsafe -- scan ./some/repo --contracts ./contracts  # also review contracts
 npm run qsafe -- probe api.example.com ssh://bastion.example.com  # live servers you own
+npm run bundle -w packages/scanner   # single-file build: packages/scanner/release/qsafe.mjs
 npm run check-links -w apps/web  # verifies every external source link (needs internet)
 ```
 

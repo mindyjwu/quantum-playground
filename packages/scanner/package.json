@@ -5,7 +5,7 @@
   "description": "QSafe: finds quantum-vulnerable cryptography in code and configs and writes a CycloneDX CBOM.",
   "type": "module",
   "bin": {
-    "qsafe": "dist/cli.js"
+    "qsafe": "dist/bin.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -23,13 +23,15 @@
     "typecheck": "tsc --noEmit",
     "eval": "npm run build --silent && node dist/eval.js",
     "web-demo": "node --experimental-strip-types --no-warnings scripts/web-demo.ts",
-    "ollama-sim": "node --experimental-strip-types --no-warnings scripts/ollama-sim.ts"
+    "ollama-sim": "node --experimental-strip-types --no-warnings scripts/ollama-sim.ts",
+    "bundle": "node scripts/bundle.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",
     "ajv": "^8.17.1",
     "ajv-draft-04": "^1.0.0",
     "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
   },

@@ -19,7 +19,11 @@ export interface VerdictCase { id: string; category: string; gold: Verdict; file
 export interface VerdictSet { policy: Record<Verdict, string>; cases: VerdictCase[] }
 
 export function loadVerdictSet(path: string): VerdictSet {
-  const s = JSON.parse(readFileSync(path, "utf8")) as VerdictSet;
+  return parseVerdictSet(readFileSync(path, "utf8"));
+}
+
+export function parseVerdictSet(text: string): VerdictSet {
+  const s = JSON.parse(text) as VerdictSet;
   for (const c of s.cases) if (!VERDICTS.includes(c.gold)) throw new Error(`case ${c.id}: unknown label "${c.gold}"`);
   return s;
 }

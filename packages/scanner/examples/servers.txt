@@ -1,0 +1,15 @@
+# QSafe targets file: servers for `qsafe probe --targets servers.txt` (or `qsafe scan <repo> --probe servers.txt`).
+# One server per line, optionally followed by its owner. Lines starting with # are comments.
+# List only systems you own or are authorised to test. Ranges, wildcards and CIDR blocks are refused.
+#
+# host[:port]              TLS, port 443 unless given
+# ssh://host[:port]        SSH, port 22 unless given (host:22 also means SSH)
+# ldaps:// imaps:// smtps://  TLS on 636, 993, 465
+#
+# Replace these examples with your own servers.
+api.example.com              @platform-team
+www.example.com:8443         Web Team
+ldaps://directory.example.com Identity Team
+imaps://mail.example.com
+ssh://bastion.example.com    @infra
+10.20.0.15:443               @payments
