@@ -1,0 +1,9 @@
+# QSafe repos file: repositories for `qsafe portfolio --repos repos.txt`.
+# One repository per line, optionally followed by the team that owns it. Lines starting with # are comments.
+# Paths are relative to this file. Quote a path that contains spaces: "../My Repo" Team name
+# A line can also point at an earlier report folder (or its plan.json) instead of a repository; it is read, not rescanned.
+#
+# Replace these examples with your own repositories (clone them first; QSafe only reads local folders).
+../fixtures/acme-bank        Core Banking
+../fixtures/polyglot         Platform
+../fixtures/mobile-gateway   Mobile

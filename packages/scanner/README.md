@@ -84,6 +84,7 @@ npm run qsafe -- scan ./repo --sector federal --ai-dry-run # see exactly what --
 npm run qsafe -- scan ./repo --sector healthcare --ai      # with Claude review (needs credentials)
 npm run qsafe -- probe api.example.com ssh://bastion.example.com   # live servers you own, no code
 npm run qsafe -- scan ./repo --probe servers.txt           # code and live servers in one plan
+npm run qsafe -- portfolio --repos repos.txt --sector bank # many repositories, one roll-up
 ```
 
 ## What it detects
@@ -471,6 +472,51 @@ Every finding quotes the clause, with its number, page and the counterparty. FIP
 - **Dates:** "Month D, YYYY" only. Terms counted from a date defined elsewhere may be missed.
 - Tables in PDFs may come out as run-on text.
 
+## Many repositories (`qsafe portfolio`)
+
+A bank has hundreds of repositories, not one. `qsafe portfolio` scans a list of them (or reads reports you already
+have) and rolls them up into one view:
+
+```bash
+qsafe portfolio ../payments ../mobile-api ../ledger --sector bank          # repository folders
+qsafe portfolio --repos repos.txt --sector bank --out portfolio            # a list, with a team for each
+qsafe portfolio reports/payments reports/ledger/plan.json                  # earlier reports, read not rescanned
+```
+
+A repos file has one path per line, optionally followed by the team that owns it; paths are relative to the file
+([`examples/repos.txt`](examples/repos.txt)). Each repository is scanned on this machine, like `scan`, and gets its
+full reports in `<out>/repos/<name>/`. `--sector`, `--shelf-life`, `--no-git`, `--no-fixes`, `--include-vendor` and
+`--fail-on` apply to each scan.
+
+| File | For |
+|---|---|
+| `portfolio.md` / `.html` | Headline, what to do next, repositories most urgent first (linked to each one's plan), teams, libraries across repositories, certificates across repositories |
+| `portfolio.csv` | One row per repository, for a spreadsheet or a dashboard |
+| `portfolio.json` | All of it, machine-readable |
+| `certificates.ics` / `.csv` | Every certificate in every repository, once, with its reissue-by date |
+
+What the roll-up adds over separate reports:
+- **Order:** repositories ranked by what needs fixing now (exposed secrets and cryptography weak today), then P1,
+  then P2, then all open findings. The rule is printed with the table.
+- **Teams:** totals per team from the repos file, so each team sees its share of the work.
+- **Shared certificates:** a certificate (same issuer and serial number) in several repositories is listed once, with
+  every place it was found. That is one reissue, rolled out everywhere. Its calendar event has the same id as in each
+  repository's own `certificates.ics`, so subscribing to both doesn't double it.
+- **Libraries across repositories:** each crypto library and runtime, with the repositories where its version blocks
+  post-quantum cryptography. Replacing `jsonwebtoken` or upgrading Node.js once can unblock several repositories.
+- **Dates re-based on today:** an older report's reissue-by dates that have passed show as "now".
+
+**Warnings** say when repositories were scanned with different sectors (scores aren't comparable), when a report is
+more than 90 days old, and when reports come from different QSafe versions. A path that can't be scanned or read is
+listed in the report as not included, the rest are still rolled up, and the exit code is 2. With `--fail-on`, the exit
+code is 1 if any repository fails the gate. The portfolio files hold counts, names, certificate locations and library
+versions; no snippets or code.
+
+Example headline from the demo (the demo bank, the polyglot fixture and a small mobile gateway that shares the bank's
+mobile certificate):
+
+> 3 repositories: 3 need action now (10 exposed secrets, 36 weak today); 27 P1 and 27 P2 findings; 3 certificates (1 to reissue now, 0 within 90 days, 1 in more than one repository); rough effort 166โ€“465 engineer-days.
+
 ## Progress over time
 
 `qsafe compare` puts two or more earlier reports in date order and reports what changed since the first one: what
@@ -759,7 +805,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 
 ## Tests
 
-`npm test` runs 432 tests:
+`npm test` runs 452 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -781,6 +827,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 - dependency readiness: every manifest and lockfile format above, including scoped, nested and malformed files; version comparison and constraint lower bounds in each ecosystem's syntax; every status; a lockfile beating its manifest; a package that needs another one at a minimum version (Paramiko and `cryptography`); the catalogue's sources and the facts we checked; purls; the reports and the CBOM; and lockfiles producing no findings
 - live probes (`tests/live.test.ts`): target parsing and the refusal of ranges, wildcards and CIDR blocks; the ClientHello bytes; a real hybrid ServerHello and a real OpenSSH 9.6p1 KEXINIT (recorded in `fixtures/live/`), including split records, HelloRetryRequest, alerts and non-TLS replies; local Node.js TLS servers configured as hybrid (where the local OpenSSL supports it), classical, TLS 1.2 only and legacy TLS 1.0; refused connections and timeouts; findings, risks and waves; remote text cleaned; and a CLI run with owners from a targets file, a valid CBOM, empty SARIF and the CISO caveat
 - certificate lifetimes (`tests/certs.test.ts`): the BR ยง6.3.2 steps on their boundary dates, validity counted the BR way, the verified quote, the demo bank's three certificates (grouped from six findings) and their dates, expired and 90-day cases, short-lived renewal margins, public, private and unknown trust, the post-quantum deadline count, a calendar that holds against line-break injection and never splits a UTF-8 character when folding (also checked with the Python `icalendar` parser), CSV formula and HTML escaping, and the CISO line
+- portfolios (`tests/portfolio.test.ts`): ranking and team totals, mixed-sector, stale and version warnings, a certificate in several repositories merged into one entry (the less certain trust and the weak-today fix win), dates re-based on today, libraries blocking several repositories with upgrade targets compared as versions, the repos file (comments, teams, quoted paths), hostile repository and team names escaped in Markdown, HTML and CSV, and CLI runs over three fixtures: full reports per repository, the shared mobile certificate, one calendar event per certificate with the same id as the repository's own, no planted secret in the roll-up, earlier reports read rather than rescanned, two folders with the same name, a missing path (exit 2) and a failed gate (exit 1)
 - packaging (`tests/package.test.ts`): one version everywhere, `--version`, the launcher run through a symlink (as npm installs it), the report folder checked before any work, and the single-file build run from a folder with no `node_modules`: the same findings as the source, PDF contracts, the built-in AI-evaluation set and a matching checksum; plus the Dockerfile's promises (pinned base, only the release file added, non-root) and the sample targets file. CI's `package` job also builds the image and runs it with no network, as another user, with git owners, and runs the single file on Node.js 20
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 

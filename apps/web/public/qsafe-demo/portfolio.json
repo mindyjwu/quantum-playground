@@ -1,0 +1,666 @@
+{
+  "tool": {
+    "name": "QSafe",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-10T12:00:00.000Z",
+  "sector": {
+    "id": "bank",
+    "name": "Bank / financial services"
+  },
+  "repos": [
+    {
+      "name": "acme-bank",
+      "team": "Core Banking",
+      "source": "scanned",
+      "sector": "bank",
+      "scannedAt": "2026-12-10T12:00:00.000Z",
+      "open": 71,
+      "fixNow": 33,
+      "secrets": 10,
+      "weakToday": 23,
+      "quantumVulnerable": 34,
+      "byPriority": {
+        "P1": 22,
+        "P2": 18,
+        "P3": 27,
+        "P4": 4
+      },
+      "effortDays": [
+        105.5,
+        297
+      ],
+      "unowned": 10,
+      "certificates": {
+        "total": 3,
+        "now": 1,
+        "within90": 0,
+        "pastDeadline": 1,
+        "deadline": "2030-12-31"
+      },
+      "libraries": 13,
+      "blockingLibraries": 12,
+      "readiness": "Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography.",
+      "rank": 1
+    },
+    {
+      "name": "polyglot",
+      "team": "Platform",
+      "source": "scanned",
+      "sector": "bank",
+      "scannedAt": "2026-12-10T12:00:00.000Z",
+      "open": 28,
+      "fixNow": 12,
+      "secrets": 0,
+      "weakToday": 12,
+      "quantumVulnerable": 15,
+      "byPriority": {
+        "P1": 5,
+        "P2": 8,
+        "P3": 14,
+        "P4": 1
+      },
+      "effortDays": [
+        51.5,
+        141.5
+      ],
+      "unowned": 28,
+      "libraries": 8,
+      "blockingLibraries": 6,
+      "readiness": "Not yet everywhere. Of 8 crypto libraries and runtimes found, 2 need an upgrade and 4 have no post-quantum support yet. 1 can already do post-quantum cryptography.",
+      "rank": 2
+    },
+    {
+      "name": "mobile-gateway",
+      "team": "Mobile",
+      "source": "scanned",
+      "sector": "bank",
+      "scannedAt": "2026-12-10T12:00:00.000Z",
+      "open": 4,
+      "fixNow": 1,
+      "secrets": 0,
+      "weakToday": 1,
+      "quantumVulnerable": 2,
+      "byPriority": {
+        "P1": 0,
+        "P2": 1,
+        "P3": 2,
+        "P4": 1
+      },
+      "effortDays": [
+        9,
+        26.5
+      ],
+      "unowned": 4,
+      "certificates": {
+        "total": 1,
+        "now": 0,
+        "within90": 0,
+        "pastDeadline": 0,
+        "deadline": "2030-12-31"
+      },
+      "libraries": 2,
+      "blockingLibraries": 2,
+      "readiness": "Not yet everywhere. Of 2 crypto libraries and runtimes found, 1 needs an upgrade and 1 has no post-quantum support yet. None can do post-quantum cryptography at the versions in use.",
+      "rank": 3
+    }
+  ],
+  "teams": [
+    {
+      "team": "Core Banking",
+      "repos": 1,
+      "open": 71,
+      "fixNow": 33,
+      "byPriority": {
+        "P1": 22,
+        "P2": 18,
+        "P3": 27,
+        "P4": 4
+      },
+      "effortDays": [
+        105.5,
+        297
+      ],
+      "unowned": 10,
+      "certificatesNow": 1
+    },
+    {
+      "team": "Platform",
+      "repos": 1,
+      "open": 28,
+      "fixNow": 12,
+      "byPriority": {
+        "P1": 5,
+        "P2": 8,
+        "P3": 14,
+        "P4": 1
+      },
+      "effortDays": [
+        51.5,
+        141.5
+      ],
+      "unowned": 28,
+      "certificatesNow": 0
+    },
+    {
+      "team": "Mobile",
+      "repos": 1,
+      "open": 4,
+      "fixNow": 1,
+      "byPriority": {
+        "P1": 0,
+        "P2": 1,
+        "P3": 2,
+        "P4": 1
+      },
+      "effortDays": [
+        9,
+        26.5
+      ],
+      "unowned": 4,
+      "certificatesNow": 0
+    }
+  ],
+  "certificates": [
+    {
+      "id": "C-001",
+      "subject": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+      "serial": "6B4FEDF91EFA41AA486EE26F49A2BEBCFBF19834",
+      "commonName": "legacy-batch.acme-bank.example",
+      "key": "RSA-1024",
+      "signature": "RSA signature (SHA-1)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2027-12-09T21:52:02.000Z",
+      "lifetimeDays": 366,
+      "daysLeft": 364,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "reissueBy": "2026-12-10",
+      "due": "now",
+      "reasons": [
+        {
+          "date": "2026-12-10",
+          "why": "Weak today (RSA-1024, RSA signature (SHA-1)), whatever its expiry."
+        },
+        {
+          "date": "2027-11-09",
+          "why": "Renew 30 days before it expires on 2027-12-09."
+        }
+      ],
+      "locations": [
+        {
+          "file": "acme-bank/certs/legacy-batch.crt",
+          "line": 1,
+          "itemId": "acme-bank:Q-023",
+          "owner": null
+        }
+      ],
+      "replacement": "Reissue now with at least RSA-2048 or P-256 and SHA-256, then plan ML-DSA",
+      "repos": [
+        "acme-bank"
+      ]
+    },
+    {
+      "id": "C-002",
+      "subject": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+      "serial": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+      "commonName": "mobile.acme-bank.example",
+      "key": "EC key P-256",
+      "signature": "ECDSA (SHA-256)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2028-01-10T21:52:02.000Z",
+      "lifetimeDays": 398,
+      "daysLeft": 396,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "reissueBy": "2027-12-11",
+      "due": "later",
+      "reasons": [
+        {
+          "date": "2027-12-11",
+          "why": "Renew 30 days before it expires on 2028-01-10."
+        }
+      ],
+      "locations": [
+        {
+          "file": "acme-bank/certs/mobile-ec.crt",
+          "line": 1,
+          "itemId": "acme-bank:Q-042",
+          "owner": null
+        },
+        {
+          "file": "acme-bank/certs/mobile-ec.der",
+          "line": 1,
+          "itemId": "acme-bank:Q-043",
+          "owner": null
+        },
+        {
+          "file": "acme-bank/services/ledger/src/main/resources/truststore.jks",
+          "line": 1,
+          "itemId": "acme-bank:Q-048",
+          "owner": "@acme-bank-demo/ledger"
+        },
+        {
+          "file": "mobile-gateway/certs/mobile-ec.crt",
+          "line": 1,
+          "itemId": "mobile-gateway:Q-002",
+          "owner": null
+        }
+      ],
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; until then, keep lifetimes short so the switch is a routine renewal",
+      "repos": [
+        "acme-bank",
+        "mobile-gateway"
+      ]
+    },
+    {
+      "id": "C-003",
+      "subject": "O=Acme Bank (demo), CN=api.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=api.acme-bank.example",
+      "serial": "459AF61990A3757B508ED38942951A314C9AC871",
+      "commonName": "api.acme-bank.example",
+      "key": "RSA-2048",
+      "signature": "RSA signature (SHA-256)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2037-11-21T21:52:02.000Z",
+      "lifetimeDays": 4001,
+      "daysLeft": 3999,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "reissueBy": "2030-12-31",
+      "due": "later",
+      "reasons": [
+        {
+          "date": "2030-12-31",
+          "why": "Valid until 2037-11-21, past 2030-12-31 (NIST deprecates quantum-vulnerable signatures): replace it with a post-quantum (ML-DSA) certificate before then, or shorten its life now.",
+          "refId": "nist-ir-8547-sig"
+        },
+        {
+          "date": "2037-10-22",
+          "why": "Renew 30 days before it expires on 2037-11-21."
+        }
+      ],
+      "locations": [
+        {
+          "file": "acme-bank/certs/api.acme-bank.example.pem",
+          "line": 1,
+          "itemId": "acme-bank:Q-032",
+          "owner": null
+        },
+        {
+          "file": "acme-bank/k8s/tls-secret.yaml",
+          "line": 9,
+          "itemId": "acme-bank:Q-034",
+          "owner": "@acme-bank-demo/sre"
+        }
+      ],
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; until then, keep lifetimes short so the switch is a routine renewal",
+      "repos": [
+        "acme-bank"
+      ]
+    }
+  ],
+  "libraries": [
+    {
+      "ecosystem": "npm",
+      "display": "jsonwebtoken",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "9.0.2",
+          "state": "no-pqc"
+        },
+        {
+          "repo": "mobile-gateway",
+          "version": "9.0.2",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 2,
+      "alternative": "jose 6.1.0 or later signs and verifies ML-DSA JWTs"
+    },
+    {
+      "ecosystem": "runtime",
+      "display": "Node.js",
+      "kind": "runtime",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "20",
+          "state": "upgrade"
+        },
+        {
+          "repo": "mobile-gateway",
+          "version": "20",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 2,
+      "upgradeTo": "24.7.0"
+    },
+    {
+      "ecosystem": "composer",
+      "display": "firebase/php-jwt",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "6.10.1",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 1,
+      "alternative": "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it"
+    },
+    {
+      "ecosystem": "composer",
+      "display": "phpseclib",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "3.0.47",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 1,
+      "alternative": "terminate TLS and SSH in front of PHP with software that has hybrid key exchange (for example OpenSSL 3.5 or OpenSSH 10)"
+    },
+    {
+      "ecosystem": "pypi",
+      "display": "PyJWT",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "2.10.1",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 1,
+      "alternative": "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it"
+    },
+    {
+      "ecosystem": "cargo",
+      "display": "ring",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "0.17.8",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 1,
+      "alternative": "aws-lc-rs for ML-KEM, and rustls with the aws-lc-rs provider for hybrid TLS"
+    },
+    {
+      "ecosystem": "gem",
+      "display": "ruby-jwt",
+      "kind": "library",
+      "state": "no-pqc",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "2.9.3",
+          "state": "no-pqc"
+        }
+      ],
+      "blocking": 1,
+      "alternative": "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it"
+    },
+    {
+      "ecosystem": "runtime",
+      "display": ".NET",
+      "kind": "runtime",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "8.0",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "10.0"
+    },
+    {
+      "ecosystem": "maven",
+      "display": "Bouncy Castle (bcprov-jdk18on)",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "1.78.1",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "1.79"
+    },
+    {
+      "ecosystem": "nuget",
+      "display": "BouncyCastle.Cryptography",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "2.4.0",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "2.5.0"
+    },
+    {
+      "ecosystem": "pypi",
+      "display": "cryptography (pyca)",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "46.0.3",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "48.0.0"
+    },
+    {
+      "ecosystem": "runtime",
+      "display": "Go",
+      "kind": "runtime",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "1.23.4",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "1.27"
+    },
+    {
+      "ecosystem": "go",
+      "display": "golang.org/x/crypto (ssh)",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "v0.31.0",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "v0.38.0"
+    },
+    {
+      "ecosystem": "runtime",
+      "display": "Java (JDK)",
+      "kind": "runtime",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "17",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "27"
+    },
+    {
+      "ecosystem": "npm",
+      "display": "jose",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "5.9.6",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "6.1.0"
+    },
+    {
+      "ecosystem": "gem",
+      "display": "net-ssh",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "7.3.0",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "8.3.0"
+    },
+    {
+      "ecosystem": "pypi",
+      "display": "Paramiko",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "3.4",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "5.1.0"
+    },
+    {
+      "ecosystem": "cargo",
+      "display": "rustls",
+      "kind": "library",
+      "state": "upgrade",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "0.23.20",
+          "state": "upgrade"
+        }
+      ],
+      "blocking": 1,
+      "upgradeTo": "0.23.27"
+    },
+    {
+      "ecosystem": "cargo",
+      "display": "openssl (Rust bindings)",
+      "kind": "library",
+      "state": "system",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "0.10.68",
+          "state": "system"
+        }
+      ],
+      "blocking": 0
+    },
+    {
+      "ecosystem": "cargo",
+      "display": "aws-lc-rs",
+      "kind": "library",
+      "state": "ready",
+      "repos": [
+        {
+          "repo": "polyglot",
+          "version": "1.12.0",
+          "state": "ready"
+        }
+      ],
+      "blocking": 0
+    },
+    {
+      "ecosystem": "go",
+      "display": "CIRCL",
+      "kind": "library",
+      "state": "ready",
+      "repos": [
+        {
+          "repo": "acme-bank",
+          "version": "v1.6.1",
+          "state": "ready"
+        }
+      ],
+      "blocking": 0
+    }
+  ],
+  "failed": [],
+  "warnings": [],
+  "totals": {
+    "repos": 3,
+    "open": 103,
+    "fixNow": 46,
+    "secrets": 10,
+    "weakToday": 36,
+    "quantumVulnerable": 51,
+    "byPriority": {
+      "P1": 27,
+      "P2": 27,
+      "P3": 43,
+      "P4": 6
+    },
+    "effortDays": [
+      166,
+      465
+    ],
+    "unowned": 42,
+    "reposNeedingActionNow": 3,
+    "certificates": {
+      "total": 3,
+      "now": 1,
+      "within90": 0,
+      "pastDeadline": 1,
+      "deadline": "2030-12-31",
+      "shared": 1
+    },
+    "blockingLibraries": 18
+  }
+}

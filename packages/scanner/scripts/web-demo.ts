@@ -5,7 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { main } from "../src/cli.ts";
+import { portfolioCsv, portfolioHtml, portfolioMarkdown } from "../src/output/portfolio-formats.ts";
 import { progressHtml, progressMarkdown } from "../src/output/progress-formats.ts";
+import { buildPortfolio } from "../src/portfolio.ts";
 import type { Plan } from "../src/plan.ts";
 import { compareSnapshots } from "../src/progress.ts";
 import { DEMO_QUARTERS, demoRepoAt } from "./demo-progress.ts";
@@ -33,6 +35,7 @@ export async function buildWebDemo(): Promise<Map<string, string>> {
   }
   rmSync(out, { recursive: true, force: true });
   for (const [name, body] of await buildProgressDemo()) files.set(name, body);
+  for (const [name, body] of await buildPortfolioDemo()) files.set(name, body);
   return files;
 }
 
@@ -56,6 +59,30 @@ export async function buildProgressDemo(): Promise<Map<string, string>> {
     ["progress.json", JSON.stringify({ ...progress, story: DEMO_QUARTERS.map((q) => ({ label: q.label, story: q.story })) }, null, 2)],
     ["progress.md", progressMarkdown(progress)],
     ["progress.html", progressHtml(progress)],
+  ]);
+}
+
+/** The demo bank, the polyglot fixture and a small mobile gateway that shares a certificate with the bank, rolled up. */
+export const DEMO_PORTFOLIO = [
+  { name: "acme-bank", team: "Core Banking" }, { name: "polyglot", team: "Platform" }, { name: "mobile-gateway", team: "Mobile" },
+] as const;
+export async function buildPortfolioDemo(): Promise<Map<string, string>> {
+  const inputs = [];
+  const log = console.log, err = console.error;
+  console.log = () => {}; console.error = () => {};
+  try {
+    for (const r of DEMO_PORTFOLIO) {
+      const out = mkdtempSync(join(tmpdir(), "qsafe-web-demo-p"));
+      const code = await main(["scan", join(FIXTURES, r.name), "--sector", "bank", "--no-git", "--out", out, "--quiet", "--format", "json"], { now: DEMO_DATE });
+      if (code !== 0) throw new Error(`scan of ${r.name} exited with ${code}`);
+      // No reportDir: the website publishes the roll-up only, not every repository's full report.
+      inputs.push({ name: r.name, team: r.team, plan: JSON.parse(readFileSync(join(out, "plan.json"), "utf8")) as Plan, source: "scanned" as const });
+      rmSync(out, { recursive: true, force: true });
+    }
+  } finally { console.log = log; console.error = err; }
+  const p = buildPortfolio(inputs, { now: DEMO_DATE });
+  return new Map([
+    ["portfolio.json", JSON.stringify(p, null, 2)], ["portfolio.md", portfolioMarkdown(p)], ["portfolio.html", portfolioHtml(p)], ["portfolio.csv", portfolioCsv(p)],
   ]);
 }
 
