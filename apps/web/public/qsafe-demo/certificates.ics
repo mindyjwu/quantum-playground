@@ -1,0 +1,53 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//QSafe//QSafe 0.1.0//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:QSafe certificate plan: acme-bank
+BEGIN:VEVENT
+UID:6d3a10c9cbf7a6f1-2026-12-10@qsafe
+DTSTAMP:20261210T120000Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:Reissue certificate legacy-batch.acme-bank.example (C-001)
+DESCRIPTION:legacy-batch.acme-bank.example: RSA-1024\, RSA signature (SHA-1
+ )\, expires 2027-12-09.\n2026-12-10: Weak today (RSA-1024\, RSA signature 
+ (SHA-1))\, whatever its expiry.\n2027-11-09: Renew 30 days before it expir
+ es on 2027-12-09.\nFix: Reissue now with at least RSA-2048 or P-256 and SH
+ A-256\, then plan ML-DSA.\nFound in: certs/legacy-batch.crt:1.\nOwner: una
+ ssigned.\nFrom the QSafe plan for acme-bank\, generated 2026-12-10.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:013c0c4a25eb3494-2027-12-11@qsafe
+DTSTAMP:20261210T120000Z
+DTSTART;VALUE=DATE:20271211
+DTEND;VALUE=DATE:20271212
+SUMMARY:Reissue certificate mobile.acme-bank.example (C-002)
+DESCRIPTION:mobile.acme-bank.example: EC key P-256\, ECDSA (SHA-256)\, expi
+ res 2028-01-10.\n2027-12-11: Renew 30 days before it expires on 2028-01-10
+ .\nFix: Reissue with an ML-DSA key when your CA supports it\; until then\,
+  keep lifetimes short so the switch is a routine renewal.\nFound in: certs
+ /mobile-ec.crt:1\, certs/mobile-ec.der:1\, services/ledger/src/main/resour
+ ces/truststore.jks:1.\nOwner: @acme-bank-demo/ledger.\nFrom the QSafe plan
+  for acme-bank\, generated 2026-12-10.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:d22573b6e19475cb-2030-12-31@qsafe
+DTSTAMP:20261210T120000Z
+DTSTART;VALUE=DATE:20301231
+DTEND;VALUE=DATE:20310101
+SUMMARY:Reissue certificate api.acme-bank.example (C-003)
+DESCRIPTION:api.acme-bank.example: RSA-2048\, RSA signature (SHA-256)\, exp
+ ires 2037-11-21.\n2030-12-31: Valid until 2037-11-21\, past 2030-12-31 (NI
+ ST deprecates quantum-vulnerable signatures): replace it with a post-quant
+ um (ML-DSA) certificate before then\, or shorten its life now.\n2037-10-22
+ : Renew 30 days before it expires on 2037-11-21.\nFix: Reissue with an ML-
+ DSA key when your CA supports it\; until then\, keep lifetimes short so th
+ e switch is a routine renewal.\nFound in: certs/api.acme-bank.example.pem:
+ 1\, k8s/tls-secret.yaml:9.\nOwner: @acme-bank-demo/sre.\nFrom the QSafe pl
+ an for acme-bank\, generated 2026-12-10.
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR

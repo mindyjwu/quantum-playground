@@ -23,6 +23,8 @@ export type AssetType = "algorithm" | "certificate" | "protocol" | "related-cryp
 export interface CertInfo {
   subject: string; issuer: string; serial: string; notBefore: string; notAfter: string;
   signatureAlgorithm: Algo; publicKey: Algo; selfSigned: boolean;
+  /** Live probes only: whether the certificate verified against the default trust store. */
+  trusted?: boolean;
 }
 export interface ProtocolInfo { type: "tls" | "ssh" | "ipsec" | "ike" | "other"; versions?: string[]; cipherSuites?: string[]; groups?: string[] }
 /** Where a contract finding sits. `line` on the finding is the paragraph number across the document. */

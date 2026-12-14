@@ -16,6 +16,7 @@ import { contractOwner, scanContracts, type ContractScan } from "./contracts/ind
 import { toCbom } from "./output/cbom.ts";
 import { cisoHtml, cisoMarkdown } from "./output/ciso.ts";
 import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.ts";
+import { certificatesCsv, certificatesHeadline, certificatesIcs } from "./output/certs-formats.ts";
 import { ciSummaryMarkdown, toSarif } from "./output/sarif.ts";
 import { OwnerResolver } from "./owners.ts";
 import { buildPlan, type Plan } from "./plan.ts";
@@ -27,7 +28,7 @@ import { scan, sortFindings, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
 import type { Risk } from "./types.ts";
 
-const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline", "patch"] as const;
+const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline", "patch", "ics"] as const;
 
 const HELP = `${BRAND.name} ${BRAND.version}: find quantum-vulnerable cryptography and exposed secrets, and plan the migration.
 
@@ -256,7 +257,8 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector.startsWith("live/") ? liveOwnerOf(liveOwner.get(f.file), f.file) : f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
   if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
   if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(code), null, 2));
-  if (o.formats.includes("csv")) write("migration-plan.csv", planCsv(plan));
+  if (o.formats.includes("csv")) { write("migration-plan.csv", planCsv(plan)); if (plan.certificates) write("certificates.csv", certificatesCsv(plan)); }
+  if (o.formats.includes("ics") && plan.certificates) write("certificates.ics", certificatesIcs(plan));
   if (o.formats.includes("md")) write("migration-plan.md", planMarkdown(plan));
   if (o.formats.includes("html")) write("migration-plan.html", planHtml(plan));
   if (o.formats.includes("ciso")) { write("ciso-summary.md", cisoMarkdown(plan)); write("ciso-summary.html", cisoHtml(plan)); }
@@ -315,6 +317,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (!probeOnly) console.log(`${BRAND.name}: ${code.filesScanned} files, ${code.findings.length} findings — ${by["secret-exposed"] ?? 0} exposed secrets, ${by["classically-weak"] ?? 0} weak today, ${by["quantum-vulnerable"] ?? 0} quantum-vulnerable, ${by["hybrid"] ?? 0} hybrid, ${(by["quantum-safe"] ?? 0) + (by["quantum-weakened"] ?? 0)} OK.`);
   if (contracts) console.log(`Contracts: ${contracts.scanned} documents, ${contracts.findings.length} findings (${contracts.findings.filter((f) => f.risk === "contract-gap").length} contract gaps)${contracts.warnings.length ? `, ${contracts.warnings.length} not analysed` : ""}.`);
   console.log(`Plan (${sector.name}): P1 ${ps.byPriority.P1}, P2 ${ps.byPriority.P2}, P3 ${ps.byPriority.P3}, P4 ${ps.byPriority.P4}; rough effort ${ps.effortDays[0]}–${ps.effortDays[1]} engineer-days; ${ps.unowned} without owner.`);
+  if (plan.certificates) console.log(`Certificates: ${certificatesHeadline(plan)}. Reissue-by dates in migration-plan.md and certificates.ics.`);
   if (plan.libraries?.length && plan.summary.readiness) console.log(`Libraries: ${plan.summary.readiness.answer} (migration-plan.md, "Can we migrate yet?")`);
   if (patchNote) console.log(`Fixes: ${patchNote}`);
   if (base) console.log(`Baseline: ${base.newCount} new, ${base.unchangedCount} already known${base.editedCount ? ` (${base.editedCount} on edited lines)` : ""}, ${base.fixedCount} fixed or moved since.`);

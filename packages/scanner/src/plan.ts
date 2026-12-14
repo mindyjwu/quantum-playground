@@ -1,6 +1,7 @@
 // Migration plan: one item per finding, with score, wave, effort, owner and the references that apply.
 // Deterministic by default. If an AI provider ran (see ai/analyze.ts), its explanation, effort and verdict are added
 // next to the rule-based ones and marked as AI output; the risk score and priority never come from the AI.
+import { CABF_BR_REF, certSummary, planCertificates, type CertPlan, type CertSummary } from "./certs.ts";
 import type { FixSuggestion } from "./fix/fixes.ts";
 import { BRAND } from "./brand.ts";
 import { assessDependencies, readinessSummary, type LibraryStatus, type ReadinessSummary } from "./deps/assess.ts";
@@ -41,9 +42,11 @@ export interface Plan {
   libraries?: LibraryStatus[];
   warnings: { file: string; message: string }[];
   contracts: { scanned: number; withFindings: number };
+  /** Every distinct certificate found, with a "reissue by" date (see certs.ts). */
+  certificates?: CertPlan[];
   /** Live servers probed, if any; codeScanned is false for a probe-only run. */
   live?: { probed: number; reachable: number; codeScanned: boolean };
-  summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; readiness?: ReadinessSummary; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
+  summary: { total: number; byPriority: Record<Priority, number>; byWave: Record<string, number>; effortDays: [number, number]; unowned: number; readiness?: ReadinessSummary; certificates?: CertSummary; ai: { used: boolean; provider?: string; model?: string; sent?: number; flaggedFalsePositive?: number; error?: string } };
 }
 
 export const WAVES = [
@@ -148,18 +151,23 @@ export function buildPlan(p: PlanInput): Plan {
   const byWave: Record<string, number> = {};
   for (const i of actionable) { byPriority[i.priority]++; byWave[i.waveName] = (byWave[i.waveName] ?? 0) + 1; }
   const libraries = p.result.dependencies ? assessDependencies(p.result.dependencies) : undefined;
+  const sigDeadline = p.sector.deadlines.filter((d) => d.topic === "signatures").sort((a, b) => a.date.localeCompare(b.date))[0];
+  const itemByFinding = new Map(items.map((i) => [i.findingId, i]));
+  const certificates = planCertificates(p.result.findings, now, sigDeadline, (f) => { const i = itemByFinding.get(f.id); return i && { id: i.id, owner: i.owner.owner }; });
   const effortDays = actionable.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]);
   return {
     tool: { name: BRAND.name, version: BRAND.version }, generatedAt: now.toISOString(), root: p.result.root,
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
-    refs: p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
+    refs: certificates.length ? [...p.sector.refs, CABF_BR_REF] : p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
     ...(libraries ? { libraries } : {}),
+    ...(certificates.length ? { certificates } : {}),
     warnings: p.result.warnings ?? [],
     ...(p.result.live ? { live: { ...p.result.live, codeScanned: p.result.filesScanned > 0 } } : {}),
     contracts: { scanned: p.result.contractsScanned ?? 0, withFindings: new Set(actionable.filter((i) => i.detector === "contract" && i.risk !== "hybrid").map((i) => i.file)).size },
     summary: {
       total: actionable.length, byPriority, byWave, effortDays: [round(effortDays[0]), round(effortDays[1])],
-      unowned: actionable.filter((i) => !i.owner.owner).length, ...(libraries ? { readiness: readinessSummary(libraries) } : {}), ai: p.aiMeta ?? { used: false },
+      unowned: actionable.filter((i) => !i.owner.owner).length, ...(libraries ? { readiness: readinessSummary(libraries) } : {}),
+      ...(certificates.length ? { certificates: certSummary(certificates, sigDeadline?.date) } : {}), ai: p.aiMeta ?? { used: false },
     },
   };
 }

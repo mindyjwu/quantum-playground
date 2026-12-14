@@ -124,6 +124,18 @@ Generated 2026-12-10 by QSafe 0.1.0 · Sector: **Bank / financial services** · 
 | Q-083 | P3 | 35 | `contracts/keystone-hsm-support.docx:7` | Withdrawn FIPS 186-4 cited in keystone-hsm-support.docx §4.1 | Contract gap | Cite FIPS 186-5 for classical signatures and FIPS 204 (ML-DSA) or FIPS 205 (SLH-DSA) for post-quantum signatures. | 0.5–2 | Riley Chen |
 | Q-084 | P3 | 35 | `contracts/keystone-hsm-support.docx:9` | Long key lifetime in keystone-hsm-support.docx §4.3 | Contract gap | Shorten lifetimes (for example 1 year for certificates) or allow re-keying to post-quantum algorithms at any time. | 0.5–2 | Riley Chen |
 
+## Certificates: reissue by (3)
+
+**3 certificates · 1 to reissue now · 1 valid past 2030-12-31 with a quantum-vulnerable key or signature**
+
+> “Reissue by” is the earliest of: now (expired or weak today), the renewal date (a third of the lifetime before expiry, at most 30 days), and the planning date for quantum-vulnerable signatures when a certificate outlives it. Publicly trusted TLS certificates may last at most 200 days from 2026-03-15, 100 days from 2027-03-15, 47 days from 2029-03-15 (CA/B Forum TLS BR 2.3.2, §6.3.2); private CAs set their own limits. Dates are also in certificates.ics.
+
+| ID | Reissue by | When | Certificate | Key / signature | Expires | Lifetime | Trust | Why | Found in | Owner |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C-001 | **2026-12-10** | Now | legacy-batch.acme-bank.example | RSA-1024 / RSA signature (SHA-1) | 2027-12-09 | 366 days | Private (self-signed) | Weak today (RSA-1024, RSA signature (SHA-1)), whatever its expiry. | certs/legacy-batch.crt:1 | unassigned |
+| C-002 | **2027-12-11** | Later | mobile.acme-bank.example | EC key P-256 / ECDSA (SHA-256) | 2028-01-10 | 398 days | Private (self-signed) | Renew 30 days before it expires on 2028-01-10. | certs/mobile-ec.crt:1, certs/mobile-ec.der:1, services/ledger/src/main/resources/truststore.jks:1 | @acme-bank-demo/ledger |
+| C-003 | **2030-12-31** | Later | api.acme-bank.example | RSA-2048 / RSA signature (SHA-256) | 2037-11-21 | 4001 days | Private (self-signed) | Valid until 2037-11-21, past 2030-12-31 (NIST deprecates quantum-vulnerable signatures): replace it with a post-quantum (ML-DSA) certificate before then, or shorten its life now. | certs/api.acme-bank.example.pem:1, k8s/tls-secret.yaml:9 | @acme-bank-demo/sre |
+
 ## Can we migrate yet? Crypto libraries and runtimes (13)
 
 **Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography.**
@@ -1473,3 +1485,4 @@ Exact edits for findings whose fix is mechanical, also written to `fixes.patch`.
 - **UNVERIFIED** · [PCI DSS v4.0.1, Req. 12.3.3](https://www.pcisecuritystandards.org/document_library/): PCI DSS v4.0.1 Requirement 12.3.3: cipher suite and protocol inventory, reviewed every 12 months. Checked 2026-12-10. Note: The standard's PDF sits behind the PCI SSC licence page (HTTP 403 to automated requests), so the requirement text was not read. The document library page confirms PCI DSS v4.0.1 is the current published version. Check the requirement wording yourself before citing it.
 - **UNVERIFIED** · [Commission Delegated Regulation (EU) 2024/1774](https://eur-lex.europa.eu/eli/reg_del/2024/1774/oj/eng): EU DORA RTS on ICT risk management: encryption and cryptographic controls. Checked 2026-12-10. Note: Applies to EU financial entities only. EUR-Lex answered with a bot-check page (HTTP 202, empty body), so the article text was not read. We do not claim it mentions quantum computing.
 - **UNVERIFIED** · [G7 Cyber Expert Group, September 2024](https://home.treasury.gov/): G7 Cyber Expert Group statement on planning for quantum computing risks (2024). Checked 2026-12-10. Note: Not located: the Treasury site search returned 404 to automated requests. Non-binding guidance in any case.
+- **VERIFIED** · [CA/B Forum TLS BR 2.3.2, §6.3.2](https://github.com/cabforum/servercert/blob/main/docs/BR.md#632-certificate-operational-periods-and-key-pair-usage-periods): CA/Browser Forum TLS Baseline Requirements 2.3.2: maximum validity of publicly trusted TLS certificates. Checked 2026-12-14. Quote: “Subscriber Certificates issued on or after 2027-03-15 and before 2029-03-15 SHOULD NOT have a Validity Period greater than 99 days and MUST NOT have a Validity Period greater than 100 days.” Note: Adopted by Ballot SC-081v3 (11 April 2025). Applies only to publicly trusted TLS server certificates; private CAs set their own rules.

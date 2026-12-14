@@ -98,6 +98,19 @@
         "inventory"
       ],
       "note": "Not located: the Treasury site search returned 404 to automated requests. Non-binding guidance in any case."
+    },
+    {
+      "id": "cabf-br-6.3.2",
+      "title": "CA/Browser Forum TLS Baseline Requirements 2.3.2: maximum validity of publicly trusted TLS certificates",
+      "citation": "CA/B Forum TLS BR 2.3.2, §6.3.2",
+      "url": "https://github.com/cabforum/servercert/blob/main/docs/BR.md#632-certificate-operational-periods-and-key-pair-usage-periods",
+      "status": "verified",
+      "checked": "2026-12-14",
+      "topics": [
+        "signatures"
+      ],
+      "quote": "Subscriber Certificates issued on or after 2027-03-15 and before 2029-03-15 SHOULD NOT have a Validity Period greater than 99 days and MUST NOT have a Validity Period greater than 100 days.",
+      "note": "Adopted by Ballot SC-081v3 (11 April 2025). Applies only to publicly trusted TLS server certificates; private CAs set their own rules."
     }
   ],
   "deadlines": [
@@ -6637,6 +6650,137 @@
       "checked": "2026-12-11"
     }
   ],
+  "certificates": [
+    {
+      "id": "C-001",
+      "subject": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=legacy-batch.acme-bank.example",
+      "serial": "6B4FEDF91EFA41AA486EE26F49A2BEBCFBF19834",
+      "commonName": "legacy-batch.acme-bank.example",
+      "key": "RSA-1024",
+      "signature": "RSA signature (SHA-1)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2027-12-09T21:52:02.000Z",
+      "lifetimeDays": 366,
+      "daysLeft": 364,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": true,
+      "reissueBy": "2026-12-10",
+      "due": "now",
+      "reasons": [
+        {
+          "date": "2026-12-10",
+          "why": "Weak today (RSA-1024, RSA signature (SHA-1)), whatever its expiry."
+        },
+        {
+          "date": "2027-11-09",
+          "why": "Renew 30 days before it expires on 2027-12-09."
+        }
+      ],
+      "locations": [
+        {
+          "file": "certs/legacy-batch.crt",
+          "line": 1,
+          "itemId": "Q-023",
+          "owner": null
+        }
+      ],
+      "replacement": "Reissue now with at least RSA-2048 or P-256 and SHA-256, then plan ML-DSA"
+    },
+    {
+      "id": "C-002",
+      "subject": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=mobile.acme-bank.example",
+      "serial": "66B25C6B9E947B5FA1CD5A871AD2A3A7C36CBA5D",
+      "commonName": "mobile.acme-bank.example",
+      "key": "EC key P-256",
+      "signature": "ECDSA (SHA-256)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2028-01-10T21:52:02.000Z",
+      "lifetimeDays": 398,
+      "daysLeft": 396,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "reissueBy": "2027-12-11",
+      "due": "later",
+      "reasons": [
+        {
+          "date": "2027-12-11",
+          "why": "Renew 30 days before it expires on 2028-01-10."
+        }
+      ],
+      "locations": [
+        {
+          "file": "certs/mobile-ec.crt",
+          "line": 1,
+          "itemId": "Q-046",
+          "owner": null
+        },
+        {
+          "file": "certs/mobile-ec.der",
+          "line": 1,
+          "itemId": "Q-047",
+          "owner": null
+        },
+        {
+          "file": "services/ledger/src/main/resources/truststore.jks",
+          "line": 1,
+          "itemId": "Q-052",
+          "owner": "@acme-bank-demo/ledger"
+        }
+      ],
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; until then, keep lifetimes short so the switch is a routine renewal"
+    },
+    {
+      "id": "C-003",
+      "subject": "O=Acme Bank (demo), CN=api.acme-bank.example",
+      "issuer": "O=Acme Bank (demo), CN=api.acme-bank.example",
+      "serial": "459AF61990A3757B508ED38942951A314C9AC871",
+      "commonName": "api.acme-bank.example",
+      "key": "RSA-2048",
+      "signature": "RSA signature (SHA-256)",
+      "notBefore": "2026-12-09T21:52:02.000Z",
+      "notAfter": "2037-11-21T21:52:02.000Z",
+      "lifetimeDays": 4001,
+      "daysLeft": 3999,
+      "trust": "private",
+      "trustBasis": "self-signed",
+      "quantumVulnerable": true,
+      "classicallyWeak": false,
+      "reissueBy": "2030-12-31",
+      "due": "later",
+      "reasons": [
+        {
+          "date": "2030-12-31",
+          "why": "Valid until 2037-11-21, past 2030-12-31 (NIST deprecates quantum-vulnerable signatures): replace it with a post-quantum (ML-DSA) certificate before then, or shorten its life now.",
+          "refId": "nist-ir-8547-sig"
+        },
+        {
+          "date": "2037-10-22",
+          "why": "Renew 30 days before it expires on 2037-11-21."
+        }
+      ],
+      "locations": [
+        {
+          "file": "certs/api.acme-bank.example.pem",
+          "line": 1,
+          "itemId": "Q-036",
+          "owner": null
+        },
+        {
+          "file": "k8s/tls-secret.yaml",
+          "line": 9,
+          "itemId": "Q-038",
+          "owner": "@acme-bank-demo/sre"
+        }
+      ],
+      "replacement": "Reissue with an ML-DSA key when your CA supports it; until then, keep lifetimes short so the switch is a routine renewal"
+    }
+  ],
   "warnings": [
     {
       "file": "contracts/scanned-addendum.pdf",
@@ -6679,6 +6823,13 @@
         "ready": 1
       },
       "answer": "Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 need an upgrade and 2 have no post-quantum support yet. 1 can already do post-quantum cryptography."
+    },
+    "certificates": {
+      "total": 3,
+      "now": 1,
+      "within90": 0,
+      "pastDeadline": 1,
+      "deadline": "2030-12-31"
     },
     "ai": {
       "used": false

@@ -46,6 +46,12 @@ export function cisoFacts(p: Plan): CisoFacts {
     const owners = [...new Set(k.map((i) => i.owner.owner).filter(Boolean))];
     next90.push(`Send ${k.length} contract clause${k.length > 1 ? "s" : ""} in ${docs.length} agreement${docs.length > 1 ? "s" : ""} to Legal and Vendor Management${owners.length ? ` (contacts named in the contracts: ${owners.join(", ")})` : ""}: add crypto-agility and post-quantum terms by amendment or at renewal.`);
   }
+  const cs = p.summary.certificates;
+  if (cs && (cs.now || cs.within90 || cs.pastDeadline)) next90.push(`Schedule certificate work (dates in certificates.ics): ${[
+    cs.now ? `reissue ${cs.now} now` : "",
+    cs.within90 ? `renew ${cs.within90} within 90 days` : "",
+    cs.pastDeadline ? `replace ${cs.pastDeadline} that stay${cs.pastDeadline === 1 ? "s" : ""} valid past ${cs.deadline} with post-quantum certificates before then` : "",
+  ].filter(Boolean).join("; ")}.`);
   const libs = p.libraries ?? [];
   const toUpgrade = libs.filter((l) => l.state === "upgrade" || l.state === "partial");
   const noPq = libs.filter((l) => l.state === "no-pqc" || l.state === "prototype");
