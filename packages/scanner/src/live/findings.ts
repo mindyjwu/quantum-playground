@@ -70,7 +70,7 @@ function tlsFindings(r: TlsProbe): F[] {
   // 4. The certificate the server presents.
   if (r.cert) {
     const c = certFinding(r.cert.der, file, 4, `certificate presented by ${r.target.host}`, ` presented by ${r.target.host}`);
-    if (c) out.push({ ...c, ruleId: "live.tls.certificate", detector: D, message: `${c.message}${r.cert.trusted ? "" : " The certificate did not verify against the default trust store (self-signed, private CA or wrong name)."}` });
+    if (c) out.push({ ...c, ruleId: "live.tls.certificate", detector: D, cert: { ...c.cert!, trusted: r.cert.trusted }, message: `${c.message}${r.cert.trusted ? "" : " The certificate did not verify against the default trust store (self-signed, private CA or wrong name)."}` });
   }
   return out;
 }

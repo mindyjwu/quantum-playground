@@ -12,6 +12,9 @@ It also reads your **manifests and lockfiles** and answers **"can we migrate yet
 runtimes can already do ML-KEM, ML-DSA or hybrid key exchange at the version you use, and which need an upgrade or a
 replacement. See [Can we migrate yet?](#can-we-migrate-yet-libraries-and-runtimes).
 
+Every **certificate** it finds gets a **"reissue by" date**, with the reasons, in the plan and in a calendar file
+(`certificates.ics`). See [Certificate lifetimes](#certificate-lifetimes-reissue-by).
+
 Files only show what is configured. **`qsafe probe`** checks **live servers you list**: what TLS and SSH actually
 negotiate, whether X25519MLKEM768 hybrid key exchange is used, which old versions are still accepted, and the
 certificate presented. See [Live servers](#live-servers-qsafe-probe).
@@ -59,7 +62,7 @@ Or, inside this package: `npm run build && node dist/cli.js scan <path>`.
 | Option | Meaning |
 |---|---|
 | `--out <dir>` | Report folder (default `./qsafe-report`) |
-| `--format <list>` | Any of `json, cbom, csv, md, html, ciso` (default: all). See [Reports](#reports) |
+| `--format <list>` | Any of `json, cbom, csv, md, html, ciso, sarif, summary, baseline, patch, ics` (default: all). See [Reports](#reports) |
 | `--sector <name>` | `general`, `bank`, `healthcare` or `federal`: changes scoring, deadlines and references (default: general) |
 | `--shelf-life <years>` | How long your data stays sensitive; overrides the sector's assumption |
 | `--contracts <path>` | Also review contracts in this folder or file (`.docx`, `.pdf`, `.txt`, `.md`). See [Contracts](#contracts) |
@@ -126,6 +129,7 @@ The overall risk is the worse of the two. Every finding also gets a plain-langua
 | `qsafe.sarif` | SARIF 2.1.0 for GitHub code scanning and other tools. Actionable code findings only: no snippets, owners, AI notes or contract findings |
 | `qsafe-baseline.json` | Today's findings as fingerprints (no code), to commit and pass to `--baseline` |
 | `ci-summary.md` / `ci-result.json` | Short Markdown summary for a CI run page, and the counts and gate result as JSON |
+| `certificates.csv` / `.ics` | A reissue-by date for every certificate found, as a spreadsheet and as calendar events. Written only when there are certificates (see [Certificate lifetimes](#certificate-lifetimes-reissue-by)) |
 | `fixes.patch` | Suggested edits for mechanical fixes, as a unified diff. Written only when there are some; nothing is applied (see [Suggested fixes](#suggested-fixes)) |
 
 ## Suggested fixes
@@ -224,6 +228,45 @@ describes it.
 come from files, not from the running system, and a library compiled against a system OpenSSL depends on that
 OpenSSL. These are not findings: they don't change scores or `--fail-on`. They say whether the fixes in the plan are
 possible with the versions you have.
+
+## Certificate lifetimes (reissue by)
+
+Certificates are where the post-quantum switch becomes a date in someone's calendar. Every distinct certificate QSafe
+finds (in PEM/DER files, keystores, Kubernetes secrets, or presented by a [live server](#live-servers-qsafe-probe))
+gets one row, however many places it was found in, with a **reissue-by date**: the earliest of
+
+| Rule | Date |
+|---|---|
+| Expired, or weak today (e.g. RSA-1024, SHA-1) | Now |
+| Renewal | A third of its lifetime before expiry, at most 30 days early (the usual margin for automated renewal) |
+| Quantum-vulnerable key or signature, valid past the sector's signature deadline | That deadline: 2030-12-31 ([NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) deprecates quantum-vulnerable signatures after 2030) |
+
+A certificate valid until 2037 with an RSA key is therefore due by 2030-12-31, not 2037.
+
+**Publicly trusted TLS certificates** also get the longest lifetime their *next* certificate may have, and so how many
+renewals a year to automate. The CA/Browser Forum's
+[Baseline Requirements ยง6.3.2](https://github.com/cabforum/servercert/blob/main/docs/BR.md#632-certificate-operational-periods-and-key-pair-usage-periods)
+(version 2.3.2, Ballot SC-081v3) cap them at:
+
+| Issued on or after | Maximum validity |
+|---|---|
+| (before 2026-03-15) | 398 days |
+| 2026-03-15 | 200 days |
+| 2027-03-15 | 100 days |
+| 2029-03-15 | 47 days |
+
+Validity is counted as the BR counts it: notBefore through notAfter inclusive, any part of a day counting as a day.
+These limits don't apply to private CAs, which set their own. QSafe says how it judged trust: a live probe that
+verified against the default trust store means **public**; self-signed, or a probe that didn't verify, means
+**private**; a certificate found in a file is **unknown**, and gets the public limits as "if publicly trusted".
+
+Where it shows up:
+- `migration-plan.md` / `.html`: a "Certificates: reissue by" table, linked to the plan items.
+- `certificates.csv`: every field, for a spreadsheet or ticket import.
+- `certificates.ics`: one all-day event per reissue date (with the reasons, owners and locations), plus the dates the
+  public limits drop if any certificate might be public. Import it into Outlook, Google Calendar or Apple Calendar.
+- `ciso-summary`: one line in "Next 90 days" when something is due.
+- `plan.json`: `certificates` and `summary.certificates`.
 
 ## Live servers (`qsafe probe`)
 
@@ -716,7 +759,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 
 ## Tests
 
-`npm test` runs 419 tests:
+`npm test` runs 432 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -737,6 +780,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 - CI integration: SARIF validated against the official OASIS SARIF 2.1.0 schema (`schema/sarif-schema-2.1.0.json`, from the OASIS spec repository); baselines that survive moved code, fail on exactly the new finding, and count removed ones; no snippets, secrets, people or contract text in SARIF or the baseline; Markdown escaping in the run summary; and the Action never pastes inputs into shell scripts
 - dependency readiness: every manifest and lockfile format above, including scoped, nested and malformed files; version comparison and constraint lower bounds in each ecosystem's syntax; every status; a lockfile beating its manifest; a package that needs another one at a minimum version (Paramiko and `cryptography`); the catalogue's sources and the facts we checked; purls; the reports and the CBOM; and lockfiles producing no findings
 - live probes (`tests/live.test.ts`): target parsing and the refusal of ranges, wildcards and CIDR blocks; the ClientHello bytes; a real hybrid ServerHello and a real OpenSSH 9.6p1 KEXINIT (recorded in `fixtures/live/`), including split records, HelloRetryRequest, alerts and non-TLS replies; local Node.js TLS servers configured as hybrid (where the local OpenSSL supports it), classical, TLS 1.2 only and legacy TLS 1.0; refused connections and timeouts; findings, risks and waves; remote text cleaned; and a CLI run with owners from a targets file, a valid CBOM, empty SARIF and the CISO caveat
+- certificate lifetimes (`tests/certs.test.ts`): the BR ยง6.3.2 steps on their boundary dates, validity counted the BR way, the verified quote, the demo bank's three certificates (grouped from six findings) and their dates, expired and 90-day cases, short-lived renewal margins, public, private and unknown trust, the post-quantum deadline count, a calendar that holds against line-break injection and never splits a UTF-8 character when folding (also checked with the Python `icalendar` parser), CSV formula and HTML escaping, and the CISO line
 - packaging (`tests/package.test.ts`): one version everywhere, `--version`, the launcher run through a symlink (as npm installs it), the report folder checked before any work, and the single-file build run from a folder with no `node_modules`: the same findings as the source, PDF contracts, the built-in AI-evaluation set and a matching checksum; plus the Dockerfile's promises (pinned base, only the release file added, non-root) and the sample targets file. CI's `package` job also builds the image and runs it with no network, as another user, with git owners, and runs the single file on Node.js 20
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 

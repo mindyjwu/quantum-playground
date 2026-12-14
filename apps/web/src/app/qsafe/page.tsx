@@ -6,7 +6,7 @@ import { BRAND_NAME, DEMO_DIR, FAQ, PILOT_STEPS, PILOT_URL, PROMISES, REPO_URL, 
 export const metadata = {
   title: `${BRAND_NAME}: post-quantum migration, planned`,
   description: "QSafe finds the cryptography a quantum computer would break in code, configs, certificates and contracts, ranks it, names an owner and writes the migration plan. Runs on your machines.",
-  openGraph: { title: `${BRAND_NAME}: post-quantum migration, planned`, description: "Find it, rank it, own it, plan it, track it. An open-source prototype looking for pilot partners." },
+  openGraph: { title: `${BRAND_NAME}: post-quantum migration, planned`, description: "Find it, rank it, own it, plan it, track it. A prototype, with its source on GitHub, looking for pilot partners." },
 };
 
 const n = (x: number) => x.toLocaleString("en-US");

@@ -75,7 +75,9 @@ Open these, in this order:
    rough effort range, and a named replacement. Check the evidence before you trust an owner.
 3. **"Can we migrate yet?"** in the migration plan: which of your crypto libraries and runtimes can already do
    post-quantum cryptography at the version you use.
-4. **`fixes.patch`**: mechanical edits (TLS versions, cipher lists, hybrid key exchange settings). Review it, then
+4. **"Certificates: reissue by"** in the migration plan: a date for every certificate, with the reason. Import
+   `qsafe-report/certificates.ics` into your team calendar.
+5. **`fixes.patch`**: mechanical edits (TLS versions, cipher lists, hybrid key exchange settings). Review it, then
    `git apply` what you want, or nothing.
 
 Other files: `cbom.cdx.json` (a CycloneDX cryptographic bill of materials for your inventory tools),

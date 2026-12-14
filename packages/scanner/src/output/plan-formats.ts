@@ -6,6 +6,7 @@ import { WAVES } from "../plan.ts";
 import type { RegRef } from "../sectors.ts";
 import type { FixSuggestion } from "../fix/fixes.ts";
 import { missingText, STATE_TEXT, type LibraryStatus } from "../deps/assess.ts";
+import { certificatesHtml, certificatesMarkdown } from "./certs-formats.ts";
 
 // ---------- shared ----------
 export const RISK_TEXT: Record<PlanItem["risk"], string> = {
@@ -60,6 +61,7 @@ export function planMarkdown(p: Plan): string {
     for (const i of items) L.push(`| ${i.id} | ${i.priority} | ${i.score} | \`${mdCell(i.file)}:${i.line}\` | ${mdCell(i.what)} | ${RISK_TEXT[i.risk]} | ${mdCell(i.replacement ?? "")} | ${days(i.effort.days)} | ${mdCell(i.owner.owner ?? "unassigned")} |`);
     L.push("");
   }
+  L.push(...certificatesMarkdown(p));
   L.push(...librariesMarkdown(p));
   L.push(...fixesMarkdown(p));
   L.push("## Details", "");
@@ -200,7 +202,7 @@ ${i.ai ? `<div class="note small"><b>AI review</b> (${esc(i.ai.provider)} ${esc(
 <div class="tiles"><div class="tile"><b>${a.length}</b>items</div><div class="tile"><b class="P1">${s.byPriority.P1}</b>P1</div><div class="tile"><b class="P2">${s.byPriority.P2}</b>P2</div><div class="tile"><b>${s.byPriority.P3 + s.byPriority.P4}</b>P3–P4</div><div class="tile"><b>${days(s.effortDays)}</b>engineer-days (rough)</div><div class="tile"><b>${s.unowned}</b>without owner</div></div>
 <p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}${esc(CONTRACT_NOTE(p))}</p>
 ${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
-${waves}${librariesHtml(p)}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
+${waves}${certificatesHtml(p)}${librariesHtml(p)}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
 <h2>References</h2><ul class="small">${p.refs.map((r) => `<li><b class="${r.status}">${r.status.toUpperCase()}</b> · <a href="${safeUrl(r.url)}">${esc(r.citation)}</a>: ${esc(r.title)}. Checked ${esc(r.checked)}.${r.quote ? ` “${esc(r.quote)}”` : ""}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>
 </main></body></html>`;
 }
