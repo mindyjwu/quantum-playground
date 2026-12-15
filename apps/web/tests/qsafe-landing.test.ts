@@ -29,7 +29,8 @@ describe("QSafe landing page", () => {
   });
 
   it("links every sample output to a file that exists", () => {
-    const hrefs = [...STEPS.map((s) => s.output.href), `${DEMO_DIR}/ciso-summary.html`, `${DEMO_DIR}/progress.html`];
+    const hrefs = [...STEPS.map((s) => s.output.href), ...FAQ.flatMap((f) => (f.link ? [f.link.href] : [])), `${DEMO_DIR}/ciso-summary.html`, `${DEMO_DIR}/progress.html`];
+    expect(hrefs).toContain(`${DEMO_DIR}/portfolio.html`);
     for (const h of hrefs) expect(existsSync(join(web, "public", h)), h).toBe(true);
   });
 

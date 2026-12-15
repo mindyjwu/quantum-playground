@@ -97,6 +97,18 @@ This needs network access to those servers. It records whether they negotiate hy
 (X25519MLKEM768), which old TLS versions they accept, their certificate, and SSH key exchange. It doesn't log in.
 **Only list systems you own or are authorised to test**; ranges and wildcards are refused.
 
+**Scan several repositories at once.** Clone them side by side, copy
+[`repos.txt`](../packages/scanner/examples/repos.txt), list them (one per line, team optional), then:
+
+```bash
+node qsafe.mjs portfolio --repos repos.txt --sector bank
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/w" -w /w ghcr.io/mindyjwu/qsafe:0.1.0 portfolio --repos repos.txt --sector bank --out /w/qsafe-portfolio
+```
+
+Open `qsafe-portfolio/portfolio.html`: repositories most urgent first, totals per team, certificates found in more
+than one repository, and libraries that block several at once. Each repository's full report is in
+`qsafe-portfolio/repos/`. For Docker, keep the repositories and `repos.txt` inside the folder you mount.
+
 **Review contracts.** Add `--contracts ./contracts` (DOCX, PDF, text) to flag clauses that lock you into
 quantum-vulnerable cryptography. The results are a triage aid for Legal, not legal advice.
 

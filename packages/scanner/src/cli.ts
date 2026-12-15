@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
 import { accessSync, constants as fsConstants, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { suggestFixes } from "./fix/fixes.ts";
 import { fixesPatch } from "./fix/patch.ts";
@@ -17,6 +17,8 @@ import { toCbom } from "./output/cbom.ts";
 import { cisoHtml, cisoMarkdown } from "./output/ciso.ts";
 import { planCsv, planHtml, planMarkdown } from "./output/plan-formats.ts";
 import { certificatesCsv, certificatesHeadline, certificatesIcs } from "./output/certs-formats.ts";
+import { portfolioCsv, portfolioHeadline, portfolioHtml, portfolioMarkdown } from "./output/portfolio-formats.ts";
+import { buildPortfolio, checkPlan, type Portfolio, type PortfolioInput } from "./portfolio.ts";
 import { ciSummaryMarkdown, toSarif } from "./output/sarif.ts";
 import { OwnerResolver } from "./owners.ts";
 import { buildPlan, type Plan } from "./plan.ts";
@@ -46,6 +48,14 @@ Usage:
                          Track migration progress across scans. Each <report> is a report folder (or its
                          plan.json) from an earlier scan; they are put in date order and the oldest is the
                          baseline. Writes progress.json, progress.md and progress.html (default: ./${BRAND.cli}-progress)
+  ${BRAND.cli} portfolio <repo-or-report>... [--repos <file>] [--out <dir>]
+                         Roll many repositories up into one view: which need work first, totals per team,
+                         certificates found in more than one repository, and libraries that block several at once.
+                         Each argument is a repository folder (scanned now, full reports in <out>/repos/<name>) or an
+                         earlier report folder or plan.json. A repos file has one path per line, optionally followed
+                         by a team. Writes portfolio.md, portfolio.html, portfolio.csv, portfolio.json and one
+                         certificates.ics for every repository (default: ./${BRAND.cli}-portfolio). --sector, --no-git,
+                         --no-fixes, --include-vendor and --fail-on apply to each scan
   ${BRAND.cli} eval-ai [--provider <name>] [--model <id>] [--ollama-host <url>] [--dry-run] [--max-dismissed <rate>]
                          Measure an AI reviewer on ${BRAND.name}'s hand-labelled findings before you trust it: how many real
                          issues it dismisses, and how many false positives it catches. Writes ai-eval.json and
@@ -102,6 +112,7 @@ export function parseArgs(argv: string[]) {
     aiBatch: undefined as number | undefined, ollamaHost: undefined as string | undefined,
     dryRun: false, maxDismissed: undefined as number | undefined, cases: undefined as string | undefined,
     probe: undefined as string | undefined, targets: undefined as string | undefined, timeout: 5000,
+    repos: undefined as string | undefined,
   };
   const rest = [...argv];
   const val = (a: string) => { const v = rest.shift(); if (v === undefined || v.startsWith("--")) { o.error = `${a} needs a value`; return ""; } return v; };
@@ -117,6 +128,7 @@ export function parseArgs(argv: string[]) {
     else if (a === "--contracts") o.contracts = val(a);
     else if (a === "--probe") o.probe = val(a);
     else if (a === "--targets") o.targets = val(a);
+    else if (a === "--repos") o.repos = val(a);
     else if (a === "--timeout") { const v = Number(val(a)); if (!Number.isInteger(v) || v < 100 || v > 60000) o.error = "--timeout must be a whole number of milliseconds from 100 to 60000"; else o.timeout = v; }
     else if (a === "--baseline") o.baseline = val(a);
     else if (a === "--no-git") o.git = false;
@@ -137,7 +149,7 @@ export function parseArgs(argv: string[]) {
     else if (a.startsWith("-")) o.error = `Unknown option ${a}`;
     else if (!o.cmd) o.cmd = a;
     else if (!o.path) o.path = a;
-    else if (o.cmd === "compare" || o.cmd === "probe") o.more.push(a);
+    else if (o.cmd === "compare" || o.cmd === "probe" || o.cmd === "portfolio") o.more.push(a);
     else o.error = `Unexpected argument ${a}`;
   }
   for (const f of o.formats) if (!(FORMATS as readonly string[]).includes(f)) o.error = `Unknown format ${f} (${FORMATS.join(", ")})`;
@@ -168,6 +180,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.error) { console.error(`error: ${o.error}\n\n${HELP}`); return 2; }
   if (o.cmd === "compare") return compare(o);
   if (o.cmd === "eval-ai") return evalAi(o, deps);
+  if (o.cmd === "portfolio") return portfolio(o, deps);
   if (o.cmd !== "scan" && o.cmd !== "probe") { console.error(`error: unknown command "${o.cmd}"\n\n${HELP}`); return 2; }
   const probeOnly = o.cmd === "probe";
   let targets: Target[] = [];
@@ -359,6 +372,92 @@ function compare(o: ReturnType<typeof parseArgs>): number {
   console.log(progressHeadline(progress));
   if (!o.quiet) for (const b of progress.byWave.filter((x) => x.baseline || x.open)) console.log(`  ${b.key}: ${b.fixed}/${b.baseline} fixed (${b.percentFixed}%), ${b.added} new, ${b.open} open`);
   console.log(`Reports: ${["progress.json", "progress.md", "progress.html"].map((f) => join(out, f)).join(", ")}`);
+  return 0;
+}
+
+/** Repository folders and report paths from the command line and a repos file ("path [team]" per line). */
+export function parseReposFile(text: string, baseDir: string): { entries: { path: string; team?: string }[]; errors: string[] } {
+  const entries: { path: string; team?: string }[] = [], errors: string[] = [];
+  text.split(/\r?\n/).forEach((raw, n) => {
+    const line = raw.replace(/\s+#.*$/, "").trim();
+    if (!line || line.startsWith("#")) return;
+    const m = line.match(/^("([^"]+)"|\S+)(?:\s+(.+))?$/);
+    if (!m) { errors.push(`line ${n + 1}: can't read "${line}"`); return; }
+    const path = m[2] ?? m[1], team = m[3]?.trim();
+    entries.push({ path: isAbsolute(path) ? path : join(baseDir, path), ...(team ? { team } : {}) });
+  });
+  return { entries, errors };
+}
+
+/** qsafe portfolio: scan or read many repositories and roll them up. */
+async function portfolio(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promise<number> {
+  const entries: { path: string; team?: string }[] = [o.path, ...o.more].filter(Boolean).map((path) => ({ path }));
+  if (o.repos !== undefined) {
+    if (!existsSync(o.repos) || !statSync(o.repos).isFile()) { console.error(`error: repos file not found: ${o.repos}`); return 2; }
+    const f = parseReposFile(readFileSync(o.repos, "utf8"), dirname(resolve(o.repos)));
+    if (f.errors.length) { console.error(`error: ${o.repos} ${f.errors.join(`\n       ${o.repos} `)}`); return 2; }
+    entries.push(...f.entries);
+  }
+  const unique = [...new Map(entries.map((e) => [resolve(e.path), e])).values()];
+  if (!unique.length) { console.error(`error: portfolio needs repository folders or reports. Example: ${BRAND.cli} portfolio ../payments ../mobile-api, or --repos repos.txt\n\n${HELP}`); return 2; }
+  const out = resolve(o.outSet ? o.out : `./${BRAND.cli}-portfolio`);
+  const outError = writableDir(out);
+  if (outError) { console.error(`error: ${outError}`); return 2; }
+
+  const inputs: PortfolioInput[] = [], failed: Portfolio["failed"] = [], used = new Set<string>();
+  const uniqueName = (n: string) => { let name = n || "repository", k = 2; while (used.has(name.toLowerCase())) name = `${n}-${k++}`; used.add(name.toLowerCase()); return name; };
+  const folder = (n: string) => n.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "") || "repository";
+  const gateFailed: string[] = [];
+  for (const e of unique) {
+    const abs = resolve(e.path);
+    if (!existsSync(abs)) { failed.push({ name: e.path, reason: "path not found" }); continue; }
+    const isDir = statSync(abs).isDirectory();
+    const report = !isDir ? (abs.endsWith(".json") ? abs : undefined) : existsSync(join(abs, "plan.json")) ? join(abs, "plan.json") : undefined;
+    if (report) {
+      let plan: Plan;
+      try { plan = JSON.parse(readFileSync(report, "utf8")); } catch { failed.push({ name: e.path, reason: `${report} is not valid JSON` }); continue; }
+      const bad = checkPlan(plan);
+      if (bad) { failed.push({ name: e.path, reason: `${report}: ${bad}` }); continue; }
+      const name = uniqueName(plan.root && plan.root !== "live-servers" ? plan.root : basename(dirname(report)));
+      inputs.push({ name, team: e.team, plan, source: "report", reportDir: relative(out, dirname(report)).replace(/\\/g, "/") });
+      if (!o.quiet) console.log(`  ${name}: read report from ${plan.generatedAt.slice(0, 10)}`);
+      continue;
+    }
+    if (!isDir) { failed.push({ name: e.path, reason: "not a folder, a report folder or a plan.json" }); continue; }
+    const name = uniqueName(basename(abs));
+    let dir = join("repos", folder(name)), k = 2;
+    while (inputs.some((x) => x.reportDir === dir.replace(/\\/g, "/"))) dir = join("repos", `${folder(name)}-${k++}`);
+    const args = ["scan", abs, "--out", join(out, dir), "--quiet", "--format", "json,cbom,csv,md,html,ciso,patch,ics",
+      ...(o.sector ? ["--sector", o.sector] : []), ...(o.shelfLife !== undefined ? ["--shelf-life", String(o.shelfLife)] : []),
+      ...(o.git ? [] : ["--no-git"]), ...(o.fixes ? [] : ["--no-fixes"]), ...(o.includeVendor ? ["--include-vendor"] : []), ...(o.failOn ? ["--fail-on", o.failOn] : [])];
+    const log = console.log;
+    let code: number;
+    console.log = () => {};
+    try { code = await main(args, { now: deps.now }); } catch (err) { code = 2; console.error(`error: ${name}: ${(err as Error).message}`); } finally { console.log = log; }
+    if (code === 2 || !existsSync(join(out, dir, "plan.json"))) { failed.push({ name, reason: "the scan failed (see the error above)" }); continue; }
+    if (code === 1) gateFailed.push(name);
+    const plan: Plan = JSON.parse(readFileSync(join(out, dir, "plan.json"), "utf8"));
+    inputs.push({ name, team: e.team, plan, source: "scanned", reportDir: dir.replace(/\\/g, "/") });
+    if (!o.quiet) console.log(`  ${name}${e.team ? ` (${e.team})` : ""}: ${plan.summary.total} open, P1 ${plan.summary.byPriority.P1}, P2 ${plan.summary.byPriority.P2}`);
+  }
+  for (const f of failed) console.error(c(33, `warning: not included: ${f.name}: ${f.reason}`));
+  if (!inputs.length) { console.error("error: nothing to roll up: every repository failed."); return 2; }
+
+  const p = buildPortfolio(inputs, { now: deps.now, failed });
+  const files: [string, string][] = [
+    ["portfolio.json", JSON.stringify(p, null, 2)], ["portfolio.md", portfolioMarkdown(p)], ["portfolio.html", portfolioHtml(p)], ["portfolio.csv", portfolioCsv(p)],
+  ];
+  if (p.certificates.length) {
+    const view = { generatedAt: p.generatedAt, tool: p.tool, root: `portfolio of ${p.totals.repos} repositories`, certificates: p.certificates };
+    files.push(["certificates.ics", certificatesIcs(view)], ["certificates.csv", certificatesCsv(view)]);
+  }
+  for (const [n, body] of files) writeFileSync(join(out, n), body);
+  for (const w of p.warnings) console.error(c(33, `warning: ${w}`));
+  console.log(`Portfolio: ${portfolioHeadline(p)}`);
+  if (!o.quiet) for (const r of p.repos.slice(0, 5)) console.log(`  ${r.rank}. ${r.name}${r.team !== "No team given" ? ` (${r.team})` : ""}: ${r.fixNow} to fix now, P1 ${r.byPriority.P1}, P2 ${r.byPriority.P2}, ${r.open} open`);
+  console.log(`Reports: ${files.map(([n]) => join(o.outSet ? o.out : `./${BRAND.cli}-portfolio`, n)).join(", ")}${inputs.some((x) => x.source === "scanned") ? `; each repository's full reports in ${join(o.outSet ? o.out : `./${BRAND.cli}-portfolio`, "repos")}` : ""}`);
+  if (failed.length) return 2;
+  if (gateFailed.length) { console.error(c(31, `${BRAND.name} gate failed in ${gateFailed.length} repositor${gateFailed.length === 1 ? "y" : "ies"}: ${gateFailed.join(", ")}.`)); return 1; }
   return 0;
 }
 

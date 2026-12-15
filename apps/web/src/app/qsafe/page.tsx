@@ -151,7 +151,15 @@ export default function Page() {
           {FAQ.map((f) => (
             <details key={f.q} className="card p-4">
               <summary className="cursor-pointer font-semibold">{f.q}</summary>
-              <p className="mt-2 text-sm text-soft">{f.a}</p>
+              <p className="mt-2 text-sm text-soft">
+                {f.a}
+                {f.link && (
+                  <>
+                    {" "}
+                    <a className="text-accent underline underline-offset-2" href={f.link.href} target="_blank" rel="noopener">{f.link.label} ↗</a>
+                  </>
+                )}
+              </p>
             </details>
           ))}
         </div>

@@ -5,6 +5,9 @@ import { CABF_BR_REF, PUBLIC_TLS_MAX_DAYS, type CertDue, type CertPlan } from ".
 import type { Plan } from "../plan.ts";
 import { csvCell, esc } from "./plan-formats.ts";
 
+/** What the CSV and calendar writers need: a plan, or a portfolio's merged certificate list. */
+export type CertsView = Pick<Plan, "generatedAt" | "tool" | "root" | "certificates">;
+
 const DUE_TEXT: Record<CertDue, string> = { now: "Now", "90-days": "Within 90 days", later: "Later" };
 const TRUST_TEXT: Record<CertPlan["trust"], string> = { public: "Public", private: "Private", unknown: "Unknown" };
 const mdCell = (s: unknown) => String(s ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -48,7 +51,7 @@ export function certificatesHtml(p: Plan): string {
   return `<h2>Certificates: reissue by <span class="muted">(${cs.length})</span></h2><p><b>${esc(certificatesHeadline(p))}</b></p><p class="note small">${esc(CERTS_NOTE)}</p><div class="wrap"><table><thead><tr><th>ID</th><th>Reissue by</th><th>Certificate</th><th>Key / signature</th><th>Expires</th><th>Trust</th><th>Why</th><th>Found in</th><th>Owner</th></tr></thead><tbody>${cs.map(row).join("")}</tbody></table></div>`;
 }
 
-export function certificatesCsv(p: Plan): string {
+export function certificatesCsv(p: CertsView): string {
   const head = ["id", "reissue_by", "when", "common_name", "subject", "issuer", "serial", "key", "signature", "not_before", "not_after", "lifetime_days", "days_left", "trust", "trust_basis",
     "quantum_vulnerable", "weak_today", "reasons", "next_public_max_days", "renewals_per_year", "replacement", "found_in", "plan_items", "owners"];
   const rows = (p.certificates ?? []).map((c) => [
@@ -84,7 +87,7 @@ const byteLength = (s: string) => new TextEncoder().encode(s).length;
 const day = (d: string) => d.replace(/-/g, "");
 const nextDay = (d: string) => new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
 
-export function certificatesIcs(p: Plan): string {
+export function certificatesIcs(p: CertsView): string {
   const stamp = p.generatedAt.replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const ev = (uid: string, date: string, summary: string, description: string) => [
     "BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(date)}`, `DTEND;VALUE=DATE:${nextDay(date)}`,
