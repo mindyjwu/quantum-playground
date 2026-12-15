@@ -46,7 +46,7 @@ function print(title: string, r: ReturnType<typeof evaluate>) {
   for (const m of r.riskMismatches) console.log(`RISK ${m.got.file}:${m.got.line} ${m.got.ruleId}: expected ${m.expected.risk}, got ${m.got.risk}`);
 }
 
-/** `npm run eval`: score the scanner against the acme-bank, polyglot and mobile fixtures and the synthetic contracts. */
+/** `npm run eval`: score the scanner against the acme-bank, polyglot, mobile and container image fixtures and the synthetic contracts. */
 if (process.argv[1] && /eval\.(js|ts)$/.test(process.argv[1])) {
   const fixtures = join(new URL(".", import.meta.url).pathname, "..", "fixtures");
   const dir = process.argv[2] ?? join(fixtures, "acme-bank");
@@ -57,6 +57,8 @@ if (process.argv[1] && /eval\.(js|ts)$/.test(process.argv[1])) {
     print("Rust, C/C++, PHP, Ruby and Helm (fixtures/polyglot)", evaluate(scan(join(fixtures, "polyglot")).findings, pexp.expected));
     const mexp = JSON.parse(readFileSync(join(fixtures, "mobile.expected.json"), "utf8")) as { expected: Expected[] };
     print("Swift, Objective-C, Dart and Android (fixtures/mobile)", evaluate(scan(join(fixtures, "mobile")).findings, mexp.expected));
+    const iexp = JSON.parse(readFileSync(join(fixtures, "images.expected.json"), "utf8")) as { expected: Expected[] };
+    for (const t of ["shop-api.tar", "shop-api-legacy.tar", "shop-api-oci.tar"]) print(`Container image (fixtures/images/${t})`, evaluate(scan(join(fixtures, "images", t)).findings, iexp.expected));
     const cexp = JSON.parse(readFileSync(join(fixtures, "contracts.expected.json"), "utf8")) as { expected: Expected[] };
     const c = await scanContracts(join(fixtures, "contracts"), { prefix: "" });
     print("Contracts (fixtures/contracts)", evaluate(c.findings, cexp.expected, { groupBy: (id) => id }));

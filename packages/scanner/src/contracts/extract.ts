@@ -20,13 +20,14 @@ export const CONTRACT_EXT = /\.(docx|pdf|txt|md)$/i;
 const MAX_FILE = 50 * 1024 * 1024, MAX_ENTRY = 64 * 1024 * 1024, MAX_ENTRIES = 5000, MAX_RATIO = 200;
 
 // ---------- ZIP (just enough for DOCX) ----------
-export function readZip(buf: Buffer, want: (name: string) => boolean): Map<string, Buffer> {
+export function readZip(buf: Buffer, want: (name: string) => boolean, limits: { maxEntries?: number } = {}): Map<string, Buffer> {
   const out = new Map<string, Buffer>();
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new Error("not a ZIP file");
   const count = buf.readUInt16LE(eocd + 10), cdOffset = buf.readUInt32LE(eocd + 16);
-  if (count > MAX_ENTRIES) throw new Error("too many ZIP entries");
+  if (count > (limits.maxEntries ?? MAX_ENTRIES)) throw new Error("too many ZIP entries");
+  if (count === 0xffff) throw new Error("ZIP64 archives are not supported");
   let p = cdOffset;
   for (let n = 0; n < count; n++) {
     if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error("corrupt ZIP central directory");

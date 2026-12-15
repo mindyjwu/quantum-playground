@@ -109,6 +109,16 @@ Open `qsafe-portfolio/portfolio.html`: repositories most urgent first, totals pe
 than one repository, and libraries that block several at once. Each repository's full report is in
 `qsafe-portfolio/repos/`. For Docker, keep the repositories and `repos.txt` inside the folder you mount.
 
+**Scan a container image.** The image is what runs, so it can hold what the repository doesn't: an old OpenSSL from
+the base image, a key a later layer deleted (it is still inside), a library pulled in at build time.
+
+```bash
+docker save your-service:latest -o your-service.tar
+node qsafe.mjs scan your-service.tar --sector bank
+```
+
+Nothing from the image is unpacked or run. The report names the layer that added each finding.
+
 **Review contracts.** Add `--contracts ./contracts` (DOCX, PDF, text) to flag clauses that lock you into
 quantum-vulnerable cryptography. The results are a triage aid for Legal, not legal advice.
 

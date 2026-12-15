@@ -10,6 +10,7 @@ import { redactKeepLines } from "./redact.ts";
 import type { Dependency } from "./deps/parse.ts";
 import type { Finding, ScanResult } from "./types.ts";
 import { walk } from "./walk.ts";
+import { looksLikeImage, scanImage } from "./image/index.ts";
 
 hooks.k8sCert ??= k8sCertFromBase64;
 
@@ -25,6 +26,7 @@ export { sortFindings };
 
 export function scan(root: string, opts: ScanOptions = {}): ScanResult {
   const abs = resolve(root);
+  if (looksLikeImage(abs)) return scanImage(abs, { scanText }, opts);
   let scanned = 0, skipped = 0;
   const findings: Finding[] = [];
   const dependencies: Dependency[] = [];
