@@ -323,6 +323,32 @@ const TLS_FILE = /\.(conf|cnf|cfg|config|include|vhost|j2|tmpl|template)$|(^|\/)
 const SSH_FILE = /(^|\/)(sshd?_config)(\.d\/.*)?$|(^|\/)sshd?_config[^/]*$|(^|\/)\.ssh\/config$/i;
 const VPN_FILE = /\.(ovpn|conf|secrets)$|(^|\/)(ipsec|swanctl|strongswan|libreswan|openvpn|wg\d*)[^/]*$/i;
 
+/** iOS App Transport Security (Info.plist): a per-domain exception that lowers the minimum TLS version, or ATS turned off. */
+function scanAts(file: string, lines: Line[]): F[] {
+  const out: F[] = [];
+  const D = "config/ios";
+  const valueAfter = (i: number) => {
+    for (let j = i; j < Math.min(lines.length, i + 3); j++) {
+      const m = lines[j].raw.slice(j === i ? lines[j].raw.indexOf("</key>") + 6 : 0).match(/<(string|true|false)\s*\/?>([^<]*)/);
+      if (m) return { l: lines[j], kind: m[1], text: m[2].trim() };
+    }
+    return undefined;
+  };
+  lines.forEach((l, i) => {
+    if (/<key>\s*NSExceptionMinimumTLSVersion\s*<\/key>/.test(l.raw)) {
+      const v = valueAfter(i);
+      const m = v?.text.match(/^TLSv(1)\.([0-3])$/);
+      if (v && m && (m[2] === "0" || m[2] === "1")) out.push(tlsVersions("ios.ats.min-tls", D, file, v.l, [`TLSv1.${m[2]}`]));
+    } else if (/<key>\s*NSAllowsArbitraryLoads\s*<\/key>/.test(l.raw)) {
+      const v = valueAfter(i);
+      if (v?.kind === "true") out.push(proto({ ruleId: "ios.ats.arbitrary-loads", detector: D, file, l: v.l, protocol: { type: "tls" }, qv: false, weak: true, confidence: "medium",
+        message: "App Transport Security is turned off for all connections, so the app may use plain HTTP or old TLS. This is separate from quantum risk.",
+        replacement: "Remove NSAllowsArbitraryLoads; add narrow per-domain exceptions only where needed" }));
+    }
+  });
+  return out;
+}
+
 export function scanConfig(file: string, text: string, redacted: string): F[] {
   const shown = redacted.split("\n");
   const lines: Line[] = text.split("\n").map((raw, i) => ({ n: i + 1, raw, shown: shown[i] ?? "" }));
@@ -332,6 +358,7 @@ export function scanConfig(file: string, text: string, redacted: string): F[] {
   if (VPN_FILE.test(file)) out.push(...scanVpn(file, lines, text));
   if (/\.(tf|ya?ml|json|template)$/i.test(file)) out.push(...scanIac(file, lines, text));
   out.push(...scanK8s(file, lines, text));
+  if (/\.plist$/i.test(file) && /NSAppTransportSecurity/.test(text)) out.push(...scanAts(file, lines));
   if (/\.ya?ml$/i.test(file) && /ssl-(protocols|ciphers|ecdh-curve)/.test(text)) out.push(...scanIngressNginx(file, lines));
   return out;
 }

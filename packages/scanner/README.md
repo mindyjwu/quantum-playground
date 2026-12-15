@@ -92,7 +92,11 @@ npm run qsafe -- portfolio --repos repos.txt --sector bank # many repositories, 
 | Area | Covered |
 |---|---|
 | **Python** | `cryptography`, PyCryptodome, `hashlib`, `hmac`, PyNaCl, paramiko, `ssl`, PyJWT |
-| **Java / Kotlin** | JCA: `KeyPairGenerator`, `Signature`, `Cipher`, `KeyAgreement`, `MessageDigest`, `Mac`, `SSLContext`; BouncyCastle PQC; JJWT |
+| **Java / Kotlin** | JCA: `KeyPairGenerator`, `Signature`, `Cipher`, `KeyAgreement`, `KeyGenerator`, `MessageDigest`, `Mac`, `SSLContext`; BouncyCastle PQC; JJWT |
+| **Android** | Android Keystore: `KeyProperties.KEY_ALGORITHM_RSA`/`_EC` with the key size or curve from `KeyGenParameterSpec`, weak `DIGEST_MD5`/`DIGEST_SHA1`, `BLOCK_MODE_ECB` |
+| **Swift** | CryptoKit (`P256`/`P384`/`P521`, `Curve25519`, `Insecure.MD5`/`SHA1`, `HMAC<â€¦>`, `SHA256`â€¦, `AES.GCM`, `ChaChaPoly`, and the post-quantum `MLKEM768`/`MLKEM1024`, `MLDSA65`/`MLDSA87`, X-Wing hybrid), the Security framework (`SecKey` key types and sizes, `SecKeyAlgorithm`), CommonCrypto, Network framework TLS versions |
+| **Objective-C** | CommonCrypto (`CC_MD5`/`CC_SHA1`, `CCHmac`, `kCCAlgorithmDES`/`3DES`/`RC4`, `kCCOptionECBMode`), the Security framework, `kTLSProtocolâ€¦`, and the OpenSSL C rules |
+| **Dart / Flutter** | `package:crypto` hashes and HMAC, PointyCastle (RSA and EC keys, `Signer`, ciphers, digests), `package:cryptography`, `package:encrypt` (AES modes, RSA), dart_jsonwebtoken |
 | **JS / TS** | Node `crypto`, WebCrypto, jsonwebtoken, node-forge, TLS options |
 | **Go** | `crypto/*` (rsa, ecdsa, ecdh, ed25519, dsa, des, rc4, md5, sha1, mlkem), `crypto/tls` versions and curves, golang-jwt |
 | **C# / .NET** | `RSA`, `ECDsa`, `ECDiffieHellman`, `DSA`, hashes, legacy ciphers, `SslProtocols`, `MLKem`/`MLDsa`, JWT |
@@ -100,6 +104,7 @@ npm run qsafe -- portfolio --repos repos.txt --sector bank # many repositories, 
 | **C / C++** | OpenSSL (`EVP_PKEY` keygen incl. ML-KEM/ML-DSA by name, legacy `RSA_`/`EC_KEY_`/`DH_`/`DSA_` APIs, digests, ciphers, TLS versions and groups), libsodium |
 | **PHP** | OpenSSL extension (`openssl_pkey_new`, `openssl_sign`, `openssl_encrypt`), `md5`/`sha1`/`hash`/`hash_hmac`, phpseclib, sodium, firebase/php-jwt, stream and cURL TLS versions |
 | **Ruby** | `OpenSSL::PKey` (RSA, EC, DSA, DH, `generate_key`), signing calls (`sign`, `sign_pss`, `dsa_sign_asn1`), `Digest`, `OpenSSL::HMAC`, `OpenSSL::Cipher`, TLS versions, RbNaCl, ruby-jwt |
+| **iOS App Transport Security** | `Info.plist`: exception domains with `NSExceptionMinimumTLSVersion` below TLS 1.2, and `NSAllowsArbitraryLoads` |
 | **TLS servers** | nginx, Apache, OpenSSL config: protocols, cipher strings, key-exchange groups (hybrid ML-KEM detected), DH params |
 | **SSH** | `sshd_config`/`ssh_config` (KEX incl. `mlkem768x25519`, host keys, ciphers, MACs), `authorized_keys`, `known_hosts`, `*.pub` |
 | **X.509** | PEM/DER certificates: key type and size, signature algorithm (read from the certificate's own OID), expiry past 2030 |
@@ -195,6 +200,7 @@ Libraries: Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 nee
 | Rust, Go | `Cargo.lock`; `go.mod` (`toolchain`, else the `go` directive, and `require`) |
 | Java | `pom.xml` (with `${properties}` and `maven.compiler.release`), `build.gradle(.kts)` (including toolchains), `gradle.lockfile` |
 | Ruby, PHP, .NET | `Gemfile.lock`, `Gemfile`; `composer.lock`, `composer.json`; `*.csproj`, `Directory.Packages.props`, `packages.lock.json` (`TargetFramework` gives the .NET version) |
+| Dart / Flutter, Swift | `pubspec.lock`, `pubspec.yaml`; `Package.resolved` (v1 to v3), `Package.swift` (packages are named by repository, e.g. `github.com/apple/swift-crypto`) |
 
 Each library gets one status: **Ready**, **Partly ready** (some capabilities need a newer version), **Upgrade
 needed** (with the version for each capability), **No post-quantum support** (with what to use instead),
@@ -202,7 +208,7 @@ needed** (with the version for each capability), **No post-quantum support** (wi
 folder; across folders the oldest version counts. When the version comes from a constraint (`>=3.4`) or a build
 target (`maven.compiler.release`), the report says so: the version you run may be newer.
 
-**The catalogue** (`src/deps/catalog.ts`) has 27 libraries and runtimes. Every entry was checked on 11 Dec 2026
+**The catalogue** (`src/deps/catalog.ts`) has 31 libraries and runtimes. Every entry was checked on 11 Dec 2026 (the Swift and Dart ones on 15 Dec 2026)
 against a primary source (release notes, changelog, the library's source or the published package) and links it.
 Some of what that turned up:
 
@@ -750,6 +756,35 @@ Same caveat as above: fixture and rules were written together. What the process 
 - **45 held-out checks** in `tests/languages.test.ts`, in wordings the fixture doesn't use. Writing them exposed one more: the digest passed to Ruby's `OpenSSL::HMAC` was also reported as a bare hash. With that fixed, all passed.
 - **The Helm unit tests** caught a real bug: values nested three levels deep weren't read.
 
+### On the mobile fixture (`fixtures/mobile`)
+
+A fictional banking app: Swift (CryptoKit, Keychain, Network framework), an Objective-C legacy module (CommonCrypto),
+`Info.plist`, Android Keystore code in Kotlin, and a Flutter client, with 33 hand-labelled findings
+(`fixtures/mobile.expected.json`). The labels were written before the first scan. Deliberate traps that must **not** be reported:
+- algorithm calls in Swift, Kotlin, Objective-C and Dart comments
+- a CryptoKit call inside a Swift `print("â€¦")` string, and PointyCastle and `md5.convert` calls inside a Dart `print` string
+- a `Telemetry.SHA256.hash(...)` call on the app's own type
+- a TLS 1.2 exception domain in `Info.plist` (only versions below 1.2 are reported)
+- a Dart file that calls `sha1.convert` without importing `package:crypto`
+
+| | Expected | Found | False positives | Misses | Precision | Recall |
+|---|---|---|---|---|---|---|
+| mobile | 33 | 33 | 0 | 0 | 100% | 100% |
+
+What the first scan caught: two misses and one false positive, all fixed in the rules, not the labels.
+- Flutter code usually imports with a prefix (`import '...' as cg;`), so `cg.Ed25519()` and `enc.AESMode.ecb` were missed.
+- A CryptoKit call quoted in a `print` string was reported. The mobile rules now skip matches that start inside a string literal.
+
+**28 held-out checks** in `tests/mobile.test.ts`, in wordings the fixture doesn't use, all passed. One held-out label
+was wrong: it marked `KeyGenerator.getInstance("HmacSHA1")` as weak today, but HMAC-SHA-1 is not broken by SHA-1
+collisions, and the scanner treats it as quantum-safe in every language. The label was corrected, not the rule.
+
+The library facts were checked in the libraries' own source: swift-crypto has `MLKEM768`, `MLKEM1024`, `MLDSA65`,
+`MLDSA87` and X-Wing from tag 4.0.0 (absent at 3.15.1). PointyCastle 4.0.0, `cryptography` 2.9.0 and
+dart_jsonwebtoken 3.4.1 have no ML-KEM or ML-DSA. On Apple platforms swift-crypto uses CryptoKit, so the OS
+version matters too; we could not check Apple's availability notes, so the report says to check them rather than
+naming an iOS version.
+
 ### On public repositories (manually reviewed, 11 Dec 2026)
 
 | Repository (commit) | Findings in library code | Reviewed by hand |
@@ -787,7 +822,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 ## Known limitations
 
 - **Line-based rules, not a parser:**
-  - Code quoted inside a string (e.g. a template string containing `createHash('md5')`) is still reported.
+  - Code quoted inside a string (e.g. a template string containing `createHash('md5')`) is still reported, except by the Swift, Apple, Dart and Android rules, which skip matches that start inside a string. The flip side: a call inside Swift or Kotlin string interpolation (`"\(P256.Signing.PrivateKey())"`) is missed.
   - A key size set far from the call (more than about 8 lines away) is missed; the finding then shows "RSA" without a size.
 - **No data flow:** a hash used for a cache key looks the same as one used for a signature, unless the code says `usedforsecurity=False`.
 - **Hybrid context:** the classical half of a hybrid scheme in code is reported as quantum-vulnerable. In configs, hybrid groups are recognised.
@@ -798,14 +833,15 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - **Declared algorithms:** libraries that list algorithms in a table (`'RS256' => ['openssl', 'SHA256']`, ruby-jwt's ML-DSA table) rather than in calls aren't reported from the table; the calls that use them are.
 - **Helm:** only `.Values` references are rendered, from the chart's own `values.yaml`. `include`, `tpl`, `.Release`, subchart values and `--set` overrides are not; a cert-manager algorithm we can't resolve is reported at low confidence as cert-manager's default (RSA-2048).
 - **Live servers:** only the ones you list, from where QSafe runs. See [Live servers](#live-servers-qsafe-probe).
-- **Not covered yet:** Swift, Objective-C, Dart and Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
+- **Mobile:** iOS keys created in the Secure Enclave or through a Keychain query are reported from the key type and algorithm constants, not from what the device does at run time. Kotlin Multiplatform, React Native and Xamarin crypto libraries are not covered; their Swift, Kotlin or JS code is. `.xcodeproj` build settings are not read.
+- **Not covered yet:** Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
 - **Contracts:** see the limits in [Contracts](#contracts).
 - **Fixes in Helm templates:** a value set through a template (`{{ .Values.x }}`) gets no fix, even when the value
   comes from `values.yaml`. Values written directly in `values.yaml` do.
 
 ## Tests
 
-`npm test` runs 452 tests:
+`npm test` runs 492 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -817,7 +853,8 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction
-- the full-fixture evaluation, for code (the demo bank and the polyglot fixture) and for contracts
+- the full-fixture evaluation, for code (the demo bank, the polyglot fixture and the mobile fixture) and for contracts
+- mobile (`tests/mobile.test.ts`): held-out checks for Swift, Objective-C, the Security framework, CommonCrypto, Android Keystore and Dart, comment and string traps, `Info.plist` App Transport Security, the pub and SwiftPM files (`pubspec.lock`, `pubspec.yaml`, `Package.resolved` v1 to v3, `Package.swift`), repository-URL normalisation, and swift-crypto readiness
 - held-out checks for Rust, C/C++, PHP and Ruby, and Helm rendering: nested values, template defaults, unresolved values, credentials never rendered into Secrets, and the same results in the browser
 - contract extraction (DOCX, two PDF producers, a scanned PDF, broken files, a zip bomb), clause rules on held-out sentences, owners from notices clauses, and contract text kept away from the AI and the CBOM
 - CBOM validation against the official CycloneDX 1.7 JSON schema (`schema/`, downloaded from cyclonedx.org)

@@ -1,0 +1,203 @@
+{
+ "$comment": "Every code and config finding QSafe should report on fixtures/mobile (Swift/CryptoKit, Objective-C/CommonCrypto, the Security framework, Info.plist, Android Keystore in Kotlin, Flutter/Dart), labelled by hand before the first scan. Comments, string literals, a Telemetry.SHA256 type, a TLS 1.2 ATS exception and a Dart file with sha1 but no package:crypto import are deliberate negatives and must NOT appear here. Dependency findings are checked separately in tests.",
+ "expected": [
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 7,
+   "ruleId": "swift.cryptokit.ecc",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 8,
+   "ruleId": "swift.cryptokit.curve25519",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 11,
+   "ruleId": "swift.cryptokit.insecure",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 16,
+   "ruleId": "swift.cryptokit.hmac",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 20,
+   "ruleId": "swift.cryptokit.hash",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 24,
+   "ruleId": "swift.cryptokit.aead",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 34,
+   "ruleId": "swift.cryptokit.pqc",
+   "risk": "hybrid"
+  },
+  {
+   "file": "ios/BankApp/Crypto/SessionKeys.swift",
+   "line": 35,
+   "ruleId": "swift.cryptokit.pqc",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "ios/BankApp/Crypto/KeychainSigner.swift",
+   "line": 7,
+   "ruleId": "apple.seckey.type",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Crypto/KeychainSigner.swift",
+   "line": 17,
+   "ruleId": "apple.seckey.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Crypto/KeychainSigner.swift",
+   "line": 22,
+   "ruleId": "apple.seckey.type",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Crypto/KeychainSigner.swift",
+   "line": 30,
+   "ruleId": "apple.seckey.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/BankApp/Network/PinnedSession.swift",
+   "line": 7,
+   "ruleId": "apple.tls.version",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/BankApp/Network/PinnedSession.swift",
+   "line": 13,
+   "ruleId": "apple.tls.version",
+   "risk": "info"
+  },
+  {
+   "file": "ios/BankApp/Info.plist",
+   "line": 14,
+   "ruleId": "ios.ats.min-tls",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/LegacyKit/LegacyCrypto.m",
+   "line": 10,
+   "ruleId": "apple.commoncrypto.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/LegacyKit/LegacyCrypto.m",
+   "line": 17,
+   "ruleId": "apple.commoncrypto.cipher",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/LegacyKit/LegacyCrypto.m",
+   "line": 18,
+   "ruleId": "apple.commoncrypto.ecb",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "ios/LegacyKit/LegacyCrypto.m",
+   "line": 24,
+   "ruleId": "apple.seckey.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "ios/LegacyKit/LegacyCrypto.m",
+   "line": 28,
+   "ruleId": "apple.tls.version",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 13,
+   "ruleId": "android.kpg",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 17,
+   "ruleId": "android.digest",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 24,
+   "ruleId": "android.kpg",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 34,
+   "ruleId": "java.keygenerator",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 36,
+   "ruleId": "java.cipher",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "android/app/src/main/java/com/acme/mobile/KeyStoreHelper.kt",
+   "line": 39,
+   "ruleId": "java.cipher",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 12,
+   "ruleId": "dart.crypto.hash",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 14,
+   "ruleId": "dart.crypto.hash",
+   "risk": "quantum-safe"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 18,
+   "ruleId": "dart.pointycastle.rsa",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 22,
+   "ruleId": "dart.pointycastle.signer",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 24,
+   "ruleId": "dart.cryptography.curve25519",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 26,
+   "ruleId": "dart.encrypt.aes",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "flutter/lib/crypto/token_service.dart",
+   "line": 29,
+   "ruleId": "dart.jwt",
+   "risk": "quantum-vulnerable"
+  }
+ ]
+}
