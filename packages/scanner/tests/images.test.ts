@@ -281,7 +281,7 @@ describe("binaries and installed packages", () => {
     execFileSync("go", ["build", "-o", "hello", "."], { cwd: d, env: { ...process.env, GOFLAGS: "-mod=mod", CGO_ENABLED: "0" }, stdio: "ignore" });
     const want = execFileSync("go", ["env", "GOVERSION"], { encoding: "utf8" }).trim().replace(/^go/, "");
     expect(goBuildInfo(readFileSync(join(d, "hello")))).toMatchObject({ goVersion: want, main: "example.com/hello" });
-  });
+  }, 120_000); // a cold Go build cache compiles the runtime first: ~9 s on CI runners
 
   it("reads Python dist-info, node_modules, JDK release files and Java archives", () => {
     expect(pythonPackage("x/site-packages/PyJWT-2.8.0.dist-info/METADATA", "Metadata-Version: 2.1\nName: PyJWT\nVersion: 2.8.0\n\nVersion: 9.9.9 in the description\n")).toMatchObject([{ ecosystem: "pypi", name: "pyjwt", version: "2.8.0", line: 3 }]);
