@@ -1,0 +1,15 @@
+name: acme_wallet
+description: Fictional Flutter wallet for QSafe tests.
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.6
+  pointycastle: ^3.9.1
+  cryptography: ^2.7.0
+  encrypt: ^5.0.3
+  dart_jsonwebtoken: ^2.14.0

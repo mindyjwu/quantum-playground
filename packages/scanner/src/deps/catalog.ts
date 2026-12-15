@@ -35,6 +35,7 @@ export interface LibraryEntry {
 }
 
 const CHECKED = "2026-12-11";
+const CHECKED_M19 = "2026-12-15";
 
 export const LIBRARIES: LibraryEntry[] = [
   // ---------- runtimes ----------
@@ -228,6 +229,32 @@ export const LIBRARIES: LibraryEntry[] = [
     ecosystem: "composer", names: ["firebase/php-jwt"], display: "firebase/php-jwt", caps: [],
     alternative: "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it",
     latestChecked: "7.3.0", source: "https://github.com/firebase/php-jwt/blob/main/CHANGELOG.md", checked: CHECKED,
+  },
+  // ---------- Swift (SwiftPM) and Dart (pub); checked for M19 ----------
+  {
+    ecosystem: "swiftpm", names: ["github.com/apple/swift-crypto"], display: "swift-crypto",
+    caps: [
+      { cap: "ML-KEM", since: "4.0.0", note: "MLKEM768 and MLKEM1024, plus the X-Wing hybrid (XWingMLKEM768X25519)" },
+      { cap: "ML-DSA", since: "4.0.0", note: "MLDSA65 and MLDSA87" },
+    ],
+    caution: "On Apple platforms swift-crypto re-exports CryptoKit, so these types also depend on the OS version the app targets; check Apple's availability notes for MLKEM768 and MLDSA65 before relying on them.",
+    latestChecked: "5.2.0",
+    source: "https://github.com/apple/swift-crypto/blob/4.0.0/Sources/Crypto/KEM/MLKEM.swift", checked: CHECKED_M19,
+  },
+  {
+    ecosystem: "pub", names: ["pointycastle"], display: "PointyCastle", caps: [],
+    alternative: "no maintained Dart package we checked has ML-KEM or ML-DSA yet: do the post-quantum step on the server, or through platform code (swift-crypto on iOS, a JCA provider such as Bouncy Castle on Android)",
+    latestChecked: "4.0.0", source: "https://github.com/bcgit/pc-dart", checked: CHECKED_M19,
+  },
+  {
+    ecosystem: "pub", names: ["cryptography"], display: "cryptography (Dart)", caps: [],
+    alternative: "no maintained Dart package we checked has ML-KEM or ML-DSA yet: do the post-quantum step on the server, or through platform code (swift-crypto on iOS, a JCA provider such as Bouncy Castle on Android)",
+    latestChecked: "2.9.0", source: "https://github.com/dint-dev/cryptography", checked: CHECKED_M19,
+  },
+  {
+    ecosystem: "pub", names: ["dart_jsonwebtoken"], display: "dart_jsonwebtoken", caps: [],
+    alternative: "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it",
+    latestChecked: "3.4.1", source: "https://github.com/jonasroussel/dart_jsonwebtoken", checked: CHECKED_M19,
   },
 ];
 

@@ -3,7 +3,7 @@ import { snippet } from "../redact.ts";
 import type { Algo, Confidence, Finding } from "../types.ts";
 import { stripComments } from "./strip.ts";
 
-export type Lang = "python" | "java" | "js" | "go" | "csharp" | "rust" | "c" | "php" | "ruby";
+export type Lang = "python" | "java" | "js" | "go" | "csharp" | "rust" | "c" | "php" | "ruby" | "swift" | "objc" | "dart";
 
 export function langOf(path: string): Lang | null {
   const ext = path.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
@@ -17,6 +17,9 @@ export function langOf(path: string): Lang | null {
     case "c": case "h": case "cc": case "cpp": case "cxx": case "hpp": case "hh": case "hxx": return "c";
     case "php": return "php";
     case "rb": case "rake": return "ruby";
+    case "swift": return "swift";
+    case "m": case "mm": return "objc";
+    case "dart": return "dart";
     default: return null;
   }
 }
@@ -52,7 +55,7 @@ const keySize = (ctx: Ctx, re: RegExp, n = 8) => num(ctx.near(re, n)?.[1]);
 
 function javaKpg(alg: string, ctx: Ctx): Algo | null {
   const a = alg.toUpperCase();
-  const size = keySize(ctx, /\.initialize\s*\(\s*(\d{3,5})|KeyGenParameterSpec\s*\(\s*(\d{3,5})/);
+  const size = keySize(ctx, /\.initialize\s*\(\s*(\d{3,5})|KeyGenParameterSpec\s*\(\s*(\d{3,5})|\.setKeySize\s*\(\s*(\d{3,5})/);
   if (a === "RSA") return A.rsa(size ?? keySize(ctx, /RSAKeyGenParameterSpec\s*\(\s*(\d{3,5})/));
   if (a === "EC") return A.ec(curve(ctx.near(/ECGenParameterSpec\s*\(\s*"([\w-]+)"/)?.[1]) ?? (size === 256 ? "nist/P-256" : size === 384 ? "nist/P-384" : undefined));
   if (a === "DSA") return A.dsa(size);
@@ -247,8 +250,8 @@ export const CODE_RULES: Rule[] = [
   { id: "rust.jwt", langs: ["rust"], re: /\bAlgorithm::(RS|PS|ES)(256|384|512)\b/g, requires: /\bjsonwebtoken\b/, algo: (m) => jwt(m[1], m[2]) },
 
   // ---------- C / C++ (OpenSSL, libsodium) ----------
-  { id: "c.openssl.rsa", langs: ["c"], re: /\bRSA_generate_key(_ex)?\s*\(([^)\n]*)/g, algo: (m) => A.rsa(num((m[1] ? m[2].split(",")[1] : m[2].split(",")[0])?.trim().match(/^(\d{3,5})$/)?.[1])) },
-  { id: "c.openssl.evp", langs: ["c"], re: /\bEVP_PKEY_(?:CTX_new_id\s*\(\s*|Q_keygen\s*\([^,\n]*,[^,\n]*,\s*)EVP_PKEY_(RSA|RSA_PSS|EC|DSA|DH|ED25519|ED448|X25519|X448)\b|\bEVP_PKEY_(?:Q_keygen\s*\([^,\n]*,[^,\n]*,\s*|CTX_new_from_name\s*\([^,\n]*,\s*)"([\w-]+)"/g, algo: (m, c) => {
+  { id: "c.openssl.rsa", langs: ["c", "objc"], re: /\bRSA_generate_key(_ex)?\s*\(([^)\n]*)/g, algo: (m) => A.rsa(num((m[1] ? m[2].split(",")[1] : m[2].split(",")[0])?.trim().match(/^(\d{3,5})$/)?.[1])) },
+  { id: "c.openssl.evp", langs: ["c", "objc"], re: /\bEVP_PKEY_(?:CTX_new_id\s*\(\s*|Q_keygen\s*\([^,\n]*,[^,\n]*,\s*)EVP_PKEY_(RSA|RSA_PSS|EC|DSA|DH|ED25519|ED448|X25519|X448)\b|\bEVP_PKEY_(?:Q_keygen\s*\([^,\n]*,[^,\n]*,\s*|CTX_new_from_name\s*\([^,\n]*,\s*)"([\w-]+)"/g, algo: (m, c) => {
     const t = (m[1] ?? m[2]).toUpperCase().replace(/_/g, "-");
     if (t.startsWith("RSA")) return A.rsa(keySize(c, /set_rsa_keygen_bits\s*\([^,\n]+,\s*(\d{3,5})|"RSA"\s*,\s*\(size_t\)\s*(\d{3,5})|"RSA"\s*,\s*(\d{3,5})/, 6));
     if (t === "EC") return A.ec(curve(c.near(/NID_(?:X9_62_)?(\w+)|"(P-\d{3}|prime256v1|secp\d{3}r1)"/, 6)?.[1]));
@@ -263,17 +266,17 @@ export const CODE_RULES: Rule[] = [
     if (t.startsWith("SLH-DSA")) return A.slhdsa();
     return null;
   } },
-  { id: "c.openssl.ec", langs: ["c"], re: /\bEC_KEY_new_by_curve_name\s*\(\s*NID_(?:X9_62_)?(\w+)/g, algo: (m) => A.ec(curve(m[1])) },
-  { id: "c.openssl.ecdsa", langs: ["c"], re: /\bECDSA_(?:do_)?(?:sign|verify)\s*\(/g, algo: () => A.ecdsa() },
-  { id: "c.openssl.ecdh", langs: ["c"], re: /\bECDH_compute_key\s*\(/g, algo: () => A.ecdh() },
-  { id: "c.openssl.dh", langs: ["c"], re: /\bDH_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dh(num(m[1])) },
-  { id: "c.openssl.dsa", langs: ["c"], re: /\bDSA_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dsa(num(m[1])) },
-  { id: "c.openssl.rsa.use", langs: ["c"], re: /\bRSA_(public_encrypt|private_decrypt|sign|verify)\s*\(/g, algo: (m) => (/sign|verify/.test(m[1]) ? A.rsaSig() : A.rsa()), confidence: "medium" },
-  { id: "c.openssl.digest", langs: ["c"], re: /\bEVP_(md5|sha1|sha224|sha256|sha384|sha512)\s*\(\s*\)|\b(MD5|SHA1)(?:_Init)?\s*\(/g, algo: (m) => A.hash(m[1] ?? m[2]) },
-  { id: "c.openssl.cipher", langs: ["c"], re: /\bEVP_(des_ede3_cbc|des_ede3|des_cbc|des_ecb|rc4|bf_cbc|bf_ecb|aes_(?:128|192|256)_ecb)\s*\(\s*\)/g, algo: (m) => cipher(m[1].replace(/_/g, "-")) },
-  { id: "c.openssl.tls", langs: ["c"], re: /\b(SSLv3|TLSv1|TLSv1_1|TLSv1_2)_(?:client_|server_)?method\s*\(|\bSSL_CTX_set_(?:min|max)_proto_version\s*\([^,\n]+,\s*(SSL3|TLS1|TLS1_1|TLS1_2|TLS1_3)_VERSION/g, algo: (m) => (m[1] ? tls(m[1]) : tlsConst(m[2])), asset: "protocol" },
-  { id: "c.openssl.groups", langs: ["c"], re: /\bSSL(?:_CTX)?_set1_(?:groups|curves)_list\s*\([^,\n]+,\s*"([^"]+)"/g, algo: (m) => (/mlkem/i.test(m[1]) ? A.hybridKem(m[1].split(":").find((g) => /mlkem/i.test(g))!) : A.ecdh(curve(m[1].split(":")[0]))) },
-  { id: "c.sodium", langs: ["c"], re: /\bcrypto_(sign(?:_ed25519)?_(?:keypair|seed_keypair|detached)|box_(?:keypair|easy)|kx_keypair|scalarmult(?:_curve25519)?)\s*\(/g, algo: (m) => (m[1].startsWith("sign") ? A.ed25519() : A.x25519()) },
+  { id: "c.openssl.ec", langs: ["c", "objc"], re: /\bEC_KEY_new_by_curve_name\s*\(\s*NID_(?:X9_62_)?(\w+)/g, algo: (m) => A.ec(curve(m[1])) },
+  { id: "c.openssl.ecdsa", langs: ["c", "objc"], re: /\bECDSA_(?:do_)?(?:sign|verify)\s*\(/g, algo: () => A.ecdsa() },
+  { id: "c.openssl.ecdh", langs: ["c", "objc"], re: /\bECDH_compute_key\s*\(/g, algo: () => A.ecdh() },
+  { id: "c.openssl.dh", langs: ["c", "objc"], re: /\bDH_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dh(num(m[1])) },
+  { id: "c.openssl.dsa", langs: ["c", "objc"], re: /\bDSA_generate_parameters(?:_ex)?\s*\(\s*(?:[^,\n]+,\s*)?(\d{3,5})?/g, algo: (m) => A.dsa(num(m[1])) },
+  { id: "c.openssl.rsa.use", langs: ["c", "objc"], re: /\bRSA_(public_encrypt|private_decrypt|sign|verify)\s*\(/g, algo: (m) => (/sign|verify/.test(m[1]) ? A.rsaSig() : A.rsa()), confidence: "medium" },
+  { id: "c.openssl.digest", langs: ["c", "objc"], re: /\bEVP_(md5|sha1|sha224|sha256|sha384|sha512)\s*\(\s*\)|\b(MD5|SHA1)(?:_Init)?\s*\(/g, algo: (m) => A.hash(m[1] ?? m[2]) },
+  { id: "c.openssl.cipher", langs: ["c", "objc"], re: /\bEVP_(des_ede3_cbc|des_ede3|des_cbc|des_ecb|rc4|bf_cbc|bf_ecb|aes_(?:128|192|256)_ecb)\s*\(\s*\)/g, algo: (m) => cipher(m[1].replace(/_/g, "-")) },
+  { id: "c.openssl.tls", langs: ["c", "objc"], re: /\b(SSLv3|TLSv1|TLSv1_1|TLSv1_2)_(?:client_|server_)?method\s*\(|\bSSL_CTX_set_(?:min|max)_proto_version\s*\([^,\n]+,\s*(SSL3|TLS1|TLS1_1|TLS1_2|TLS1_3)_VERSION/g, algo: (m) => (m[1] ? tls(m[1]) : tlsConst(m[2])), asset: "protocol" },
+  { id: "c.openssl.groups", langs: ["c", "objc"], re: /\bSSL(?:_CTX)?_set1_(?:groups|curves)_list\s*\([^,\n]+,\s*"([^"]+)"/g, algo: (m) => (/mlkem/i.test(m[1]) ? A.hybridKem(m[1].split(":").find((g) => /mlkem/i.test(g))!) : A.ecdh(curve(m[1].split(":")[0]))) },
+  { id: "c.sodium", langs: ["c", "objc"], re: /\bcrypto_(sign(?:_ed25519)?_(?:keypair|seed_keypair|detached)|box_(?:keypair|easy)|kx_keypair|scalarmult(?:_curve25519)?)\s*\(/g, algo: (m) => (m[1].startsWith("sign") ? A.ed25519() : A.x25519()) },
 
   // ---------- PHP (OpenSSL extension, hash, phpseclib, sodium, firebase/php-jwt) ----------
   { id: "php.openssl.pkey", langs: ["php"], re: /\bopenssl_pkey_new\s*\(/g, algo: (_, c) => {
@@ -304,12 +307,77 @@ export const CODE_RULES: Rule[] = [
   { id: "rb.cipher", langs: ["ruby"], re: /\bOpenSSL::Cipher(?:::Cipher)?\.new\s*\(\s*["']([\w-]+)["']/g, algo: (m) => cipher(m[1]) },
   { id: "rb.tls", langs: ["ruby"], re: /\b(?:ssl_version|min_version|max_version)\s*=\s*:?["']?(SSLv3|TLSv1_1|TLSv1_2|TLSv1)\b|\bOpenSSL::SSL::(SSL3|TLS1|TLS1_1|TLS1_2|TLS1_3)_VERSION\b/g, algo: (m) => (m[1] ? tls(m[1]) : tlsConst(m[2])), asset: "protocol" },
   { id: "rb.jwt", langs: ["ruby"], re: /\bJWT\.(?:encode|decode)\s*\([^\n]*?["'](RS|PS|ES)(256|384|512)["']/g, algo: (m) => jwt(m[1], m[2]) },
+
+  // ---------- Android Keystore (Java and Kotlin) ----------
+  { id: "android.kpg", langs: ["java"], re: /KeyPairGenerator\.getInstance\s*\(\s*KeyProperties\.KEY_ALGORITHM_(RSA|EC)\b/g, algo: (m, c) => javaKpg(m[1], c) },
+  { id: "android.digest", langs: ["java"], re: /\bKeyProperties\.DIGEST_(MD5|SHA1)\b/g, algo: (m) => A.hash(m[1]), confidence: "medium", message: "A key in Android Keystore is allowed to use this weak digest." },
+  { id: "android.ecb", langs: ["java"], re: /\bKeyProperties\.BLOCK_MODE_ECB\b/g, algo: () => A.aes(undefined, "ecb") },
+  { id: "java.keygenerator", langs: ["java"], re: /\bKeyGenerator\.getInstance\s*\(\s*(?:"(DESede|DES|Blowfish|RC4|ARCFOUR|HmacMD5|HmacSHA1)"|KeyProperties\.KEY_ALGORITHM_(3DES|HMAC_SHA1))/g, algo: (m) => { const a = (m[1] ?? m[2]).toUpperCase(); return a === "DESEDE" || a === "3DES" ? A.tdes() : a === "DES" ? A.des() : a === "BLOWFISH" ? A.blowfish() : a === "RC4" || a === "ARCFOUR" ? A.rc4() : A.hmac(a.replace(/^HMAC_?/, "")); } },
+
+  // ---------- Apple: CryptoKit / swift-crypto (Swift) ----------
+  { id: "swift.cryptokit.ecc", langs: ["swift"], re: /\b(P256|P384|P521)\.(Signing|KeyAgreement)\.(?:PrivateKey|PublicKey)\s*\(/g, algo: (m) => { const c = `nist/P-${m[1].slice(1)}`; return m[2] === "Signing" ? A.ecdsa(c) : A.ecdh(c); } },
+  { id: "swift.cryptokit.curve25519", langs: ["swift"], re: /\bCurve25519\.(Signing|KeyAgreement)\.(?:PrivateKey|PublicKey)\s*\(/g, algo: (m) => (m[1] === "Signing" ? A.ed25519() : A.x25519()) },
+  { id: "swift.cryptokit.pqc", langs: ["swift"], re: /\b(MLKEM768|MLKEM1024|MLDSA65|MLDSA87|XWingMLKEM768X25519)\.(?:PrivateKey|PublicKey|OneTimePrivateKey)\b/g, algo: (m) => (m[1].startsWith("XWing") ? A.hybridKem("X-Wing (ML-KEM-768 + X25519)") : m[1].startsWith("MLKEM") ? A.mlkem(num(m[1].slice(5))) : A.mldsa(num(m[1].slice(5)))) },
+  { id: "swift.cryptokit.hmac", langs: ["swift"], re: /\bHMAC\s*<\s*(?:Insecure\.)?(MD5|SHA1|SHA256|SHA384|SHA512)\s*>/g, algo: (m) => A.hmac(m[1]) },
+  { id: "swift.cryptokit.insecure", langs: ["swift"], re: /(?<!HMAC\s*<\s*)\bInsecure\.(MD5|SHA1)\b/g, algo: (m) => A.hash(m[1]) },
+  { id: "swift.cryptokit.hash", langs: ["swift"], re: /(?<![\w.])(SHA256|SHA384|SHA512)\.hash\s*\(/g, algo: (m) => A.hash(m[1]) },
+  { id: "swift.cryptokit.aead", langs: ["swift"], re: /\b(AES\.GCM|ChaChaPoly)\.(?:seal|open)\s*\(/g, algo: (m) => (m[1] === "ChaChaPoly" ? A.chacha() : A.aes(undefined, "gcm")), confidence: "medium" },
+
+  // ---------- Apple: Security framework, CommonCrypto, Network (Swift, Objective-C, C headers) ----------
+  { id: "apple.seckey.type", langs: ["swift", "objc", "c"], re: /\bkSecAttrKeyType(RSA|ECSECPrimeRandom|EC)\b/g, algo: (m, c) => {
+    const bits = keySize(c, /kSecAttrKeySizeInBits[^\n]*?(\d{3,5})/, 6);
+    return m[1] === "RSA" ? A.rsa(bits) : A.ec(bits === 384 ? "nist/P-384" : bits === 521 ? "nist/P-521" : bits === 256 ? "nist/P-256" : undefined);
+  } },
+  { id: "apple.seckey.algorithm", langs: ["swift", "objc", "c"], re: /(?:\bkSecKeyAlgorithm|(?<![\w])\.)(RSA|ECDSA|ECDH)(Signature|Encryption|KeyExchange)(\w*)/gi, requires: /\bSecKey/, algo: (m) => {
+    const fam = m[1].toUpperCase(), kind = m[2].toLowerCase(), rest = m[3];
+    const h = rest.match(/SHA(\d+)/i)?.[1];
+    if (fam === "RSA" && kind === "signature") return A.rsaSig(h ? normHash(`SHA${h}`) : undefined, undefined, /PSS/i.test(rest) ? "pss" : "pkcs1v15");
+    if (fam === "RSA" && kind === "encryption") return { ...A.rsa(), padding: /OAEP/i.test(rest) ? "oaep" : /PKCS1/i.test(rest) ? "pkcs1v15" : "none" };
+    if (fam === "ECDSA" && kind === "signature") return A.ecdsa(undefined, h ? normHash(`SHA${h}`) : undefined);
+    if (fam === "ECDH" && kind === "keyexchange") return A.ecdh();
+    return null;
+  } },
+  { id: "apple.commoncrypto.hash", langs: ["swift", "objc", "c"], re: /\bCC_(MD5|SHA1|SHA224|SHA256|SHA384|SHA512)(?:_Init)?\s*\(/g, algo: (m) => A.hash(m[1]) },
+  { id: "apple.commoncrypto.hmac", langs: ["swift", "objc", "c"], re: /\bkCCHmacAlg(MD5|SHA1|SHA224|SHA256|SHA384|SHA512)\b/g, algo: (m) => A.hmac(m[1]) },
+  { id: "apple.commoncrypto.cipher", langs: ["swift", "objc", "c"], re: /\bkCCAlgorithm(3DES|DES|RC4|RC2|Blowfish|CAST)\b/g, algo: (m) => (m[1] === "3DES" ? A.tdes() : m[1] === "DES" ? A.des() : m[1] === "RC4" ? A.rc4() : m[1] === "Blowfish" ? A.blowfish() : A.other(m[1], "block-cipher")) },
+  { id: "apple.commoncrypto.ecb", langs: ["swift", "objc", "c"], re: /\bkCCOptionECBMode\b/g, algo: () => A.aes(undefined, "ecb") },
+  { id: "apple.tls.version", langs: ["swift", "objc", "c"], re: /(?:\btls_protocol_version_t\.|\btls_protocol_version_|(?<![\w])\.)(TLSv1[0-3])\b|\bkTLSProtocol(1|11|12|13)\b|\bkSSLProtocol(2|3)\b/g, algo: (m) => (m[1] ? tls(m[1]) : m[2] ? tls(m[2]) : tls(`SSLv${m[3]}`)), asset: "protocol" },
+
+  // ---------- Dart / Flutter (crypto, pointycastle, cryptography, encrypt, dart_jsonwebtoken) ----------
+  { id: "dart.crypto.hash", langs: ["dart"], re: /(?<![\w.])(md5|sha1|sha224|sha256|sha384|sha512)\.(?:convert|startChunkedConversion|bind)\s*\(/g, requires: /package:crypto\//, algo: (m) => A.hash(m[1]) },
+  { id: "dart.crypto.hmac", langs: ["dart"], re: /\bHmac\s*\(\s*(md5|sha1|sha224|sha256|sha384|sha512)\s*,/g, requires: /package:crypto\//, algo: (m) => A.hmac(m[1]) },
+  { id: "dart.pointycastle.rsa", langs: ["dart"], re: /\bRSAKeyGeneratorParameters\s*\(\s*[^,\n]+,\s*(\d{3,5})?/g, algo: (m) => A.rsa(num(m[1])) },
+  { id: "dart.pointycastle.ec", langs: ["dart"], re: /\bECDomainParameters\s*\(\s*['"]([\w-]+)['"]|\bECCurve_(secp\d+[rk]1|prime256v1|brainpoolp\d+r1)\s*\(/g, algo: (m) => A.ec(curve(m[1] ?? m[2])) },
+  { id: "dart.pointycastle.signer", langs: ["dart"], re: /\bSigner\s*\(\s*['"]([\w-]+)\/(RSA|ECDSA|DET-ECDSA|PSS)['"]/g, algo: (m) => (m[2] === "RSA" ? A.rsaSig(normHash(m[1])) : m[2] === "PSS" ? A.rsaSig(normHash(m[1]), undefined, "pss") : A.ecdsa(undefined, normHash(m[1]))) },
+  { id: "dart.pointycastle.cipher", langs: ["dart"], re: /\b(?:Padded)?(?:BlockCipher|StreamCipher)\s*\(\s*['"]([\w-]+)(?:\/(\w+))?/g, algo: (m) => cipher(m[2] ? `${m[1]}/${m[2]}` : m[1]) },
+  { id: "dart.pointycastle.rsa.engine", langs: ["dart"], re: /\b(OAEPEncoding|PKCS1Encoding|RSAEngine)\s*\(/g, algo: (m) => ({ ...A.rsa(), padding: m[1] === "OAEPEncoding" ? "oaep" : m[1] === "PKCS1Encoding" ? "pkcs1v15" : undefined }), confidence: "medium" },
+  { id: "dart.pointycastle.digest", langs: ["dart"], re: /\bDigest\s*\(\s*['"](MD5|SHA-1|SHA-256|SHA-384|SHA-512)['"]|\b(MD5Digest|SHA1Digest)\s*\(/g, algo: (m) => A.hash(m[1] ?? m[2].replace("Digest", "")) },
+  { id: "dart.cryptography.curve25519", langs: ["dart"], re: /(?<![\w.])(?:\w+\.)?(Ed25519|X25519)\s*\(\s*\)/g, requires: /package:cryptography\//, algo: (m) => (m[1] === "Ed25519" ? A.ed25519() : A.x25519()) },
+  { id: "dart.cryptography.ecc", langs: ["dart"], re: /\b(Ecdsa|Ecdh)\.(p256|p384|p521)\s*\(\s*(?:(Sha\d+)\s*\(\s*\))?/g, requires: /package:cryptography\//, algo: (m) => { const c = `nist/P-${m[2].slice(1)}`; return m[1] === "Ecdsa" ? A.ecdsa(c, m[3] ? normHash(m[3]) : undefined) : A.ecdh(c); } },
+  { id: "dart.cryptography.rsa", langs: ["dart"], re: /\b(RsaPss|RsaSsaPkcs1v15)\s*\(\s*(?:(Sha\d+)\s*\(\s*\))?/g, requires: /package:cryptography\//, algo: (m) => A.rsaSig(m[2] ? normHash(m[2]) : undefined, undefined, m[1] === "RsaPss" ? "pss" : "pkcs1v15") },
+  { id: "dart.cryptography.hash", langs: ["dart"], re: /(?<![\w.])(Sha1)\s*\(\s*\)|\bHmac\.(sha1)\s*\(/g, requires: /package:cryptography\//, algo: (m) => (m[1] ? A.hash("sha1") : A.hmac("sha1")) },
+  { id: "dart.encrypt.aes", langs: ["dart"], re: /\bAES\s*\([^)\n]*\bmode\s*:\s*(?:\w+\.)?AESMode\.(ecb|cbc|gcm|ctr|cfb64|ofb64|sic)\b/g, requires: /package:encrypt\//, algo: (m) => A.aes(undefined, m[1] === "sic" ? "ctr" : m[1].replace(/64$/, "")) },
+  { id: "dart.encrypt.rsa", langs: ["dart"], re: /(?<![\w.])RSA\s*\(\s*(?:publicKey|privateKey)\s*:|\bRSASigner\s*\(\s*RSASignDigest\.(SHA1|SHA256)/g, requires: /package:encrypt\//, algo: (m) => (m[1] ? A.rsaSig(normHash(m[1])) : A.rsa()) },
+  { id: "dart.jwt", langs: ["dart"], re: /\bJWTAlgorithm\.(RS|PS|ES)(256|384|512)\b/g, algo: (m) => jwt(m[1], m[2]) },
 ];
 
 /** Algorithms that are one asset when they appear on the same line (e.g. ecdsa.GenerateKey(elliptic.P256())). */
 const FAMILY_GROUP: Record<string, string> = { EC: "ECC", ECDSA: "ECC", ECDH: "ECC" };
 
 /** Run the code rules for one file. `original` is the raw text (for line numbers and redacted snippets). */
+/** True when column `col` of `line` sits inside a "..." or '...' literal (backslash escapes honoured). */
+function inString(line: string, col: number): boolean {
+  let q = "";
+  for (let i = 0; i < col; i++) {
+    const c = line[i];
+    if (q) { if (c === "\\") i++; else if (c === q) q = ""; }
+    else if (c === '"' || c === "'") q = c;
+  }
+  return q !== "";
+}
+/** Rule families for platform APIs that are never called from inside a string, so a match in one is prose or a log line. */
+const CODE_ONLY = /^(swift|apple|dart|android)\./;
+
 export function scanCode(file: string, original: string, redacted: string): Omit<Finding, "id">[] {
   const lang = langOf(file);
   if (!lang) return [];
@@ -326,6 +394,7 @@ export function scanCode(file: string, original: string, redacted: string): Omit
     if (rule.requires && !rule.requires.test(stripped)) continue;
     for (const m of stripped.matchAll(rule.re)) {
       const li = lineAt(m.index!);
+      if (CODE_ONLY.test(rule.id) && inString(lines[li], m.index! - lineStarts[li])) continue;
       const ctx: Ctx = { near: (re, n = 8) => { for (let k = li; k <= Math.min(lines.length - 1, li + n); k++) { const r = lines[k].match(re); if (r) return r.slice(1).some((x) => x !== undefined) ? [r[0], ...r.slice(1).filter((x) => x !== undefined)] as unknown as RegExpMatchArray : r; } return null; } };
       const algo = rule.algo(m, ctx);
       if (!algo) continue;

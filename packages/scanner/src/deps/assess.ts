@@ -155,6 +155,8 @@ export function purlOf(l: Pick<LibraryStatus, "ecosystem" | "name" | "version" |
     case "gem": return `pkg:gem/${encodeURIComponent(l.name)}${v}`;
     case "composer": return `pkg:composer/${enc(l.name)}${v}`;
     case "nuget": return `pkg:nuget/${encodeURIComponent(l.name)}${v}`;
+    case "pub": return `pkg:pub/${encodeURIComponent(l.name)}${v}`;
+    case "swiftpm": return `pkg:swift/${enc(l.name)}${v}`;
     default: return undefined;
   }
 }

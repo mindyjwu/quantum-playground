@@ -3,11 +3,11 @@
 // Lockfiles give exact versions. Manifests give constraints; for those we keep the lowest version the constraint
 // allows, because that is the oldest version the project may really be running.
 
-export type Ecosystem = "npm" | "pypi" | "cargo" | "go" | "maven" | "gem" | "composer" | "nuget" | "runtime";
+export type Ecosystem = "npm" | "pypi" | "cargo" | "go" | "maven" | "gem" | "composer" | "nuget" | "pub" | "swiftpm" | "runtime";
 
 export interface Dependency {
   ecosystem: Ecosystem;
-  /** Package name as the ecosystem spells it. Runtimes: node, go, java, dotnet. */
+  /** Package name as the ecosystem spells it. SwiftPM: the repository, e.g. github.com/apple/swift-crypto. Runtimes: node, go, java, dotnet. */
   name: string;
   /** Exact version (lockfile, pin) or the lowest version a constraint allows. Undefined when nothing can be said. */
   version?: string;
@@ -352,6 +352,61 @@ const nugetLock: Parser = (file, text) => {
   return out;
 };
 
+// ---------- Dart / Flutter ----------
+const pubspecLock: Parser = (file, text) => {
+  const out: Dependency[] = [];
+  let inPackages = false, name: string | undefined, line = 0;
+  text.split("\n").forEach((l, i) => {
+    if (/^\S/.test(l)) { inPackages = /^packages:\s*$/.test(l); name = undefined; return; }
+    if (!inPackages) return;
+    const n = l.match(/^ {2}([A-Za-z_][\w]*):\s*$/);
+    if (n) { name = n[1]; line = i + 1; return; }
+    const v = name && l.match(/^ {4}version:\s*["']?([^"'\s]+)["']?\s*$/);
+    if (v && name) { out.push({ ecosystem: "pub", name, version: v[1], exact: true, file, line }); name = undefined; }
+  });
+  return out;
+};
+
+const pubspecYaml: Parser = (file, text) => {
+  const out: Dependency[] = [];
+  let inDeps = false;
+  text.split("\n").forEach((l, i) => {
+    if (/^\S/.test(l)) { inDeps = /^(dev_)?dependencies:\s*$/.test(l); return; }
+    const m = inDeps && l.match(/^ {2}([A-Za-z_]\w*):\s*(.*?)\s*(?:#.*)?$/);
+    if (!m || m[1] === "flutter" || m[1] === "flutter_test") return;
+    const c = m[2].replace(/^["']|["']$/g, "");
+    out.push(c && c !== "any" ? fromConstraint("pub", m[1], c, file, i + 1) : { ecosystem: "pub", name: m[1], exact: false, file, line: i + 1 });
+  });
+  return out;
+};
+
+// ---------- Swift Package Manager ----------
+/** github.com/apple/swift-crypto from https://github.com/apple/swift-crypto.git or git@github.com:apple/swift-crypto.git. */
+export const normalizeSwiftPackage = (url: string) =>
+  url.trim().toLowerCase().replace(/^[a-z+]+:\/\//, "").replace(/^[^@/]+@([^:/]+):/, "$1/").replace(/\/+$/, "").replace(/\.git$/, "");
+
+const packageResolved: Parser = (file, text) => {
+  const j = json(text);
+  const pins: any[] = j?.pins ?? j?.object?.pins ?? [];
+  return pins.flatMap((p: any) => {
+    const url = p?.location ?? p?.repositoryURL;
+    const version = p?.state?.version;
+    if (typeof url !== "string") return [];
+    const name = normalizeSwiftPackage(url);
+    const line = lineOf(text, url);
+    return [typeof version === "string" ? { ecosystem: "swiftpm" as const, name, version, exact: true, file, line } : { ecosystem: "swiftpm" as const, name, exact: false, file, line }];
+  });
+};
+
+const packageSwift: Parser = (file, text) => text.split("\n").flatMap((l, i): Dependency[] => {
+  const m = l.match(/\.package\s*\(\s*(?:name\s*:\s*"[^"]*"\s*,\s*)?url\s*:\s*"([^"]+)"\s*,\s*(?:from\s*:\s*"([^"]+)"|exact\s*:\s*"([^"]+)"|\.upToNextM(?:ajor|inor)\s*\(\s*from\s*:\s*"([^"]+)")?/);
+  if (!m) return [];
+  const name = normalizeSwiftPackage(m[1]);
+  if (m[3]) return [{ ecosystem: "swiftpm" as const, name, version: m[3], exact: true, constraint: `exact: ${m[3]}`, file, line: i + 1 }];
+  const from = m[2] ?? m[4];
+  return [from ? { ecosystem: "swiftpm" as const, name, version: from, exact: false, constraint: `from: ${from}`, file, line: i + 1 } : { ecosystem: "swiftpm" as const, name, exact: false, file, line: i + 1 }];
+});
+
 const PARSERS: [RegExp, Parser][] = [
   [/^package\.json$/, packageJson],
   [/^(package-lock|npm-shrinkwrap)\.json$/, packageLock],
@@ -373,6 +428,10 @@ const PARSERS: [RegExp, Parser][] = [
   [/^composer\.json$/, composerJson],
   [/\.(cs|fs|vb)proj$|^Directory\.Packages\.props$|^Directory\.Build\.props$/, csproj],
   [/^packages\.lock\.json$/, nugetLock],
+  [/^pubspec\.lock$/, pubspecLock],
+  [/^pubspec\.ya?ml$/, pubspecYaml],
+  [/^Package\.resolved$/, packageResolved],
+  [/^Package\.swift$/, packageSwift],
 ];
 
 export const isDependencyFile = (path: string) => PARSERS.some(([re]) => re.test(base(path)));
