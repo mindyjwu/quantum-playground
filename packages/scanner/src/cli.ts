@@ -28,7 +28,8 @@ import { liveFindings } from "./live/findings.ts";
 import { MAX_TARGETS, parseTarget, parseTargetsFile, probeAll, targetUri, type Target } from "./live/probe.ts";
 import { scan, sortFindings, summarize } from "./scan.ts";
 import { SECTOR_IDS, sectorProfile } from "./sectors.ts";
-import type { Risk } from "./types.ts";
+import type { Risk, ScanResult } from "./types.ts";
+import { IMAGE_FILE } from "./image/index.ts";
 
 const FORMATS = ["json", "cbom", "csv", "md", "html", "ciso", "sarif", "summary", "baseline", "patch", "ics"] as const;
 
@@ -202,9 +203,16 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
     catch (e) { console.error(`error: ${o.baseline}: ${(e as Error).message}`); return 2; }
   }
 
-  const code = probeOnly
-    ? { tool: { name: BRAND.name, version: BRAND.version }, root: "live-servers", startedAt: (deps.now ?? new Date()).toISOString(), filesScanned: 0, filesSkipped: 0, findings: [] as ReturnType<typeof scan>["findings"], warnings: [] as { file: string; message: string }[] }
-    : scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  let code: ScanResult;
+  try {
+    code = probeOnly
+      ? { tool: { name: BRAND.name, version: BRAND.version }, root: "live-servers", startedAt: (deps.now ?? new Date()).toISOString(), filesScanned: 0, filesSkipped: 0, findings: [], warnings: [] }
+      : scan(o.path, { includeVendor: o.includeVendor, now: deps.now });
+  } catch (e) {
+    // Only a container image is read as a whole archive; anything else here is a bad input, said plainly.
+    console.error(`error: ${o.path}: ${(e as Error).message}. ${BRAND.cli} reads .tar files written by \`docker save\` (or an OCI image layout); to scan a source archive, unpack it and scan the folder.`);
+    return 2;
+  }
   const liveOwner = new Map(targets.map((t) => [targetUri(t), t.owner]));
   if (targets.length) {
     // Always said, even with --quiet: this contacts other machines.
@@ -219,11 +227,13 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   const r = contracts ? { ...code, findings: [...code.findings, ...contracts.findings], warnings: [...(code.warnings ?? []), ...contracts.warnings], contractsScanned: contracts.scanned } : code;
   const s = summarize(r);
   const sector = sectorProfile(o.sector, o.shelfLife);
-  const owners = new OwnerResolver(o.path, { git: o.git });
+  // An image's paths are inside the image, not this checkout: no owners from git or CODEOWNERS, and no fixes.
+  const isImage = !!code.image;
+  const owners = new OwnerResolver(o.path, { git: o.git && !isImage });
   const scanDir = statSync(o.path).isDirectory() ? resolve(o.path) : dirname(resolve(o.path));
   const fileCache = new Map<string, string | undefined>();
   const readScanned = (f: string) => {
-    if (f.includes("://")) return undefined; // a live server, not a file
+    if (f.includes("://") || isImage) return undefined; // a live server or a file inside an image, not a file here
     if (!fileCache.has(f)) {
       const abs = resolve(scanDir, f);
       // Only files inside the scanned folder.
@@ -267,7 +277,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   }
 
   const fixes = o.fixes ? suggestFixes(r.findings, (f, n) => readScanned(f)?.split("\n")[n - 1]) : [];
-  const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector.startsWith("live/") ? liveOwnerOf(liveOwner.get(f.file), f.file) : f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
+  const plan = buildPlan({ fixes: o.fixes ? fixes : undefined, result: r, sector, owners: (f) => (f.detector.startsWith("live/") ? liveOwnerOf(liveOwner.get(f.file), f.file) : f.detector === "contract" && contracts ? contractOwner(contracts, f.file) : isImage ? { owner: null, source: "none", confidence: "low", evidence: [] } : owners.resolve(f.file, f.line)), ai: o.aiDryRun ? undefined : ai?.notes, aiMeta, now: deps.now });
   if (o.formats.includes("json")) { write("findings.json", JSON.stringify(r, null, 2)); write("plan.json", JSON.stringify(plan, null, 2)); }
   if (o.formats.includes("cbom")) write("cbom.cdx.json", JSON.stringify(toCbom(code), null, 2));
   if (o.formats.includes("csv")) { write("migration-plan.csv", planCsv(plan)); if (plan.certificates) write("certificates.csv", certificatesCsv(plan)); }
@@ -283,7 +293,7 @@ export async function main(argv: string[], deps: MainDeps = {}): Promise<number>
   if (o.formats.includes("sarif")) {
     // Paths in SARIF are relative to the repository root, which in CI is the working directory.
     const rel = relative(process.cwd(), resolve(o.path)).replace(/\\/g, "/");
-    write("qsafe.sarif", JSON.stringify(toSarif(plan, { fingerprints: fps, baseline: base, uriPrefix: rel.startsWith("..") || isAbsolute(rel) ? "" : rel }), null, 2));
+    write("qsafe.sarif", JSON.stringify(toSarif(plan, { fingerprints: fps, baseline: base, uriPrefix: isImage || rel.startsWith("..") || isAbsolute(rel) ? "" : rel }), null, 2));
   }
   if (o.formats.includes("summary")) {
     write("ci-summary.md", ciSummaryMarkdown(plan, { baseline: base, failOn: o.failOn, failing: failing.length }));
@@ -423,8 +433,8 @@ async function portfolio(o: ReturnType<typeof parseArgs>, deps: MainDeps): Promi
       if (!o.quiet) console.log(`  ${name}: read report from ${plan.generatedAt.slice(0, 10)}`);
       continue;
     }
-    if (!isDir) { failed.push({ name: e.path, reason: "not a folder, a report folder or a plan.json" }); continue; }
-    const name = uniqueName(basename(abs));
+    if (!isDir && !IMAGE_FILE.test(abs)) { failed.push({ name: e.path, reason: "not a folder, a saved container image (.tar), a report folder or a plan.json" }); continue; }
+    const name = uniqueName(isDir ? basename(abs) : basename(abs).replace(IMAGE_FILE, ""));
     let dir = join("repos", folder(name)), k = 2;
     while (inputs.some((x) => x.reportDir === dir.replace(/\\/g, "/"))) dir = join("repos", `${folder(name)}-${k++}`);
     const args = ["scan", abs, "--out", join(out, dir), "--quiet", "--format", "json,cbom,csv,md,html,ciso,patch,ics",

@@ -36,6 +36,7 @@ export interface LibraryEntry {
 
 const CHECKED = "2026-12-11";
 const CHECKED_M19 = "2026-12-15";
+const CHECKED_M20 = "2026-12-15";
 
 export const LIBRARIES: LibraryEntry[] = [
   // ---------- runtimes ----------
@@ -230,6 +231,27 @@ export const LIBRARIES: LibraryEntry[] = [
     alternative: "keep JWT signing classical for now and plan for ML-DSA when your JWT library supports it",
     latestChecked: "7.3.0", source: "https://github.com/firebase/php-jwt/blob/main/CHANGELOG.md", checked: CHECKED,
   },
+  // ---------- system software found in container images (OS packages or version strings in binaries) ----------
+  {
+    ecosystem: "system", names: ["openssl"], display: "OpenSSL (system)",
+    caps: [
+      { cap: "ML-KEM", since: "3.5.0" },
+      { cap: "ML-DSA", since: "3.5.0", note: "SLH-DSA too" },
+      { cap: "hybrid TLS", since: "3.5.0", note: "X25519MLKEM768 is offered by default in TLS 1.3" },
+    ],
+    caution: "Applications that bundle their own OpenSSL (Node.js, Python wheels such as cryptography) use that copy, not this one.",
+    latestChecked: "4.1.1",
+    source: "https://github.com/openssl/openssl/blob/openssl-3.5.0/NEWS.md", checked: CHECKED_M20,
+  },
+  {
+    ecosystem: "system", names: ["openssh"], display: "OpenSSH (system)",
+    caps: [
+      { cap: "hybrid SSH", since: "9.0", note: "sntrup761x25519-sha512 is the default key exchange from 9.0; mlkem768x25519-sha256 is offered from 9.9 and preferred from 10.0" },
+    ],
+    latestChecked: "10.6p2",
+    source: "https://github.com/openssh/openssh-portable/blob/V_10_0_P1/myproposal.h", checked: CHECKED_M20,
+  },
+
   // ---------- Swift (SwiftPM) and Dart (pub); checked for M19 ----------
   {
     ecosystem: "swiftpm", names: ["github.com/apple/swift-crypto"], display: "swift-crypto",

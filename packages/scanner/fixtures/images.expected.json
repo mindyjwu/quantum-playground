@@ -1,0 +1,59 @@
+{
+ "$comment": "Every finding QSafe should report on fixtures/images/shop-api.tar (and the same image in the legacy Docker and pure OCI layouts), labelled by hand before the first scan. app/certs/staging.key was deleted by a later layer and must still be reported. Deliberate negatives that must NOT appear: the system CA bundle, the Python standard library, node_modules, app/vendor, a comment in server.py, package files left unchanged (openssl.cnf, the openssh README), and app/config/old.conf, which a later layer deleted and holds no secret. Libraries are checked in tests/images.test.ts.",
+ "expected": [
+  {
+   "file": "app/certs/server.crt",
+   "line": 1,
+   "ruleId": "x509.certificate",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "app/certs/server.key",
+   "line": 2,
+   "ruleId": "secrets.private-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "app/certs/staging.key",
+   "line": 2,
+   "ruleId": "secrets.private-key",
+   "risk": "secret-exposed"
+  },
+  {
+   "file": "app/config/nginx.conf",
+   "line": 5,
+   "ruleId": "nginx.ssl_protocols",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "app/server.py",
+   "line": 7,
+   "ruleId": "py.rsa.keygen",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "app/server.py",
+   "line": 10,
+   "ruleId": "py.hashlib",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "app/server.py",
+   "line": 13,
+   "ruleId": "jwt.algorithm",
+   "risk": "quantum-vulnerable"
+  },
+  {
+   "file": "etc/ssh/sshd_config",
+   "line": 4,
+   "ruleId": "ssh.KexAlgorithms",
+   "risk": "classically-weak"
+  },
+  {
+   "file": "etc/ssh/sshd_config",
+   "line": 5,
+   "ruleId": "ssh.HostKey",
+   "risk": "quantum-vulnerable"
+  }
+ ]
+}

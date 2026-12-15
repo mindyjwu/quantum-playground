@@ -1,3 +1,4 @@
+import type { ImageInfo } from "./image/types.ts";
 import type { Dependency } from "./deps/parse.ts";
 export type Primitive =
   | "pke" | "signature" | "kem" | "key-agree" | "hash" | "mac" | "block-cipher" | "stream-cipher" | "ae" | "kdf" | "drbg" | "other" | "unknown";
@@ -73,4 +74,6 @@ export interface ScanResult {
   dependencies?: Dependency[];
   /** Live servers checked with `qsafe probe` or `--probe`: how many were listed and how many answered. */
   live?: { probed: number; reachable: number };
+  /** Set when a saved container image was scanned (`qsafe scan app.tar`). */
+  image?: ImageInfo;
 }

@@ -113,6 +113,7 @@ npm run qsafe -- portfolio --repos repos.txt --sector bank # many repositories, 
 | **Kubernetes** | Secrets (key names and whether values are committed, never the values), TLS secrets (certificate parsed), cert-manager `Certificate` keys, ingress-nginx `ssl-protocols`/`ssl-ciphers`/`ssl-ecdh-curve` (ConfigMaps, annotations, Helm values) |
 | **Helm** | Templates are rendered with the chart's `values.yaml` (line numbers kept), so a cert-manager key set in values is read correctly and the finding names the value to change. Values that look like credentials are never rendered into templates |
 | **VPN / IPsec** | strongSwan and Libreswan proposals (MODP/ECP groups, ML-KEM additional key exchange), OpenVPN, WireGuard (pre-shared key recognised) |
+| **Container images** | `docker save` and OCI archives: the files the image adds, secrets deleted by later layers, OS packages (dpkg, apk), installed Python, Node and Java libraries, Go build info and OpenSSL inside binaries. See [Container images](#container-images-qsafe-scan-apptar) |
 | **Secrets** | Private keys, AWS keys, GitHub/Slack tokens, JWTs, bearer tokens, passwords in config and connection strings |
 
 Each finding records **two separate questions**:
@@ -201,6 +202,7 @@ Libraries: Not yet everywhere. Of 13 crypto libraries and runtimes found, 10 nee
 | Java | `pom.xml` (with `${properties}` and `maven.compiler.release`), `build.gradle(.kts)` (including toolchains), `gradle.lockfile` |
 | Ruby, PHP, .NET | `Gemfile.lock`, `Gemfile`; `composer.lock`, `composer.json`; `*.csproj`, `Directory.Packages.props`, `packages.lock.json` (`TargetFramework` gives the .NET version) |
 | Dart / Flutter, Swift | `pubspec.lock`, `pubspec.yaml`; `Package.resolved` (v1 to v3), `Package.swift` (packages are named by repository, e.g. `github.com/apple/swift-crypto`) |
+| Container images | dpkg and apk databases (system OpenSSL and OpenSSH), Python `dist-info`, `node_modules`, Java archives, the JDK `release` file, Go build info, OpenSSL version strings in binaries, and `NODE_VERSION`/`JAVA_VERSION`/`GOLANG_VERSION` in the image's environment. See [Container images](#container-images-qsafe-scan-apptar) |
 
 Each library gets one status: **Ready**, **Partly ready** (some capabilities need a newer version), **Upgrade
 needed** (with the version for each capability), **No post-quantum support** (with what to use instead),
@@ -208,7 +210,7 @@ needed** (with the version for each capability), **No post-quantum support** (wi
 folder; across folders the oldest version counts. When the version comes from a constraint (`>=3.4`) or a build
 target (`maven.compiler.release`), the report says so: the version you run may be newer.
 
-**The catalogue** (`src/deps/catalog.ts`) has 31 libraries and runtimes. Every entry was checked on 11 Dec 2026 (the Swift and Dart ones on 15 Dec 2026)
+**The catalogue** (`src/deps/catalog.ts`) has 33 libraries and runtimes. Every entry was checked on 11 Dec 2026 (the Swift, Dart, system OpenSSL and OpenSSH ones on 15 Dec 2026)
 against a primary source (release notes, changelog, the library's source or the published package) and links it.
 Some of what that turned up:
 
@@ -477,6 +479,35 @@ Every finding quotes the clause, with its number, page and the counterparty. FIP
 - **No OCR.** A scanned PDF with no text layer is listed under "Not analysed" and skipped, never guessed.
 - **Dates:** "Month D, YYYY" only. Terms counted from a date defined elsewhere may be missed.
 - Tables in PDFs may come out as run-on text.
+
+## Container images (`qsafe scan app.tar`)
+
+Source code says what you meant to ship; the image is what runs. Save it and scan the file:
+
+```bash
+docker save shop-api:1.4.2 -o shop-api.tar        # or: docker save â€¦ | gzip > shop-api.tar.gz
+qsafe scan shop-api.tar --sector bank
+```
+
+QSafe reads the archive in memory. Nothing from the image is written to disk, run, or followed through a symlink, and
+an entry that tries to climb out with `..` is ignored and reported. It understands the Docker layout (before and since
+Docker 25) and the OCI image layout (skopeo, buildah), with plain, gzip or zstd layers (zstd needs Node.js 22.15 or
+later). It applies the layers in order, whiteouts included, to get the filesystem the container starts with, then:
+
+| | What it reads |
+|---|---|
+| **Your files** | Everything the image adds (application code, configs, certificates, keys) goes through the usual detectors. Each finding says which layer added it, e.g. `Added by layer 3 (COPY . /app/)`. |
+| **Deleted secrets** | A key that a later layer deleted or replaced is still inside the image, because every layer ships. It is reported with both layers: `Deleted in layer 5 (RUN rm â€¦), but still inside the image: it can be extracted from layer 3`. |
+| **OS packages** | dpkg (Debian, Ubuntu, distroless) and apk (Alpine, Wolfi): the system OpenSSL and OpenSSH go into "Can we migrate yet?", with distro purls (`pkg:deb/debian/libssl3@3.0.11-1~deb12u2?arch=amd64&distro=debian-12`). Files a package installed are skipped, **unless the image changed them**: an edited `sshd_config` no longer matches the package's checksum and is scanned, with a note saying so. |
+| **What ships** | Python `dist-info`, `node_modules`, Java archives (their `pom.properties`, plus libraries nested in Spring Boot `BOOT-INF/lib` and WAR `WEB-INF/lib`, named from the file when there's no `pom.properties`), the JDK's `release` file, Go build info (Go version and modules, from Go 1.18 binaries on), and the OpenSSL version compiled into `libcrypto` or into a binary that bundles it (Node.js does). |
+| **Left out** | The system CA bundle, runtime and library trees (Python's standard library, `site-packages`, `node_modules`, the JDK, Go's toolchain, `/usr/share`) and vendored code: read for versions, not reported as your findings. `--include-vendor` scans `vendor/` too. |
+
+The report adds a **Container image** section (name, distro, layers and what was read), the CBOM's root component
+becomes a `container`, and SARIF paths are paths inside the image. Owners and suggested fixes are left out, because the
+paths are inside the image, not in this checkout: fix the source the image is built from, then rebuild. A `.tar` that
+isn't an image is refused with a plain message (exit 2); unpack a source archive and scan the folder.
+
+`qsafe portfolio` takes saved images too: list `shop-api.tar team=payments` in the repos file, next to repository folders.
 
 ## Many repositories (`qsafe portfolio`)
 
@@ -785,6 +816,36 @@ dart_jsonwebtoken 3.4.1 have no ML-KEM or ML-DSA. On Apple platforms swift-crypt
 version matters too; we could not check Apple's availability notes, so the report says to check them rather than
 naming an iOS version.
 
+### On container images (`fixtures/images`)
+
+One fictional image (`acme/shop-api:1.4.2`: a Debian base, a Python runtime, the app, a Go binary and a Spring Boot
+jar, then a `RUN rm`) written by `fixtures/generate-images.mjs` in three layouts: Docker 25+, Docker before 25 and pure
+OCI. 9 hand-labelled findings (`fixtures/images.expected.json`), written before the first scan. Traps that must **not**
+be reported: the system CA bundle (holding a real RSA-1024 demo certificate), Python's `hashlib.py`, code in
+`node_modules` and `vendor/`, a comment, package files left unchanged, and a deleted config that holds no secret.
+
+| | Expected | Found | False positives | Misses | Precision | Recall |
+|---|---|---|---|---|---|---|
+| each of the three layouts | 9 | 9 | 0 | 0 | 100% | 100% |
+
+The first scan matched all 9 labels in all three layouts. As with the other fixtures, the fixture and the code were written together,
+so this says the traps hold, not that every image will score this well. Two checks on real `docker save` output (Docker
+29, built in this environment because registries weren't reachable from it):
+- **An image built from real parts:** this machine's Ubuntu 24.04 dpkg database (845 packages) and OpenSSL 3.0.13, a Go
+  binary compiled here with `golang.org/x/crypto` v0.17.0, jars built with `jar`, and `RUN rm` on a private key. QSafe found the
+  deleted key (and named both layers), the edited `ssh_config`, and the real versions: OpenSSL 3.0.13, OpenSSH 9.6,
+  Go 1.24.7, x/crypto v0.17.0, Bouncy Castle 1.77 (directly and inside a Spring Boot jar). The OpenSSL version bundled
+  in the `node` binary (3.5.9) matched `process.versions.openssl`.
+- **A 570 MB image** of this machine's `/etc`, `/usr/bin`, `/usr/lib` and dpkg database: 10,038 files, of which 5,597
+  belonged unchanged to packages and 4,247 sat in library trees, so 185 were scanned. 17 seconds. Seven findings, all
+  real: the SSH host private keys and the "snakeoil" TLS key that Ubuntu generates at install time, baked into the
+  image (every container from it would share them).
+
+The library facts were checked in the projects' own source: OpenSSL 3.5.0 added ML-KEM, ML-DSA and SLH-DSA and offers
+X25519MLKEM768 by default (`NEWS.md` at tag `openssl-3.5.0`; latest checked 4.1.1); OpenSSH's default key exchange is
+`sntrup761x25519-sha512` from 9.0, and `mlkem768x25519-sha256` is offered from 9.9 and first from 10.0 (`myproposal.h`
+at tags `V_9_0_P1`, `V_9_9_P1`, `V_10_0_P1`; latest checked 10.6p2).
+
 ### On public repositories (manually reviewed, 11 Dec 2026)
 
 | Repository (commit) | Findings in library code | Reviewed by hand |
@@ -834,14 +895,20 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - **Helm:** only `.Values` references are rendered, from the chart's own `values.yaml`. `include`, `tpl`, `.Release`, subchart values and `--set` overrides are not; a cert-manager algorithm we can't resolve is reported at low confidence as cert-manager's default (RSA-2048).
 - **Live servers:** only the ones you list, from where QSafe runs. See [Live servers](#live-servers-qsafe-probe).
 - **Mobile:** iOS keys created in the Secure Enclave or through a Keychain query are reported from the key type and algorithm constants, not from what the device does at run time. Kotlin Multiplatform, React Native and Xamarin crypto libraries are not covered; their Swift, Kotlin or JS code is. `.xcodeproj` build settings are not read.
-- **Not covered yet:** Elixir code; Kustomize overlays; and binaries other than certificates and keystores.
+- **Container images:**
+  - RPM package databases (Red Hat, Fedora, Amazon Linux) are not read; QSafe says so, and still finds OpenSSL from the version string in `libcrypto`.
+  - Go binaries built before Go 1.18, and binaries stripped of their OpenSSL banner, give no version.
+  - Distro versions are compared by their upstream version (`3.0.11-1~deb12u2` counts as 3.0.11). Distros backport security fixes, but not post-quantum features, so this is the right number for "can we migrate yet?", not for CVEs.
+  - An archive is read into memory: images over 4 GB uncompressed are refused. A multi-platform archive is read for linux/amd64 (or its first image), and one holding several images is read for the first, with a warning.
+  - Only saved archives: QSafe doesn't pull from a registry or talk to a Docker daemon. Run `docker save` first.
+- **Not covered yet:** Elixir code; Kustomize overlays; and binaries other than certificates, keystores, Java archives, Go build info and OpenSSL version strings.
 - **Contracts:** see the limits in [Contracts](#contracts).
 - **Fixes in Helm templates:** a value set through a template (`{{ .Values.x }}`) gets no fix, even when the value
   comes from `values.yaml`. Values written directly in `values.yaml` do.
 
 ## Tests
 
-`npm test` runs 492 tests:
+`npm test` runs 525 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -853,7 +920,8 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 - every report format checked for leaked secrets, CSV formula injection and HTML escaping
 - certificate, keystore and SSH-key parsing
 - secret detection and redaction
-- the full-fixture evaluation, for code (the demo bank, the polyglot fixture and the mobile fixture) and for contracts
+- the full-fixture evaluation, for code (the demo bank, the polyglot fixture, the mobile fixture and the container image in three layouts) and for contracts
+- container images (`tests/images.test.ts`): the fixture in three layouts with identical findings, ids and libraries; whiteouts, opaque directories, replaced files and hardlinks; entries with `..` ignored and reported; symlinks not followed; gzip, gzipped archives and zstd layers; a missing layer; corrupt, truncated and non-image archives (exit 2); pax and GNU long names; deleted secrets reported once, deleted non-secrets not at all; dpkg (installed only, `deinstall` skipped), distroless `status.d`, apk with origins and checksums, upstream versions, a package file the image changed; RPM warned about; OpenSSL banners; Go build info with replacements, and a real Go binary built during the test when Go is installed; Python, Node, JDK and Java archive readers; reports with an image section, a `container` CBOM, image paths in SARIF, no owners or fixes; untrusted build steps escaped in Markdown and HTML; and images in a portfolio
 - mobile (`tests/mobile.test.ts`): held-out checks for Swift, Objective-C, the Security framework, CommonCrypto, Android Keystore and Dart, comment and string traps, `Info.plist` App Transport Security, the pub and SwiftPM files (`pubspec.lock`, `pubspec.yaml`, `Package.resolved` v1 to v3, `Package.swift`), repository-URL normalisation, and swift-crypto readiness
 - held-out checks for Rust, C/C++, PHP and Ruby, and Helm rendering: nested values, template defaults, unresolved values, credentials never rendered into Secrets, and the same results in the browser
 - contract extraction (DOCX, two PDF producers, a scanned PDF, broken files, a zip bomb), clause rules on held-out sentences, owners from notices clauses, and contract text kept away from the AI and the CBOM

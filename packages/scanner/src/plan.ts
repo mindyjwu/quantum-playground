@@ -1,6 +1,7 @@
 // Migration plan: one item per finding, with score, wave, effort, owner and the references that apply.
 // Deterministic by default. If an AI provider ran (see ai/analyze.ts), its explanation, effort and verdict are added
 // next to the rule-based ones and marked as AI output; the risk score and priority never come from the AI.
+import type { ImageInfo } from "./image/types.ts";
 import { CABF_BR_REF, certSummary, planCertificates, type CertPlan, type CertSummary } from "./certs.ts";
 import type { FixSuggestion } from "./fix/fixes.ts";
 import { BRAND } from "./brand.ts";
@@ -33,6 +34,8 @@ export interface PlanItem {
 
 export interface Plan {
   tool: { name: string; version: string }; generatedAt: string; root: string;
+  /** Set when the scan was of a saved container image. */
+  image?: ImageInfo;
   sector: { id: string; name: string; shelfLifeYears: number; shelfLifeBasis: string };
   refs: RegRef[]; deadlines: SectorProfile["deadlines"];
   items: PlanItem[];
@@ -157,6 +160,7 @@ export function buildPlan(p: PlanInput): Plan {
   const effortDays = actionable.reduce<[number, number]>((s, i) => [s[0] + i.effort.days[0], s[1] + i.effort.days[1]], [0, 0]);
   return {
     tool: { name: BRAND.name, version: BRAND.version }, generatedAt: now.toISOString(), root: p.result.root,
+    ...(p.result.image ? { image: p.result.image } : {}),
     sector: { id: p.sector.id, name: p.sector.name, shelfLifeYears: p.sector.shelfLifeYears, shelfLifeBasis: p.sector.shelfLifeBasis },
     refs: certificates.length ? [...p.sector.refs, CABF_BR_REF] : p.sector.refs, deadlines: p.sector.deadlines, items, ...(p.fixes ? { fixes: p.fixes } : {}),
     ...(libraries ? { libraries } : {}),

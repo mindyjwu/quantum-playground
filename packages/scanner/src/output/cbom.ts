@@ -147,7 +147,7 @@ export function toCbom(r: ScanResult, opts: { serial?: string } = {}) {
     metadata: {
       timestamp: r.startedAt,
       tools: { components: [{ type: "application", name: BRAND.name, version: BRAND.version }] },
-      component: { type: "application", "bom-ref": "scanned-root", name: r.root },
+      component: { type: r.image ? "container" : "application", "bom-ref": "scanned-root", name: r.root },
     },
     components: [...components.values()].map((c): Record<string, any> => {
       const { properties, evidence, ...rest } = c;

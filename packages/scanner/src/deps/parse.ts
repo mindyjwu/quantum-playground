@@ -3,7 +3,7 @@
 // Lockfiles give exact versions. Manifests give constraints; for those we keep the lowest version the constraint
 // allows, because that is the oldest version the project may really be running.
 
-export type Ecosystem = "npm" | "pypi" | "cargo" | "go" | "maven" | "gem" | "composer" | "nuget" | "pub" | "swiftpm" | "runtime";
+export type Ecosystem = "npm" | "pypi" | "cargo" | "go" | "maven" | "gem" | "composer" | "nuget" | "pub" | "swiftpm" | "runtime" | "system";
 
 export interface Dependency {
   ecosystem: Ecosystem;
@@ -18,6 +18,8 @@ export interface Dependency {
   line: number;
   /** For runtimes: what the version means (e.g. "build target", "toolchain"). */
   basis?: string;
+  /** Package URL when the name and version alone can't make one (OS packages: pkg:deb/debian/libssl3@3.0.11-1~deb12u2). */
+  purl?: string;
 }
 
 const base = (p: string) => p.split("/").pop() ?? p;

@@ -45,6 +45,26 @@ const CONTRACT_NOTE = (p: Plan) => (p.contracts.scanned
   ? ` ${p.contracts.scanned} contract documents were reviewed with English-language rules; contract items are a triage aid for Legal and Vendor Management, not legal advice, and their effort is legal and vendor time.`
   : "");
 
+/** What was read from a container image. Tags, distro names and build steps come from the image: treat as untrusted text. */
+export function imageFacts(im: NonNullable<Plan["image"]>) {
+  const name = im.tags[0] ?? im.file;
+  const about = [im.distro?.pretty ?? im.distro?.id, im.os && im.architecture ? `${im.os}/${im.architecture}` : undefined, `${im.layers.length} layer${im.layers.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const other = im.files - im.scanned - im.packageFiles - im.libraryFiles;
+  const rest = [`${im.packageFiles} installed unchanged by OS packages`, `${im.libraryFiles} in runtime and library trees`, ...(other ? [`${other} binaries, archives or large files`] : [])];
+  const scope = `Of ${im.files} files, the ${im.scanned} the image adds as text, certificates or keys were scanned for findings. The other ${im.files - im.scanned} were read for versions only: ${rest.join(", ")}. Findings come from inside the image: fix them in the source it is built from, then rebuild.`;
+  const steps = im.layers.map((l) => (l.createdBy ?? "(no build step recorded)").replace(/^\/bin\/sh -c (#\(nop\) )?/, "").replace(/\s+/g, " ").replace(/ # buildkit$/, "").trim());
+  return { name, about, scope, steps };
+}
+const code = (s: string) => `\`${s.replace(/`/g, "'").replace(/\n/g, " ")}\``;
+function imageMarkdown(im: NonNullable<Plan["image"]>): string[] {
+  const f = imageFacts(im);
+  return ["## Container image", "", `${code(f.name)} (${code(im.file)}) · ${code(f.about)}`, "", f.scope, "", "Layers:", "", ...f.steps.map((st, i) => `${i + 1}. ${code(st)}`), ""];
+}
+function imageHtml(im: NonNullable<Plan["image"]>): string {
+  const f = imageFacts(im);
+  return `<h2>Container image</h2><p class="small"><code>${esc(f.name)}</code> (<code>${esc(im.file)}</code>) · ${esc(f.about)}</p><p class="small">${esc(f.scope)}</p><ol class="small">${f.steps.map((st) => `<li><code>${esc(st)}</code></li>`).join("")}</ol>`;
+}
+
 export function planMarkdown(p: Plan): string {
   const a = actionable(p);
   const L: string[] = [];
@@ -52,6 +72,7 @@ export function planMarkdown(p: Plan): string {
   L.push(`Generated ${p.generatedAt.slice(0, 10)} by ${BRAND.name} ${p.tool.version} · Sector: **${p.sector.name}** · ${aiTag(p)}`, "");
   L.push(`**${a.length} items** · P1 ${p.summary.byPriority.P1} · P2 ${p.summary.byPriority.P2} · P3 ${p.summary.byPriority.P3} · P4 ${p.summary.byPriority.P4} · rough effort ${days(p.summary.effortDays)} engineer-days · ${p.summary.unowned} without an owner`, "");
   L.push(`> Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${p.sector.shelfLifeBasis}${CONTRACT_NOTE(p)}`, "");
+  if (p.image) L.push(...imageMarkdown(p.image));
   if (p.warnings.length) L.push("**Not analysed:**", "", ...p.warnings.map((w) => `- \`${w.file}\`: ${w.message}`), "");
   for (let w = 0; w < WAVES.length; w++) {
     const items = a.filter((i) => i.wave === w);
@@ -201,7 +222,7 @@ ${i.ai ? `<div class="note small"><b>AI review</b> (${esc(i.ai.provider)} ${esc(
 <p class="muted small">Generated ${esc(p.generatedAt.slice(0, 10))} · ${esc(BRAND.name)} ${esc(p.tool.version)} · Sector: ${esc(p.sector.name)} · ${esc(aiTag(p))}</p>
 <div class="tiles"><div class="tile"><b>${a.length}</b>items</div><div class="tile"><b class="P1">${s.byPriority.P1}</b>P1</div><div class="tile"><b class="P2">${s.byPriority.P2}</b>P2</div><div class="tile"><b>${s.byPriority.P3 + s.byPriority.P4}</b>P3–P4</div><div class="tile"><b>${days(s.effortDays)}</b>engineer-days (rough)</div><div class="tile"><b>${s.unowned}</b>without owner</div></div>
 <p class="note small">Effort figures are rough planning ranges, not quotes. Scores order the work; they are not probabilities. ${esc(p.sector.shelfLifeBasis)}${esc(CONTRACT_NOTE(p))}</p>
-${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
+${p.image ? imageHtml(p.image) : ""}${p.warnings.length ? `<p class="small"><b>Not analysed:</b></p><ul class="small">${p.warnings.map((w) => `<li><code>${esc(w.file)}</code>: ${esc(w.message)}</li>`).join("")}</ul>` : ""}
 ${waves}${certificatesHtml(p)}${librariesHtml(p)}${fixesHtml(p)}<h2>Details</h2>${a.map(detail).join("\n")}
 <h2>References</h2><ul class="small">${p.refs.map((r) => `<li><b class="${r.status}">${r.status.toUpperCase()}</b> · <a href="${safeUrl(r.url)}">${esc(r.citation)}</a>: ${esc(r.title)}. Checked ${esc(r.checked)}.${r.quote ? ` “${esc(r.quote)}”` : ""}${r.note ? ` <span class="muted">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>
 </main></body></html>`;

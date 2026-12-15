@@ -18,6 +18,8 @@ export interface LibraryStatus {
   /** Every distinct version found, oldest first. */
   versions: string[];
   locations: { file: string; line: number; version?: string; basis?: string }[];
+  /** Package URL of the oldest version found, when the ecosystem needs one spelled out (OS packages). */
+  purl?: string;
   state: LibraryState;
   /** What this version can do. */
   available: { cap: Capability; note?: string }[];
@@ -94,6 +96,7 @@ export function assessDependencies(deps: Dependency[]): LibraryStatus[] {
       ecosystem: entry.ecosystem, name: ds[0].name, display: entry.display, kind: entry.ecosystem === "runtime" ? "runtime" : "library",
       ...(version ? { version } : {}), exact, versions: [...new Set(known.map((d) => d.version!))],
       locations: used.map((d) => ({ file: d.file, line: d.line, ...(d.version ? { version: d.version } : {}), ...(d.basis ? { basis: d.basis } : {}) })),
+      ...(oldest?.purl ? { purl: oldest.purl } : {}),
       state, available: available.map((c) => ({ cap: c.cap, ...(c.note ? { note: c.note } : {}) })), missing: missing.map((c) => ({ cap: c.cap, since: c.since })),
       ...(upgradeTo && !["no-pqc", "prototype", "system"].includes(state) ? { upgradeTo } : {}), notes,
       ...(entry.alternative && (state === "no-pqc" || state === "prototype") ? { alternative: entry.alternative } : {}),
@@ -143,7 +146,8 @@ export function readinessSummary(libs: LibraryStatus[]): ReadinessSummary {
 }
 
 /** Package URL (purl) for a library, for the CBOM. Runtimes have none. */
-export function purlOf(l: Pick<LibraryStatus, "ecosystem" | "name" | "version" | "exact">): string | undefined {
+export function purlOf(l: Pick<LibraryStatus, "ecosystem" | "name" | "version" | "exact" | "purl">): string | undefined {
+  if (l.purl) return l.purl;
   const v = l.exact && l.version ? `@${encodeURIComponent(l.version)}` : "";
   const enc = (s: string) => s.split("/").map(encodeURIComponent).join("/");
   switch (l.ecosystem) {
