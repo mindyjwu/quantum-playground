@@ -42,7 +42,7 @@ Three ways to run it, all the same scanner:
 | | Needs | Command |
 |---|---|---|
 | Container | Docker | `docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/scan:ro" -v "$PWD/qsafe-report:/out" ghcr.io/mindyjwu/qsafe:0.1.0 scan /scan --out /out` |
-| Single file | Node.js 20+ (22.13+ for PDF contracts) | `node qsafe.mjs scan .` (from the [releases page](https://github.com/mindyjwu/quantum-playground/releases), with `SHA256SUMS`) |
+| Single file | Node.js 20+ (22.13+ for PDF contracts) | `node qsafe.mjs scan .` (from the [releases page](https://github.com/mindyjwu/quantum-playground/releases), with `SHA256SUMS`, `LICENSE` and `THIRD_PARTY_NOTICES.txt`) |
 | From source | Node.js 20+, npm | `npm install && npm run qsafe -- scan .` (below) |
 
 The single file (`npm run bundle` writes `release/qsafe.mjs`) carries the scanner, the Anthropic SDK, pdf.js and the
@@ -908,7 +908,7 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 
 ## Tests
 
-`npm test` runs 525 tests:
+`npm test` runs 527 tests:
 - positive and negative cases for every language and config type
 - sector references: verified ones must carry a quote; unverified ones can't raise a score
 - risk factors that add up to the score
@@ -933,15 +933,27 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', โ
 - live probes (`tests/live.test.ts`): target parsing and the refusal of ranges, wildcards and CIDR blocks; the ClientHello bytes; a real hybrid ServerHello and a real OpenSSH 9.6p1 KEXINIT (recorded in `fixtures/live/`), including split records, HelloRetryRequest, alerts and non-TLS replies; local Node.js TLS servers configured as hybrid (where the local OpenSSL supports it), classical, TLS 1.2 only and legacy TLS 1.0; refused connections and timeouts; findings, risks and waves; remote text cleaned; and a CLI run with owners from a targets file, a valid CBOM, empty SARIF and the CISO caveat
 - certificate lifetimes (`tests/certs.test.ts`): the BR ยง6.3.2 steps on their boundary dates, validity counted the BR way, the verified quote, the demo bank's three certificates (grouped from six findings) and their dates, expired and 90-day cases, short-lived renewal margins, public, private and unknown trust, the post-quantum deadline count, a calendar that holds against line-break injection and never splits a UTF-8 character when folding (also checked with the Python `icalendar` parser), CSV formula and HTML escaping, and the CISO line
 - portfolios (`tests/portfolio.test.ts`): ranking and team totals, mixed-sector, stale and version warnings, a certificate in several repositories merged into one entry (the less certain trust and the weak-today fix win), dates re-based on today, libraries blocking several repositories with upgrade targets compared as versions, the repos file (comments, teams, quoted paths), hostile repository and team names escaped in Markdown, HTML and CSV, and CLI runs over three fixtures: full reports per repository, the shared mobile certificate, one calendar event per certificate with the same id as the repository's own, no planted secret in the roll-up, earlier reports read rather than rescanned, two folders with the same name, a missing path (exit 2) and a failed gate (exit 1)
-- packaging (`tests/package.test.ts`): one version everywhere, `--version`, the launcher run through a symlink (as npm installs it), the report folder checked before any work, and the single-file build run from a folder with no `node_modules`: the same findings as the source, PDF contracts, the built-in AI-evaluation set and a matching checksum; plus the Dockerfile's promises (pinned base, only the release file added, non-root) and the sample targets file. CI's `package` job also builds the image and runs it with no network, as another user, with git owners, and runs the single file on Node.js 20
+- packaging (`tests/package.test.ts`): one version everywhere, `--version`, the launcher run through a symlink (as npm installs it), the report folder checked before any work, and the single-file build run from a folder with no `node_modules`: the same findings as the source, PDF contracts, the built-in AI-evaluation set, matching checksums, and the license, NOTICE and a notice for every bundled package with a permissive license; Apache-2.0 in every `package.json`, and release notes in `CHANGELOG.md` for the current version; plus the Dockerfile's promises (pinned base, only the release files added, non-root) and the sample targets file. CI's `package` job also builds the image and runs it with no network, as another user, with git owners, and runs the single file on Node.js 20
 - the browser build: no Node built-ins in its import graph, SHA-256 parity with `node:crypto`, the same findings as the CLI except certificates, a key parser that never throws on malformed input, and the committed website demo being current and free of secrets
 
 ## Releasing
 
-Push a tag `qsafe-v<version>` matching `package.json` and `src/brand.ts` (a test keeps those two equal). The
-`Release QSafe` workflow tests, builds `qsafe.mjs`, publishes it with `SHA256SUMS` as a GitHub release, and pushes
-`ghcr.io/<owner>/qsafe:<version>` and `:latest`. A new GitHub package is private: make it public once in the
-package's settings so pilots can pull it.
+1. Set the version in `package.json` and `src/brand.ts` (a test keeps them equal) and add a `## <version>` section to
+   `CHANGELOG.md` at the repository root: it becomes the release notes, and the release stops if it is missing.
+2. Push a tag `qsafe-v<version>`. The `Release QSafe` workflow tests, builds `qsafe.mjs`, and publishes a GitHub release
+   with `qsafe.mjs`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.txt` and `SHA256SUMS` for all four. It also pushes
+   `ghcr.io/<owner>/qsafe:<version>` and `:latest`, holding the same four files in `/opt/qsafe/`.
+3. A new GitHub package is private: make it public once in the package's settings so pilots can pull it.
+
+`npm run bundle` writes `THIRD_PARTY_NOTICES.txt` from the files esbuild actually bundled, with each package's own
+license text. It stops if a package has no license field or file: add one under `scripts/licenses/` from the
+package's source repository (`standardwebhooks`, used by the Anthropic SDK, ships without one; its MIT license is
+there). A test checks that every package named in `qsafe.mjs` is listed with a permissive license.
+
+## License
+
+Apache License 2.0: see [`LICENSE`](../../LICENSE) and [`NOTICE`](../../NOTICE). Bundled third-party packages keep
+their own licenses, listed in `release/THIRD_PARTY_NOTICES.txt`.
 
 ## Fixture data
 

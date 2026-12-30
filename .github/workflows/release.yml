@@ -1,5 +1,6 @@
 # Publishes a QSafe release when a tag like qsafe-v0.1.0 is pushed:
-# - a GitHub release with the single-file build (qsafe.mjs) and its SHA256SUMS
+# - a GitHub release with the single-file build (qsafe.mjs), its LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt, and
+#   SHA256SUMS for all four, with the notes from CHANGELOG.md
 # - the container image ghcr.io/<owner>/qsafe:<version> (and :latest), holding that same file
 # The tag must match the version in packages/scanner/package.json and src/brand.ts.
 name: Release QSafe
@@ -23,12 +24,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: The tag matches the package version
+      - name: The tag matches the package version, and CHANGELOG.md has its notes
         env:
           TAG: ${{ github.ref_name }}
         run: |
           V=$(node -p 'require("./packages/scanner/package.json").version')
           test "$TAG" = "qsafe-v$V" || { echo "tag $TAG does not match version $V"; exit 1; }
+          node packages/scanner/scripts/release-notes.mjs "$V" > /dev/null
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run typecheck
@@ -54,11 +56,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          QSafe $VERSION. Pilot guide: docs/pilot-guide.md
-
-          Single file (Node.js 20+; PDF contracts need 22.13+): download qsafe.mjs and check it against SHA256SUMS, then run node qsafe.mjs --help.
-
-          Container: docker pull $IMAGE:$VERSION (the image holds the same qsafe.mjs).
-          NOTES
-          gh release create "$TAG" packages/scanner/release/qsafe.mjs packages/scanner/release/SHA256SUMS --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          node packages/scanner/scripts/release-notes.mjs "$VERSION" "$IMAGE" > "$RUNNER_TEMP/notes.md"
+          R=packages/scanner/release
+          gh release create "$TAG" $R/qsafe.mjs $R/LICENSE $R/NOTICE $R/THIRD_PARTY_NOTICES.txt $R/SHA256SUMS --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

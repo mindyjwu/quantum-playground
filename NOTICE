@@ -1,0 +1,7 @@
+QSafe
+Copyright 2026 The QSafe authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The single-file release (qsafe.mjs) and the container image also contain third-party packages under their own
+licenses, listed with their full license texts in THIRD_PARTY_NOTICES.txt next to qsafe.mjs.

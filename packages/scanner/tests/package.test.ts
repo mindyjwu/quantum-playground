@@ -12,11 +12,23 @@ import { scan } from "../src/scan.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const FX = join(ROOT, "fixtures", "acme-bank");
+const REPO = join(ROOT, "..", "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+const RELEASE_FILES = ["qsafe.mjs", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt"];
 
 describe("version and launcher", () => {
   it("has one version everywhere", () => {
     expect(BRAND.version).toBe(pkg.version);
+  });
+
+  it("is Apache-2.0 everywhere, and the changelog has this version's release notes", () => {
+    expect(readFileSync(join(REPO, "LICENSE"), "utf8")).toMatch(/^\s+Apache License\n\s+Version 2\.0, January 2004\n/);
+    for (const p of [join(REPO, "package.json"), join(ROOT, "package.json"), join(REPO, "apps", "web", "package.json")])
+      expect(JSON.parse(readFileSync(p, "utf8")).license, p).toBe("Apache-2.0");
+    const notes = spawnSync(process.execPath, [join(ROOT, "scripts", "release-notes.mjs"), pkg.version], { encoding: "utf8" });
+    expect(notes.status, notes.stderr).toBe(0);
+    expect(notes.stdout).toContain("SHA256SUMS");
+    expect(spawnSync(process.execPath, [join(ROOT, "scripts", "release-notes.mjs"), "0.0.0-none"]).status).toBe(1);
   });
 
   it("prints the version", async () => {
@@ -60,9 +72,22 @@ describe("single-file build", () => {
     expect(text.match(/^#!.*$/gm)).toEqual(["#!/usr/bin/env node"]);
     expect(text.split("\n")[1]).toContain(`QSafe ${pkg.version}`);
     const sums = readFileSync(join(ROOT, "release", "SHA256SUMS"), "utf8");
-    const sha = execFileSync("sha256sum", [file], { encoding: "utf8" }).split(" ")[0];
-    expect(sums).toBe(`${sha}  qsafe.mjs\n`);
+    const sha = (f: string) => execFileSync("sha256sum", [f], { encoding: "utf8" }).split(" ")[0];
+    expect(sums).toBe(RELEASE_FILES.map((f) => `${sha(f === "qsafe.mjs" ? file : join(ROOT, "release", f))}  ${f}\n`).join(""));
     expect(run("--version").stdout.trim()).toBe(`QSafe ${pkg.version}`);
+  });
+
+  it("ships the license, and the license of every package bundled into it", () => {
+    expect(readFileSync(join(ROOT, "release", "LICENSE"), "utf8")).toBe(readFileSync(join(REPO, "LICENSE"), "utf8"));
+    expect(readFileSync(join(ROOT, "release", "NOTICE"), "utf8")).toBe(readFileSync(join(REPO, "NOTICE"), "utf8"));
+    expect(readFileSync(file, "utf8").split("\n")[2]).toMatch(/Apache License 2\.0.*THIRD_PARTY_NOTICES\.txt/);
+    const notices = readFileSync(join(ROOT, "release", "THIRD_PARTY_NOTICES.txt"), "utf8");
+    const listed = [...notices.matchAll(/^(\S+) \d\S* \(([^)]+)\)$/gm)].map((m) => [m[1], m[2]]);
+    // Every bundled package is named in the bundle's own module comments; each one must be listed with its license.
+    const bundled = new Set([...readFileSync(file, "utf8").matchAll(/^\/\/ (?:\.\.\/)*node_modules\/((?:@[^/]+\/)?[^/]+)\//gm)].map((m) => m[1]));
+    expect(bundled.size).toBeGreaterThan(0);
+    expect(listed.map(([n]) => n).sort()).toEqual([...bundled].sort());
+    for (const [, license] of listed) expect(["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "0BSD"]).toContain(license);
   });
 
   it("finds exactly what the source finds", () => {
@@ -98,11 +123,12 @@ describe("pilot examples", () => {
 
 describe("container image", () => {
   const dockerfile = readFileSync(join(ROOT, "Dockerfile"), "utf8");
-  it("pins its base image, adds only the release file, and doesn't run as root", () => {
+  it("pins its base image, adds only the release files, and doesn't run as root", () => {
     expect(dockerfile).toMatch(/^FROM node:22-slim@sha256:[0-9a-f]{64}$/m);
-    expect(dockerfile.match(/^(COPY|ADD) .*/gm)).toEqual(["COPY release/qsafe.mjs /opt/qsafe/qsafe.mjs"]);
+    expect(dockerfile.match(/^(COPY|ADD) .*/gm)).toEqual([`COPY ${RELEASE_FILES.map((f) => `release/${f}`).join(" ")} /opt/qsafe/`]);
+    expect(dockerfile).toMatch(/org\.opencontainers\.image\.licenses="Apache-2\.0"/);
     expect(dockerfile).toMatch(/^USER node$/m);
     expect(dockerfile).toMatch(/^ENTRYPOINT \["node", "\/opt\/qsafe\/qsafe\.mjs"\]$/m);
-    expect(readFileSync(join(ROOT, ".dockerignore"), "utf8")).toBe("*\n!release/qsafe.mjs\n");
+    expect(readFileSync(join(ROOT, ".dockerignore"), "utf8")).toBe(`*\n${RELEASE_FILES.map((f) => `!release/${f}\n`).join("")}`);
   });
 });

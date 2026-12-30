@@ -1,5 +1,6 @@
 {
   "name": "quantum-playground-monorepo",
+  "license": "Apache-2.0",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {

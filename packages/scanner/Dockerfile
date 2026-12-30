@@ -14,11 +14,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && git config --system --add safe.directory '*'
 
-COPY release/qsafe.mjs /opt/qsafe/qsafe.mjs
+COPY release/qsafe.mjs release/LICENSE release/NOTICE release/THIRD_PARTY_NOTICES.txt /opt/qsafe/
 
 LABEL org.opencontainers.image.title="QSafe" \
       org.opencontainers.image.description="Finds quantum-vulnerable cryptography in code, configs, contracts and live servers, and plans the migration." \
-      org.opencontainers.image.source="https://github.com/mindyjwu/quantum-playground"
+      org.opencontainers.image.source="https://github.com/mindyjwu/quantum-playground" \
+      org.opencontainers.image.licenses="Apache-2.0"
 
 # Any user id works (see --user above); HOME must be writable for git.
 ENV HOME=/tmp NODE_ENV=production
