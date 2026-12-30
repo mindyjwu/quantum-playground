@@ -24,9 +24,14 @@ docker pull ghcr.io/mindyjwu/qsafe:0.1.0
 [releases page](https://github.com/mindyjwu/quantum-playground/releases), then check the file before running it:
 
 ```bash
-sha256sum -c SHA256SUMS        # macOS: shasum -a 256 -c SHA256SUMS
+grep ' qsafe.mjs$' SHA256SUMS | sha256sum -c -        # macOS: ... | shasum -a 256 -c -
 node qsafe.mjs --version
 ```
+
+**License.** QSafe is under the Apache License 2.0 (`LICENSE` on the releases page). `THIRD_PARTY_NOTICES.txt` lists the
+six packages bundled into `qsafe.mjs` (the Anthropic SDK, pdf.js and four small helpers) with their licenses, all
+permissive: Apache 2.0, MIT and Unlicense. That's usually what a legal or procurement review asks for first. The
+container image carries the same three files in `/opt/qsafe/`.
 
 The Docker image holds the same `qsafe.mjs` file, with the same checksum. It isn't minified, so your security team can
 read what it runs.

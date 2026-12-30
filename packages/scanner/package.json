@@ -1,6 +1,7 @@
 {
   "name": "@quantum-playground/scanner",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "QSafe: finds quantum-vulnerable cryptography in code and configs and writes a CycloneDX CBOM.",
   "type": "module",

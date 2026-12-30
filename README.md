@@ -128,3 +128,6 @@ Known gaps: NSA's CNSA 2.0 documents, the reported December 2026 NSA advisory, C
 Claims cite primary sources where possible; vendor roadmaps and contested results are labeled as such, and
 timelines where experts disagree are marked uncertain. Items that were time-sensitive when written (NIST IR 8547 draft status,
 IBM roadmap dates) should be re-checked periodically. Simulations model ideal, noise-free qubits.
+
+## License
+Apache License 2.0: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Release history: [`CHANGELOG.md`](CHANGELOG.md).
