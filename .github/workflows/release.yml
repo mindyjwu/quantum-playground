@@ -1,13 +1,23 @@
-# Publishes a QSafe release when a tag like qsafe-v0.1.0 is pushed:
+# Publishes a QSafe release when a tag like qsafe-v0.1.0 is pushed, or a release with such a tag is published on the
+# Releases page (which creates the tag):
 # - a GitHub release with the single-file build (qsafe.mjs), its LICENSE, NOTICE and THIRD_PARTY_NOTICES.txt, and
 #   SHA256SUMS for all four, with the notes from CHANGELOG.md
 # - the container image ghcr.io/<owner>/qsafe:<version> (and :latest), holding that same file
 # The tag must match the version in packages/scanner/package.json and src/brand.ts.
+# Every step can run twice for the same tag (publishing on the Releases page can fire both triggers below): runs for one
+# tag wait for each other, the image push repeats the same file, and an existing release gets its files replaced and
+# its notes set from CHANGELOG.md, so the result is the same either way.
 name: Release QSafe
 
 on:
   push:
     tags: ["qsafe-v*"]
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -51,11 +61,17 @@ jobs:
           docker push "$IMAGE:$VERSION"
           docker push "$IMAGE:latest"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-      - name: Create the GitHub release
+      - name: Create the GitHub release, or fill in the one published on the Releases page
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
           node packages/scanner/scripts/release-notes.mjs "$VERSION" "$IMAGE" > "$RUNNER_TEMP/notes.md"
           R=packages/scanner/release
-          gh release create "$TAG" $R/qsafe.mjs $R/LICENSE $R/NOTICE $R/THIRD_PARTY_NOTICES.txt $R/SHA256SUMS --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          FILES="$R/qsafe.mjs $R/LICENSE $R/NOTICE $R/THIRD_PARTY_NOTICES.txt $R/SHA256SUMS"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber
+            gh release edit "$TAG" --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" $FILES --title "QSafe $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
