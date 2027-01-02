@@ -940,9 +940,14 @@ In node-jsonwebtoken, the library declares its algorithms in lists (`['RS256', â
 
 1. Set the version in `package.json` and `src/brand.ts` (a test keeps them equal) and add a `## <version>` section to
    `CHANGELOG.md` at the repository root: it becomes the release notes, and the release stops if it is missing.
-2. Push a tag `qsafe-v<version>`. The `Release QSafe` workflow tests, builds `qsafe.mjs`, and publishes a GitHub release
-   with `qsafe.mjs`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.txt` and `SHA256SUMS` for all four. It also pushes
-   `ghcr.io/<owner>/qsafe:<version>` and `:latest`, holding the same four files in `/opt/qsafe/`.
+2. Either push a tag `qsafe-v<version>`, or on GitHub's **Releases** page choose **Draft a new release**, type
+   `qsafe-v<version>` as a new tag on `main`, and **Publish** (leave the notes empty: they are replaced). The `Release
+   QSafe` workflow tests, builds `qsafe.mjs`, and creates the release, or fills in the one you published, with
+   `qsafe.mjs`, `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.txt`, `SHA256SUMS` for all four, and the notes from
+   `CHANGELOG.md`. It also pushes `ghcr.io/<owner>/qsafe:<version>` and `:latest`, holding the same four files in
+   `/opt/qsafe/`. A release published on the website shows no files for the few minutes the workflow takes. Publishing
+   on the website can start the workflow twice (for the new tag and for the release); the runs wait for each other and
+   the second repeats the same work.
 3. A new GitHub package is private: make it public once in the package's settings so pilots can pull it.
 
 `npm run bundle` writes `THIRD_PARTY_NOTICES.txt` from the files esbuild actually bundled, with each package's own
